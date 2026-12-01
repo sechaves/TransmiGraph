@@ -1,0 +1,294 @@
+// ui/Board.tsx — Tablero SVG presentacional (Req 12, 16.9).
+//
+// Board es PURO de presentación: dibuja exactamente lo que recibe por props y
+// no contiene interacción de edición (eso es LineEditor, Task 10) ni lógica de
+// juego (simulación, Task 11). A partir de `map` y `stage` (la Etapa k) dibuja:
+//
+//   - Las Estaciones de V_k = `map.visibleAt(stage)` con una FORMA por Tipo
+//     (●■▲★◆) (Req 12.2, 12.3).
+//   - Las Avenidas con AMBOS extremos en V_k, en gris claro (Req 12.2, 12.4).
+//   - Las Líneas del jugador (`lines`) a lo largo de `line.stations`, cada una
+//     con su `color` (Req 12.5). Las Líneas_en_Retirada se dibujan con trazo
+//     punteado (Req 16.18); ver `retiringLineIds` abajo.
+//   - Los Buses (`buses`, Modo_Partida) con el color de su Línea (Req 16.9).
+//
+// Los tipos del Core se importan SOLO como `import type` para no cargar lógica
+// del Core en el bundle de la UI ni al revés.
+
+import type { JSX } from 'react'
+import type { GameMap, StationData } from '../core/map'
+import type { Line } from '../core/expanded'
+import { StationShape } from './shapes'
+
+/**
+ * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
+ * datos; aquí solo se dibujan. `color` es el color de la Línea del Bus; si no
+ * se pasa, Board lo resuelve a partir de `lineId` y `lines`.
+ */
+export interface BusView {
+  id: number
+  x: number
+  y: number
+  lineId: number
+  color?: string
+}
+
+/**
+ * Camino_Óptimo de un Pasajero (resultado de `evaluate`). Es una secuencia de
+ * ids de Estación en G[V_k] (Task 10.3). Board solo lo RESALTA; no lo calcula.
+ */
+export interface OptimalPathView {
+  /** id del Pasajero al que pertenece el camino (clave de render). */
+  passengerId: number
+  /** Secuencia de ids de Estación de origen a destino del Tipo buscado. */
+  path: readonly number[]
+}
+
+export interface BoardProps {
+  /** Mapa ya validado por `loadMap`. */
+  map: GameMap
+  /** Etapa k: Board dibuja EXACTAMENTE V_k = `map.visibleAt(stage)` (Req 12.2, 12.6). */
+  stage: number
+  /** Líneas del jugador a dibujar en color (Req 12.5). Opcional. */
+  lines?: readonly Line[]
+  /**
+   * Caminos_Óptimos a resaltar sobre el Board (Task 10.3, Req 18.3). Se dibujan
+   * en una capa propia `data-layer="optimal"` por encima de las Avenidas, con
+   * trazo destacado y punteado para distinguirlos de las Líneas del jugador.
+   * Opcional: si no se pasa, la capa queda vacía y la API no cambia.
+   */
+  optimalPaths?: readonly OptimalPathView[]
+  /**
+   * Ids de Líneas_en_Retirada: se dibujan con trazo punteado (Req 16.18).
+   * Alternativamente, una Línea puede marcarse con `retiring: true` en el
+   * propio objeto (ver `isRetiring`). Cualquiera de las dos marcas basta.
+   */
+  retiringLineIds?: readonly number[]
+  /** Buses a dibujar en Modo_Partida con el color de su Línea (Req 16.9). Opcional. */
+  buses?: readonly BusView[]
+  /** Etiqueta accesible del SVG. */
+  ariaLabel?: string
+}
+
+/** Línea con la marca opcional de retirada en el propio objeto. */
+type LineWithRetiring = Line & { retiring?: boolean }
+
+const AVENUE_COLOR = '#cccccc' // gris claro (Req 12.4)
+const AVENUE_WIDTH = 2
+const LINE_WIDTH = 5
+const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
+const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
+const OPTIMAL_WIDTH = 3
+const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
+const STATION_RADIUS = 10
+const STATION_FILL = '#ffffff'
+const STATION_STROKE = '#333333'
+const STATION_STROKE_WIDTH = 2
+const BUS_RADIUS = 5
+const MARGIN = STATION_RADIUS * 3
+
+/** Decide si una Línea está en retirada según el prop o la marca del objeto. */
+function isRetiring(
+  line: LineWithRetiring,
+  retiringLineIds: readonly number[] | undefined,
+): boolean {
+  if (line.retiring === true) return true
+  return retiringLineIds?.includes(line.id) ?? false
+}
+
+/**
+ * viewBox a partir de las coordenadas de las Estaciones visibles, con margen.
+ * Si no hay Estaciones visibles, usa un lienzo pequeño por defecto.
+ */
+function computeViewBox(visible: readonly StationData[]): string {
+  if (visible.length === 0) return '0 0 100 100'
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const s of visible) {
+    if (s.x < minX) minX = s.x
+    if (s.y < minY) minY = s.y
+    if (s.x > maxX) maxX = s.x
+    if (s.y > maxY) maxY = s.y
+  }
+  const x = minX - MARGIN
+  const y = minY - MARGIN
+  const width = maxX - minX + 2 * MARGIN
+  const height = maxY - minY + 2 * MARGIN
+  return `${x} ${y} ${width} ${height}`
+}
+
+export function Board({
+  map,
+  stage,
+  lines,
+  optimalPaths,
+  retiringLineIds,
+  buses,
+  ariaLabel = 'Mapa de la red de transporte',
+}: BoardProps): JSX.Element {
+  // V_k y el conjunto de ids visibles (Req 12.2, 12.6).
+  const visible = map.visibleAt(stage)
+  const visibleIds = new Set(visible.map((s) => s.id))
+
+  // Avenidas con AMBOS extremos en V_k (Req 12.2).
+  const visibleAvenues = map.avenues.filter(
+    (a) => visibleIds.has(a.u) && visibleIds.has(a.v),
+  )
+
+  const pos = (id: number): StationData | undefined => map.stations.get(id)
+
+  // Resolución de color de un Bus: usa el propio `color` o lo busca por lineId.
+  const lineColor = (lineId: number): string | undefined =>
+    lines?.find((l) => l.id === lineId)?.color
+
+  return (
+    <svg
+      role="img"
+      aria-label={ariaLabel}
+      viewBox={computeViewBox(visible)}
+      preserveAspectRatio="xMidYMid meet"
+      width="100%"
+      height="100%"
+      data-stage={stage}
+    >
+      {/* Avenidas (gris claro) — Req 12.4 */}
+      <g data-layer="avenues">
+        {visibleAvenues.map((a) => {
+          const u = pos(a.u)
+          const v = pos(a.v)
+          if (u === undefined || v === undefined) return null
+          return (
+            <line
+              key={`av-${a.u}-${a.v}`}
+              x1={u.x}
+              y1={u.y}
+              x2={v.x}
+              y2={v.y}
+              stroke={AVENUE_COLOR}
+              strokeWidth={AVENUE_WIDTH}
+              data-avenue={`${a.u}-${a.v}`}
+            />
+          )
+        })}
+      </g>
+
+      {/* Caminos_Óptimos resaltados (Task 10.3, Req 18.3). Capa propia por
+          encima de las Avenidas y por debajo de las Líneas del jugador. */}
+      <g data-layer="optimal">
+        {(optimalPaths ?? []).map((op) => {
+          const segments: JSX.Element[] = []
+          for (let i = 0; i + 1 < op.path.length; i++) {
+            const a = pos(op.path[i])
+            const b = pos(op.path[i + 1])
+            if (a === undefined || b === undefined) continue
+            segments.push(
+              <line
+                key={`op-${op.passengerId}-${i}`}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={OPTIMAL_COLOR}
+                strokeWidth={OPTIMAL_WIDTH}
+                strokeLinecap="round"
+                strokeDasharray={OPTIMAL_DASH}
+              />,
+            )
+          }
+          return (
+            <g key={`optimal-${op.passengerId}`} data-optimal-path={op.passengerId}>
+              {segments}
+            </g>
+          )
+        })}
+      </g>
+
+      {/* Líneas del jugador (color; punteadas en retirada) — Req 12.5, 16.18 */}
+      <g data-layer="lines">
+        {(lines ?? []).map((raw) => {
+          const line = raw as LineWithRetiring
+          const retiring = isRetiring(line, retiringLineIds)
+          // Secuencia de estaciones; si la Línea es ciclo, cerramos volviendo al inicio.
+          const seq =
+            line.closed && line.stations.length > 1
+              ? [...line.stations, line.stations[0]]
+              : line.stations
+          const segments: JSX.Element[] = []
+          for (let i = 0; i + 1 < seq.length; i++) {
+            const a = pos(seq[i])
+            const b = pos(seq[i + 1])
+            if (a === undefined || b === undefined) continue
+            segments.push(
+              <line
+                key={`ln-${line.id}-${i}`}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={line.color}
+                strokeWidth={LINE_WIDTH}
+                strokeLinecap="round"
+                strokeDasharray={retiring ? RETIRING_DASH : undefined}
+              />,
+            )
+          }
+          return (
+            <g
+              key={`line-${line.id}`}
+              data-line-id={line.id}
+              data-retiring={retiring ? 'true' : 'false'}
+            >
+              {segments}
+            </g>
+          )
+        })}
+      </g>
+
+      {/* Estaciones de V_k con forma por Tipo — Req 12.3 */}
+      <g data-layer="stations">
+        {visible.map((s) => (
+          <g
+            key={`st-${s.id}`}
+            data-station-id={s.id}
+            data-type={s.type}
+            data-stage-value={s.stage}
+          >
+            <StationShape
+              type={s.type}
+              cx={s.x}
+              cy={s.y}
+              r={STATION_RADIUS}
+              fill={STATION_FILL}
+              stroke={STATION_STROKE}
+              strokeWidth={STATION_STROKE_WIDTH}
+            />
+          </g>
+        ))}
+      </g>
+
+      {/* Buses (Modo_Partida) con el color de su Línea — Req 16.9 */}
+      <g data-layer="buses">
+        {(buses ?? []).map((bus) => {
+          const color = bus.color ?? lineColor(bus.lineId) ?? '#000000'
+          return (
+            <circle
+              key={`bus-${bus.id}`}
+              cx={bus.x}
+              cy={bus.y}
+              r={BUS_RADIUS}
+              fill={color}
+              stroke="#000000"
+              strokeWidth={1}
+              data-bus-id={bus.id}
+              data-line-id={bus.lineId}
+            />
+          )
+        })}
+      </g>
+    </svg>
+  )
+}
+
+export default Board
