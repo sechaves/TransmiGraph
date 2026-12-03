@@ -1,0 +1,170 @@
+/* Estilos de la Game_App (AVANCE). Pantalla completa y pantallas separadas. */
+
+:root {
+  --tg-bg: #0f1420;
+  --tg-surface: #1a2130;
+  --tg-surface-2: #232c3d;
+  --tg-border: #333f55;
+  --tg-text: #e8edf6;
+  --tg-text-dim: #9fb0c8;
+  --tg-accent: #f5a623;      /* naranja TransMilenio */
+  --tg-accent-2: #d9541e;    /* rojo troncal */
+  --tg-ok: #38b26b;
+  --tg-avenue: #3a465c;
+  --tg-radius: 10px;
+  --tg-font: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: var(--tg-font);
+  background: var(--tg-bg);
+  color: var(--tg-text);
+}
+
+.tg-app {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Botones ---- */
+.tg-btn {
+  font: inherit;
+  border: 1px solid var(--tg-border);
+  background: var(--tg-surface-2);
+  color: var(--tg-text);
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--tg-radius);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.tg-btn:hover:not(:disabled) { background: #2c374c; border-color: #46536e; }
+.tg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tg-btn--primary {
+  background: var(--tg-accent);
+  border-color: var(--tg-accent);
+  color: #1a1206;
+  font-weight: 600;
+}
+.tg-btn--primary:hover:not(:disabled) { background: #ffb941; border-color: #ffb941; }
+.tg-btn--big { padding: 0.85rem 1.6rem; font-size: 1.1rem; }
+.tg-btn--ghost { background: transparent; }
+
+/* ---- Pantalla de inicio ---- */
+.tg-start {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  text-align: center;
+  padding: 2rem;
+  background: radial-gradient(circle at 50% 30%, #1b2740 0%, var(--tg-bg) 70%);
+}
+.tg-start h1 { font-size: 3rem; margin: 0; letter-spacing: -1px; }
+.tg-start .tg-tagline { color: var(--tg-text-dim); max-width: 32rem; font-size: 1.1rem; margin: 0; }
+.tg-start .tg-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+.tg-start .tg-editor-link { color: var(--tg-text-dim); font-size: 0.9rem; }
+.tg-start .tg-editor-link a { color: var(--tg-accent); }
+
+/* ---- Modal de instrucciones ---- */
+.tg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 14, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+.tg-modal {
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: 14px;
+  max-width: 34rem;
+  width: 100%;
+  padding: 1.75rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.tg-modal h2 { margin-top: 0; }
+.tg-steps { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; }
+.tg-steps li { display: flex; gap: 0.75rem; align-items: flex-start; }
+.tg-steps .tg-step-num {
+  flex: none;
+  width: 1.8rem; height: 1.8rem;
+  border-radius: 50%;
+  background: var(--tg-accent);
+  color: #1a1206;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.tg-modal .tg-modal-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+
+/* ---- Pantalla de juego ---- */
+.tg-game { flex: 1; display: flex; min-height: 0; }
+.tg-game-map {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tg-bg);
+  padding: 1rem;
+}
+.tg-game-map svg { width: 100%; height: 100%; max-height: 100%; }
+.tg-panel {
+  width: 340px;
+  flex: none;
+  background: var(--tg-surface);
+  border-left: 1px solid var(--tg-border);
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.tg-panel h2 { margin: 0; font-size: 1.1rem; }
+.tg-panel h3 { margin: 0 0 0.4rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tg-text-dim); }
+.tg-panel section { background: var(--tg-surface-2); border: 1px solid var(--tg-border); border-radius: var(--tg-radius); padding: 0.75rem; }
+.tg-topbar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: var(--tg-surface);
+  border-bottom: 1px solid var(--tg-border);
+}
+.tg-topbar h1 { font-size: 1.2rem; margin: 0; }
+.tg-topbar .tg-spacer { flex: 1; }
+.tg-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--tg-text-dim); }
+.tg-field input { font: inherit; background: var(--tg-bg); color: var(--tg-text); border: 1px solid var(--tg-border); border-radius: 6px; padding: 0.3rem 0.5rem; width: 100%; }
+.tg-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.tg-chip { font: inherit; border: 1px solid var(--tg-border); background: var(--tg-bg); color: var(--tg-text); padding: 0.3rem 0.6rem; border-radius: 999px; cursor: pointer; font-size: 0.85rem; }
+.tg-chip[aria-pressed="true"], .tg-chip--active { background: var(--tg-accent); color: #1a1206; border-color: var(--tg-accent); }
+.tg-line-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+.tg-line-list button { width: 100%; text-align: left; }
+.tg-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.tg-notice { background: #3a2a12; border: 1px solid var(--tg-accent); color: #ffe4b5; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.9rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+.tg-station-btns { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tg-station-btns button { font-size: 0.8rem; padding: 0.25rem 0.45rem; }
+.tg-btn-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* ---- Pantalla de resultado ---- */
+.tg-result { flex: 1; display: flex; min-height: 0; }
+.tg-result-map { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.tg-result-map svg { width: 100%; height: 100%; }
+.tg-result-panel { width: 360px; flex: none; background: var(--tg-surface); border-left: 1px solid var(--tg-border); padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.tg-stars { font-size: 3rem; letter-spacing: 0.2rem; color: var(--tg-accent); text-align: center; }
+.tg-metrics { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.tg-metrics li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--tg-border); padding-bottom: 0.4rem; }
+.tg-metrics .tg-metric-val { font-variant-numeric: tabular-nums; font-weight: 600; }

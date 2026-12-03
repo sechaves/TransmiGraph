@@ -301,12 +301,16 @@ export function LineEditor({
       data-stage={stage}
       data-seed={seedValue}
       data-line-count={lines.length}
+      className="tg-game"
     >
+      {/* Columna del mapa: el Board ocupa todo el alto disponible. */}
+      <div className="tg-game-map">
+        <Board map={map} stage={stage} lines={lines} optimalPaths={optimalPaths} />
+      </div>
+
+      {/* Columna del panel: controles y resultado, con scroll propio. */}
+      <aside className="tg-panel">
       <h2>Editor de líneas</h2>
-      <p>
-        Traza tu red sobre las avenidas del mapa, selecciona la etapa y usa la
-        semilla fija para evaluar tu diseño.
-      </p>
 
       {/* Aviso del Line_Edit_Module (Req 15.16). */}
       {notice !== null && (
@@ -395,13 +399,6 @@ export function LineEditor({
           </p>
         </section>
       )}
-
-      {/* Lienzo: reutiliza Board para dibujar el mapa y las Líneas trazadas. */}
-      <section aria-label="Mapa y líneas" className="line-editor-canvas">
-        <div style={{ width: 600, height: 400 }}>
-          <Board map={map} stage={stage} lines={lines} optimalPaths={optimalPaths} />
-        </div>
-      </section>
 
       {/* Herramientas de interacción. */}
       <section aria-label="Herramienta de edición">
@@ -540,6 +537,7 @@ export function LineEditor({
           </div>
         )}
       </section>
+      </aside>
     </section>
   )
 }

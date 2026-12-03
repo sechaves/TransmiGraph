@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
 import { LineEditor } from '../LineEditor'
+import { InstructionsModal } from '../screens/InstructionsModal'
 import bogotaMap from '../../data/bogota.json'
+import '../app.css'
 
 /**
- * Lee el mapa que el Map_Editor haya exportado al juego (Req 13.11).
- * Devuelve el `GameMap` validado o `null` si no hay nada guardado o el JSON
- * guardado no es un mapa válido. No lanza.
+ * Lee el mapa que el Map_Editor haya exportado al juego (Req 13.11). Devuelve
+ * el `GameMap` validado o `null` si no hay nada guardado o no es válido.
  */
 function readGameMapFromStorage(): GameMap | null {
   let parsed: unknown
@@ -23,47 +24,104 @@ function readGameMapFromStorage(): GameMap | null {
   return result.ok ? result.map : null
 }
 
-/**
- * Mapa por defecto para la demo del AVANCE: el Mapa_Bogotá v1 empaquetado en
- * `src/data/bogota.json`. Se usa cuando el Map_Editor no ha exportado ningún
- * mapa al juego, de modo que el Line_Editor (Task 10.2) funciona sin pasos
- * previos. Devuelve `null` solo si el JSON empaquetado dejara de ser válido.
- */
+/** Mapa por defecto del AVANCE: el Mapa_Bogotá v1 empaquetado. */
 function loadDefaultMap(): GameMap | null {
   const result = loadMap(bogotaMap)
   return result.ok ? result.map : null
 }
 
+type Screen = 'inicio' | 'jugando'
+
 /**
- * Página del juego (ruta `/`). En Modo_Evaluación (AVANCE) monta el Line_Editor
- * sobre el mapa cargado: usa el que el Map_Editor exportó al juego (Req 13.11)
- * o, si no hay ninguno, el Mapa_Bogotá v1 por defecto para que la demo funcione.
- * El encabezado "TransmiGraph" se mantiene para la prueba de humo de rutas.
+ * Página del juego (ruta `/`), rediseñada como una app a pantalla completa con
+ * pantallas separadas: Inicio (menú) → Juego. Las instrucciones son un modal
+ * que se lee y se acepta. El flujo Evaluar/Resultado vive dentro del LineEditor
+ * (Modo_Evaluación del AVANCE), que mantiene toda su lógica y sus data-*.
+ *
+ * El encabezado "TransmiGraph" se conserva (prueba de humo de rutas).
  */
 function GamePage() {
-  const gameMap = useMemo(
-    () => readGameMapFromStorage() ?? loadDefaultMap(),
-    [],
-  )
+  const gameMap = useMemo(() => readGameMapFromStorage() ?? loadDefaultMap(), [])
+  const [screen, setScreen] = useState<Screen>('inicio')
+  const [showInstructions, setShowInstructions] = useState(false)
+
+  if (gameMap === null) {
+    return (
+      <div className="tg-app">
+        <main className="tg-start">
+          <h1>TransmiGraph</h1>
+          <p className="tg-tagline">
+            No hay un mapa válido para jugar. Crea uno en el editor de mapas.
+          </p>
+          <p className="tg-editor-link">
+            <Link to="/editor">Ir al Editor de mapas</Link>
+          </p>
+        </main>
+      </div>
+    )
+  }
 
   return (
-    <main>
-      <h1>TransmiGraph</h1>
-      {gameMap === null ? (
-        <p>No hay un mapa válido para jugar. Crea uno en el editor de mapas.</p>
-      ) : (
-        <section aria-label="Modo evaluación">
-          <p>
-            Traza tu red de líneas y evalúa cuántas estrellas obtiene frente al
-            óptimo.
+    <div className="tg-app">
+      {screen === 'inicio' && (
+        <main className="tg-start">
+          <h1>TransmiGraph</h1>
+          <p className="tg-tagline">
+            Un juego de redes de transporte sobre un grafo de Bogotá. Traza tus
+            líneas sobre las avenidas y compite contra la ruta óptima.
           </p>
-          <LineEditor map={gameMap} />
-        </section>
+          <div className="tg-actions">
+            <button
+              type="button"
+              className="tg-btn tg-btn--primary tg-btn--big"
+              onClick={() => setScreen('jugando')}
+            >
+              Jugar
+            </button>
+            <button
+              type="button"
+              className="tg-btn tg-btn--big"
+              onClick={() => setShowInstructions(true)}
+            >
+              Cómo se juega
+            </button>
+          </div>
+          <p className="tg-editor-link">
+            ¿Quieres diseñar tu propio mapa?{' '}
+            <Link to="/editor">Abrir el Editor de mapas</Link>
+          </p>
+        </main>
       )}
-      <nav aria-label="Navegación principal">
-        <Link to="/editor">Ir al Editor de mapas</Link>
-      </nav>
-    </main>
+
+      {screen === 'jugando' && (
+        <>
+          <header className="tg-topbar">
+            <h1>TransmiGraph</h1>
+            <span className="tg-spacer" />
+            <button
+              type="button"
+              className="tg-btn tg-btn--ghost"
+              onClick={() => setShowInstructions(true)}
+              aria-label="Cómo se juega"
+            >
+              ? Instrucciones
+            </button>
+            <button
+              type="button"
+              className="tg-btn"
+              onClick={() => setScreen('inicio')}
+            >
+              Menú
+            </button>
+          </header>
+          <LineEditor map={gameMap} />
+        </>
+      )}
+
+      {showInstructions && (
+        <InstructionsModal onClose={() => setShowInstructions(false)} />
+      )}
+    </div>
   )
 }
 
