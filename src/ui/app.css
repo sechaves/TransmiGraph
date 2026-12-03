@@ -168,3 +168,13 @@ body {
 .tg-metrics { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .tg-metrics li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--tg-border); padding-bottom: 0.4rem; }
 .tg-metrics .tg-metric-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* ---- Overlay de resultado (encima del juego, sin desmontarlo) ---- */
+.tg-result-overlay {
+  position: fixed;
+  inset: 0;
+  top: 0;
+  background: var(--tg-bg);
+  z-index: 40;
+  display: flex;
+}
+.tg-result-overlay .tg-result { flex: 1; }

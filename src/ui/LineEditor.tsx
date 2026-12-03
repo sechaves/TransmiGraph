@@ -84,6 +84,25 @@ export interface LineEditorProps {
    * estructura de este componente.
    */
   onReady?: (state: EvaluationState) => void
+  /**
+   * Se invoca al pulsar Evaluar con el resultado y el contexto con el que se
+   * calculo (mapa, etapa, lineas, nº de pasajeros). Lo usa GamePage para
+   * mostrar la pantalla de resultado dedicada. El panel interno de resultado
+   * se mantiene para las pruebas, pero puede ocultarse con `hideResultPanel`.
+   */
+  onEvaluate?: (payload: EvaluationOutcome) => void
+  /** Si es true, no renderiza el panel de resultado interno (lo muestra GamePage). */
+  hideResultPanel?: boolean
+}
+
+/** Resultado de una evaluacion mas el contexto para dibujarlo fuera del editor. */
+export interface EvaluationOutcome {
+  result: EvalResult
+  map: GameMap
+  stage: number
+  lines: readonly Line[]
+  optimalPaths: OptimalPathView[]
+  passengerCount: number
 }
 
 // --- Reducer del Modo_Evaluación -----------------------------------------
@@ -167,6 +186,8 @@ export function LineEditor({
   map,
   seed = DEFAULT_EVALUATION_SEED,
   onReady,
+  onEvaluate,
+  hideResultPanel = false,
 }: LineEditorProps): JSX.Element {
   const [model, dispatch] = useReducer(reducer, map, initModel)
   const [seedValue, setSeedValue] = useState<number>(seed)
@@ -231,7 +252,19 @@ export function LineEditor({
       passengerCount: P.length,
       signature: JSON.stringify({ lines, stage, seed: seedValue }),
     })
-  }, [map, stage, seedValue, lines])
+    // Eleva el resultado a GamePage para la pantalla de resultado dedicada.
+    const paths: OptimalPathView[] = result.optimalPaths
+      .filter((op) => op.path.length >= 2)
+      .map((op) => ({ passengerId: op.passengerId, path: op.path }))
+    onEvaluate?.({
+      result,
+      map,
+      stage,
+      lines,
+      optimalPaths: paths,
+      passengerCount: P.length,
+    })
+  }, [map, stage, seedValue, lines, onEvaluate])
 
   // Resultado vigente: el guardado SOLO si su firma coincide con el estado
   // actual. Tras editar Líneas, cambiar de Etapa o de Semilla, la firma difiere
@@ -364,7 +397,7 @@ export function LineEditor({
       </section>
 
       {/* Panel de resultado (Task 10.3, Req 15.5-15.7, 18.3). Solo tras evaluar. */}
-      {evalResult !== null && (
+      {!hideResultPanel && evalResult !== null && (
         <section
           aria-label="Resultado de la evaluación"
           data-eval-result

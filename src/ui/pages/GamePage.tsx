@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
-import { LineEditor } from '../LineEditor'
+import { LineEditor, type EvaluationOutcome } from '../LineEditor'
 import { InstructionsModal } from '../screens/InstructionsModal'
+import { ResultScreen } from '../screens/ResultScreen'
 import bogotaMap from '../../data/bogota.json'
 import '../app.css'
 
@@ -30,13 +31,14 @@ function loadDefaultMap(): GameMap | null {
   return result.ok ? result.map : null
 }
 
-type Screen = 'inicio' | 'jugando'
+type Screen = 'inicio' | 'jugando' | 'resultado'
 
 /**
  * Página del juego (ruta `/`), rediseñada como una app a pantalla completa con
- * pantallas separadas: Inicio (menú) → Juego. Las instrucciones son un modal
- * que se lee y se acepta. El flujo Evaluar/Resultado vive dentro del LineEditor
- * (Modo_Evaluación del AVANCE), que mantiene toda su lógica y sus data-*.
+ * pantallas separadas: Inicio (menú) → Juego → Resultado. Las instrucciones son
+ * un modal que se lee y se acepta. El cálculo de `evaluate` vive en el
+ * LineEditor (Modo_Evaluación del AVANCE), que eleva el resultado vía
+ * `onEvaluate` para la pantalla de resultado dedicada.
  *
  * El encabezado "TransmiGraph" se conserva (prueba de humo de rutas).
  */
@@ -44,6 +46,7 @@ function GamePage() {
   const gameMap = useMemo(() => readGameMapFromStorage() ?? loadDefaultMap(), [])
   const [screen, setScreen] = useState<Screen>('inicio')
   const [showInstructions, setShowInstructions] = useState(false)
+  const [outcome, setOutcome] = useState<EvaluationOutcome | null>(null)
 
   if (gameMap === null) {
     return (
@@ -93,7 +96,7 @@ function GamePage() {
         </main>
       )}
 
-      {screen === 'jugando' && (
+      {(screen === 'jugando' || screen === 'resultado') && (
         <>
           <header className="tg-topbar">
             <h1>TransmiGraph</h1>
@@ -102,7 +105,6 @@ function GamePage() {
               type="button"
               className="tg-btn tg-btn--ghost"
               onClick={() => setShowInstructions(true)}
-              aria-label="Cómo se juega"
             >
               ? Instrucciones
             </button>
@@ -114,7 +116,25 @@ function GamePage() {
               Menú
             </button>
           </header>
-          <LineEditor map={gameMap} />
+          {/* El juego se mantiene montado para no perder las líneas trazadas
+              al ver el resultado y volver a intentar. */}
+          <LineEditor
+            map={gameMap}
+            hideResultPanel
+            onEvaluate={(o) => {
+              setOutcome(o)
+              setScreen('resultado')
+            }}
+          />
+          {screen === 'resultado' && outcome !== null && (
+            <div className="tg-result-overlay">
+              <ResultScreen
+                outcome={outcome}
+                onRetry={() => setScreen('jugando')}
+                onMenu={() => setScreen('inicio')}
+              />
+            </div>
+          )}
         </>
       )}
 
