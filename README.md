@@ -7,11 +7,11 @@ algoritmo de **Dijkstra**. El eje del proyecto es la **teoría de grafos**.
 
 ## Enlaces
 
-- **Demo (Vercel):** [URL de Vercel: pendiente — ver `docs/configuracion-github-vercel.md`]
+- **Demo (Vercel):** https://transmigraph.vercel.app/
 - **Video (3–4 min):** [URL del Video: pendiente]
 - **Documento matemático:** [`docs/matematica.md`](docs/matematica.md)
 
-> Los dos primeros enlaces los pegan Sergio / el Equipo tras **desplegar** en Vercel (pasos en
+> La demo ya est� desplegada en Vercel. Falta pegar la **URL del Video** tras **grabar** el
 > [`docs/configuracion-github-vercel.md`](docs/configuracion-github-vercel.md)) y **grabar** el
 > Video (guion en [`docs/guion-video.md`](docs/guion-video.md)).
 
