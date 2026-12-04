@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Archivos internos de Kiro (specs, steering, settings)
+.kiro/
+
 # Documentos de propuesta que no se versionan
 PROPUESTA.pdf
 Proyecto final_ la matemática como motor del juego.pdf
