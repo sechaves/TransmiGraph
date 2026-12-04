@@ -17,7 +17,7 @@
 //     Estación ya visible (de una Etapa <= la suya).
 
 import fc from 'fast-check';
-import type { EdgeData, MapData, ShapeType, StationData } from '../map';
+import type { MapData, ShapeType, StationData } from '../map';
 
 const SHAPE_TYPES: readonly ShapeType[] = ['circle', 'square', 'triangle', 'star', 'diamond'];
 
@@ -180,36 +180,8 @@ function buildMap(spec: MapSpec, o: ResolvedOptions): MapData {
     stations.push({ id: i, x, y, type: typeForIndex(spec, i), stage: stageOf[i] });
   }
 
-  // --- Aristas que garantizan la conexidad de cada G[V_k].
-  const edges: EdgeData[] = [];
-  const seen = new Set<string>();
-  const addEdge = (u: number, v: number) => {
-    if (u === v) return;
-    const key = u < v ? `${u}-${v}` : `${v}-${u}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    edges.push({ u, v });
-  };
-
-  // Triángulo de la Etapa 1 (G[V_1] conexo).
-  addEdge(0, 1);
-  addEdge(1, 2);
-  addEdge(0, 2);
-
-  // Cada Estación nueva se conecta con una Estación ya visible: una cuya Etapa
-  // sea <= la suya. Como siempre existen las 3 de la Etapa 1, el conjunto de
-  // candidatos nunca está vacío y G[V_k] se mantiene conexo para toda k.
-  for (let i = 3; i < n; i++) {
-    const candidates: number[] = [];
-    for (let j = 0; j < i; j++) {
-      if (stageOf[j] <= stageOf[i]) candidates.push(j);
-    }
-    // candidates siempre contiene 0,1,2 (Etapa 1 <= cualquier Etapa).
-    const parent = candidates[spec.parentSeed[i - 3] % candidates.length];
-    addEdge(i, parent);
-  }
-
-  return { stations, edges };
+  // Grafo COMPLETO: no se generan aristas; el modelo conecta cualquier par.
+  return { stations };
 }
 
 function typeForIndex(spec: MapSpec, i: number): ShapeType {
@@ -233,39 +205,26 @@ export interface NormalizedStation {
   stage: number;
 }
 
-/** Avenida normalizada: extremos ordenados (u <= v) y Peso. */
-export interface NormalizedAvenue {
-  u: number;
-  v: number;
-  w: number;
-}
-
 /** Vista canónica de un GameMap para comparaciones de igualdad. */
 export interface NormalizedMap {
   stations: NormalizedStation[];
-  avenues: NormalizedAvenue[];
   stageCount: number;
 }
 
 interface GameMapLike {
   stations: ReadonlyMap<number, StationData>;
-  avenues: readonly { u: number; v: number; w: number }[];
   stageCount: number;
 }
 
 /**
- * Produce una vista canónica de un GameMap: Estaciones ordenadas por id y
- * Avenidas con extremos ordenados (u <= v) y ordenadas lexicográficamente.
- * Dos GameMap equivalentes producen NormalizedMap estructuralmente iguales.
+ * Produce una vista canónica de un GameMap: Estaciones ordenadas por id. En el
+ * modelo de grafo completo no hay avenidas que comparar. Dos GameMap
+ * equivalentes producen NormalizedMap estructuralmente iguales.
  */
 export function normalizeMap(map: GameMapLike): NormalizedMap {
   const stations: NormalizedStation[] = [...map.stations.values()]
     .map((s) => ({ id: s.id, x: s.x, y: s.y, type: s.type, stage: s.stage }))
     .sort((a, b) => a.id - b.id);
 
-  const avenues: NormalizedAvenue[] = map.avenues
-    .map((a) => (a.u <= a.v ? { u: a.u, v: a.v, w: a.w } : { u: a.v, v: a.u, w: a.w }))
-    .sort((a, b) => (a.u - b.u) || (a.v - b.v) || (a.w - b.w));
-
-  return { stations, avenues, stageCount: map.stageCount };
+  return { stations, stageCount: map.stageCount };
 }

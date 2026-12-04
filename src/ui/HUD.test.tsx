@@ -32,11 +32,11 @@ function loadTestMap(): GameMap {
   return result.map
 }
 
-// Un par de Estaciones unidas por una Avenida en la Etapa 1 del Mapa_Prueba,
-// para trazar una Línea de prueba válida (dos Estaciones adyacentes).
+// Un par de Estaciones del Mapa_Prueba para una Línea de prueba. Grafo
+// completo: cualquier par de estaciones distintas está conectado.
 function firstAvenueStations(map: GameMap): [number, number] {
-  const a = map.avenues[0]
-  return [a.u, a.v]
+  const ids = [...map.stations.keys()]
+  return [ids[0], ids[1]]
 }
 
 function makeLine(id: number, stations: number[]): Line {

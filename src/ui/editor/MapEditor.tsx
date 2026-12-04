@@ -1,35 +1,12 @@
-// ui/editor/MapEditor.tsx — Editor visual de mapas (/editor) (Req 13.4-13.11).
+// ui/editor/MapEditor.tsx — Editor visual de mapas en un lienzo en blanco.
 //
-// El editor es un componente de UI que orquesta la edición de un `MapData`
-// delegando TODA la lógica de estructura en el reductor PURO `editorReducer`
-// (Task 8.1). Aquí solo vive la interacción (clics, selección, formularios) y
-// los efectos propios de la UI (validación en vivo, import/export, fondo OSM,
-// y el guardado para cargar el mapa en el juego).
+// Modelo de grafo COMPLETO (opción A): el editor solo coloca Estaciones. No hay
+// avenidas que trazar; el modelo conecta cualquier par de Estaciones. Por eso
+// no existen la herramienta "Unir" ni la validación de conexidad por avenidas.
 //
-// Reutiliza (Req 13.9):
-//   - `Board` para dibujar el mapa en construcción (SVG presentacional).
-//   - `loadMap` para la validación en vivo (Req 13.6).
-//   - `serializeMap` para exportar a JSON (Req 13.7).
-//
-// Interacción (documentada para los tests y para el usuario):
-//   - Colocar: con la herramienta "Colocar", un clic en zona vacía del lienzo
-//     dispara ADD_STATION con las coords del clic convertidas al espacio SVG.
-//   - Seleccionar: con la herramienta "Seleccionar", un clic sobre una Estación
-//     la selecciona (se resalta y habilita Tipo/Etapa/Borrar/Unir).
-//   - Mover: dado que el arrastre real es frágil en jsdom, el movimiento se
-//     hace en dos pasos deterministas: con una Estación seleccionada y la
-//     herramienta "Mover", un clic en zona vacía la reubica (MOVE_STATION).
-//   - Unir: se eligen dos Estaciones (seleccionar una, luego "Unir con…" y
-//     seleccionar la segunda) y se dispara ADD_EDGE; el Peso lo calcula loadMap.
-//   - Borrar: borra la Estación seleccionada (DELETE_STATION).
-//
-// El fondo de OpenStreetMap: en producción se puede mostrar un tile; en las
-// pruebas NO se cargan tiles de red. Siempre que el fondo esté activo se
-// muestra la atribución "© OpenStreetMap contributors" (Req 13.10).
-//
-// Cargar en el juego (Req 13.11): "Exportar al juego" guarda el JSON en
-// `localStorage` bajo la clave `GAME_MAP_STORAGE_KEY`; la página del juego (`/`)
-// lee esa clave y dibuja el mapa en el Board.
+// Delega la estructura en el reductor PURO `editorReducer`. Aquí vive la
+// interacción (colocar con clic, seleccionar, mover, tipo/etapa, borrar) y la
+// validación en vivo con `loadMap`, el import/export JSON y el envío al juego.
 
 import { useMemo, useReducer, useRef, useState } from 'react'
 import type { JSX } from 'react'
@@ -38,20 +15,19 @@ import {
   loadMap,
   serializeMap,
   type MapData,
-  type MapError,
   type ShapeType,
 } from '../../core/map'
-import { Board } from '../Board'
+import { StationShape } from '../shapes'
 import {
   editorReducer,
   initialEditorState,
   type EditorAction,
 } from './editorReducer'
+import '../app.css'
 
-/** Clave de `localStorage` usada para pasar el mapa exportado al juego (Req 13.11). */
+/** Clave de `localStorage` para pasar el mapa exportado al juego. */
 export const GAME_MAP_STORAGE_KEY = 'transmigraph:game-map'
 
-/** Los cinco Tipos de Estación con su etiqueta en español y su símbolo. */
 const SHAPE_OPTIONS: ReadonlyArray<{ value: ShapeType; label: string; glyph: string }> = [
   { value: 'circle', label: 'Círculo', glyph: '●' },
   { value: 'square', label: 'Cuadrado', glyph: '■' },
@@ -60,44 +36,17 @@ const SHAPE_OPTIONS: ReadonlyArray<{ value: ShapeType; label: string; glyph: str
   { value: 'diamond', label: 'Rombo', glyph: '◆' },
 ]
 
-/** Herramientas de interacción del lienzo. */
-type Tool = 'select' | 'place' | 'move' | 'connect'
+type Tool = 'place' | 'select' | 'move'
 
-/** Tamaño del lienzo en unidades de Cuadrito (coincide con el viewBox). */
-const CANVAS_SIZE = 600
+const CANVAS_SIZE = 1000
 
-/** Convierte las coords de un evento de puntero a coords del espacio SVG. */
-function clientToSvg(
-  svg: SVGSVGElement,
-  clientX: number,
-  clientY: number,
-): { x: number; y: number } {
+function clientToSvg(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } {
   const rect = svg.getBoundingClientRect()
-  // En jsdom el rect puede ser 0×0; evitamos divisiones por cero devolviendo
-  // directamente las coords del cliente (los tests inyectan coords en espacio
-  // SVG a través de getBoundingClientRect simulado o del fallback).
   const width = rect.width || CANVAS_SIZE
   const height = rect.height || CANVAS_SIZE
   const x = ((clientX - rect.left) / width) * CANVAS_SIZE
   const y = ((clientY - rect.top) / height) * CANVAS_SIZE
   return { x, y }
-}
-
-/** Mensaje de error de validación enriquecido para la UI. */
-function describeError(error: MapError): string {
-  if (error.code === 'DISCONNECTED_STAGE') {
-    // El Core ya incluye el número de Etapa en el mensaje; lo mostramos tal cual
-    // y además marcamos visualmente la Etapa (ver `disconnectedStage`).
-    return error.message
-  }
-  return error.message
-}
-
-/** Extrae el número de Etapa desconectada del mensaje del Core, si aplica. */
-function disconnectedStageFrom(error: MapError | null): number | null {
-  if (error === null || error.code !== 'DISCONNECTED_STAGE') return null
-  const match = error.message.match(/Etapa\s+(\d+)/)
-  return match ? Number(match[1]) : null
 }
 
 export function MapEditor(): JSX.Element {
@@ -106,27 +55,13 @@ export function MapEditor(): JSX.Element {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [jsonText, setJsonText] = useState('')
   const [ioMessage, setIoMessage] = useState<string | null>(null)
-  const [showBackground, setShowBackground] = useState(true)
+  const [panelOpen, setPanelOpen] = useState(true)
   const svgRef = useRef<SVGSVGElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Validación en vivo: cada vez que cambia el mapa, corre loadMap (Req 13.6).
   const validation = useMemo(() => loadMap(map), [map])
   const error = validation.ok ? null : validation.error
-  const disconnectedStage = disconnectedStageFrom(error)
 
-  // Etapa a dibujar: mostramos TODAS las Estaciones usando la Etapa máxima.
-  // Un selector permite inspeccionar una Etapa concreta (Req 12.6 vía Board).
-  const maxStage = useMemo(
-    () => map.stations.reduce((m, s) => Math.max(m, s.stage), 1),
-    [map.stations],
-  )
-  const [viewStage, setViewStage] = useState(1)
-  const effectiveStage = Math.max(viewStage, 1)
-
-  // La selección efectiva se deriva del mapa: si la Estación seleccionada
-  // desaparece (p. ej. tras borrar o importar), `selected` es null sin necesidad
-  // de un efecto que sincronice el estado.
   const selected = map.stations.find((s) => s.id === selectedId) ?? null
   const effectiveSelectedId = selected?.id ?? null
 
@@ -135,16 +70,11 @@ export function MapEditor(): JSX.Element {
     setIoMessage(null)
   }
 
-  // Clic en el lienzo: según la herramienta, coloca o mueve una Estación.
-  const handleCanvasClick = (
-    event: React.MouseEvent<SVGSVGElement>,
-  ): void => {
+  const handleCanvasClick = (event: React.MouseEvent<SVGSVGElement>): void => {
     const svg = svgRef.current
     if (svg === null) return
-    // Si el clic cayó sobre una Estación, lo maneja el handler de la Estación.
     const target = event.target as Element
     if (target.closest('[data-editor-station]') !== null) return
-
     const { x, y } = clientToSvg(svg, event.clientX, event.clientY)
     if (tool === 'place') {
       send({ type: 'ADD_STATION', x, y })
@@ -153,18 +83,7 @@ export function MapEditor(): JSX.Element {
     }
   }
 
-  // Clic en una Estación: selecciona, o une si la herramienta es "Unir".
   const handleStationClick = (id: number): void => {
-    if (
-      tool === 'connect' &&
-      effectiveSelectedId !== null &&
-      effectiveSelectedId !== id
-    ) {
-      send({ type: 'ADD_EDGE', u: effectiveSelectedId, v: id })
-      // Tras unir, dejamos seleccionada la segunda para encadenar uniones.
-      setSelectedId(id)
-      return
-    }
     setSelectedId(id)
   }
 
@@ -184,12 +103,10 @@ export function MapEditor(): JSX.Element {
     send({ type: 'SET_STAGE', id: effectiveSelectedId, stage })
   }
 
-  // Exportar: vuelca el JSON serializado al textarea y ofrece descarga.
   const handleExport = (): void => {
     const json = serializeMap(map)
     setJsonText(json)
     setIoMessage('Mapa exportado al cuadro de texto.')
-    // Descarga del archivo (en jsdom no se dispara, pero no rompe).
     try {
       const blob = new Blob([json], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
@@ -199,11 +116,10 @@ export function MapEditor(): JSX.Element {
       link.click()
       URL.revokeObjectURL(url)
     } catch {
-      // Entornos sin soporte de Blob/URL (p. ej. jsdom): ignorar.
+      // jsdom u otros entornos sin Blob/URL: ignorar.
     }
   }
 
-  // Importar desde el textarea: parsea y carga (LOAD). JSON inválido => mensaje.
   const loadFromText = (text: string): void => {
     let parsed: unknown
     try {
@@ -214,16 +130,12 @@ export function MapEditor(): JSX.Element {
     }
     const result = loadMap(parsed)
     if (!result.ok) {
-      // Aún así cargamos la estructura para que el usuario corrija en vivo,
-      // siempre que tenga la forma básica de MapData.
       if (isMapDataShape(parsed)) {
         dispatch({ type: 'LOAD', data: parsed })
         setSelectedId(null)
-        setIoMessage(
-          `Mapa importado con errores de validación: ${result.error.message}`,
-        )
+        setIoMessage(`Mapa importado con errores: ${result.error.message}`)
       } else {
-        setIoMessage('El JSON no tiene la forma de un mapa (stations/edges).')
+        setIoMessage('El JSON no tiene la forma de un mapa (stations).')
       }
       return
     }
@@ -232,14 +144,7 @@ export function MapEditor(): JSX.Element {
     setIoMessage('Mapa importado correctamente.')
   }
 
-  const handleImportFromText = (): void => {
-    loadFromText(jsonText)
-  }
-
-  // Importar desde archivo (<input type=file>).
-  const handleFileChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0]
     if (file === undefined) return
     const reader = new FileReader()
@@ -249,11 +154,9 @@ export function MapEditor(): JSX.Element {
       loadFromText(text)
     }
     reader.readAsText(file)
-    // Permite volver a elegir el mismo archivo.
     event.target.value = ''
   }
 
-  // Cargar en el juego (Req 13.11): guarda el JSON en localStorage.
   const handleSendToGame = (): void => {
     const json = serializeMap(map)
     try {
@@ -268,278 +171,203 @@ export function MapEditor(): JSX.Element {
     }
   }
 
-  // Para dibujar necesitamos un GameMap válido; si no valida, pintamos uno
-  // mínimo propio del editor (dibujo "en bruto") para seguir viendo el trabajo.
-  const previewMap = validation.ok ? validation.map : null
-
   return (
-    <main className="map-editor">
-      <h1>Editor de mapas</h1>
-      <p>
-        Construye el mapa colocando Estaciones, uniéndolas con Avenidas y
-        ajustando su Tipo y su Etapa. La validación se actualiza en vivo.
-      </p>
-
-      <nav aria-label="Navegación principal">
-        <Link to="/">Volver al juego</Link>
-      </nav>
-
-      <section aria-label="Herramientas del editor">
-        <fieldset>
-          <legend>Herramienta</legend>
-          {(
-            [
-              ['place', 'Colocar'],
-              ['select', 'Seleccionar'],
-              ['move', 'Mover'],
-              ['connect', 'Unir'],
-            ] as ReadonlyArray<[Tool, string]>
-          ).map(([value, label]) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="tool"
-                value={value}
-                checked={tool === value}
-                onChange={() => setTool(value)}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-
-        <label>
-          Etapa visible:{' '}
-          <input
-            type="number"
-            min={1}
-            value={viewStage}
-            aria-label="Etapa visible"
-            onChange={(e) => setViewStage(Math.max(1, Number(e.target.value) || 1))}
-          />{' '}
-          de {maxStage}
-        </label>
-        <button type="button" onClick={() => setViewStage(maxStage)}>
-          Ver todas las Etapas
-        </button>
-      </section>
-
-      {/* Estado de validación en vivo (Req 13.6). */}
-      <section aria-label="Estado de validación" aria-live="polite">
-        {validation.ok ? (
-          <p data-validation="ok" role="status">
-            ✔ Mapa válido
-          </p>
-        ) : (
-          <p data-validation="error" data-error-code={error?.code} role="alert">
-            ✖ {describeError(error as MapError)}
-          </p>
-        )}
-        {disconnectedStage !== null && (
-          <p data-disconnected-stage={disconnectedStage}>
-            La Etapa {disconnectedStage} está desconectada: conecta sus
-            Estaciones con Avenidas.
-          </p>
-        )}
-      </section>
-
-      {/* Lienzo. Reutiliza Board cuando el mapa valida; si no, dibuja en bruto. */}
-      <section aria-label="Lienzo del editor" className="editor-canvas-wrap">
-        <div
-          className="editor-canvas"
-          style={{ position: 'relative', width: CANVAS_SIZE, height: CANVAS_SIZE }}
+    <div className="tg-app">
+      <header className="tg-topbar">
+        <h1>Editor de mapas</h1>
+        <span className="tg-spacer" />
+        <nav aria-label="Navegación principal">
+          <Link className="tg-btn tg-btn--ghost" to="/">Volver al juego</Link>
+        </nav>
+        <button
+          type="button"
+          className="tg-btn"
+          onClick={() => setPanelOpen((v) => !v)}
         >
-          {/* Fondo OpenStreetMap + atribución (Req 13.10). */}
-          {showBackground && (
-            <div
-              data-osm-background="true"
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundColor: '#e8eef2',
-                pointerEvents: 'none',
-              }}
-            >
-              <span
-                data-osm-attribution="true"
-                style={{
-                  position: 'absolute',
-                  right: 2,
-                  bottom: 2,
-                  fontSize: 10,
-                  background: 'rgba(255,255,255,0.8)',
-                  padding: '0 2px',
-                }}
-              >
-                © OpenStreetMap contributors
-              </span>
-            </div>
-          )}
+          {panelOpen ? 'Ocultar panel' : 'Mostrar panel'}
+        </button>
+      </header>
 
-          {/* Capa SVG interactiva del editor, superpuesta al fondo. */}
+      <div className="tg-game">
+        {/* Lienzo en blanco a pantalla completa. */}
+        <div className="tg-game-map">
           <svg
             ref={svgRef}
             role="application"
             aria-label="Lienzo de edición del mapa"
             viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
-            width={CANVAS_SIZE}
-            height={CANVAS_SIZE}
+            preserveAspectRatio="xMidYMid meet"
             data-editor-canvas="true"
-            style={{ position: 'absolute', inset: 0 }}
+            style={{ cursor: tool === 'place' ? 'crosshair' : 'default' }}
             onClick={handleCanvasClick}
           >
-            {/* Avenidas en bruto (gris) entre extremos existentes. */}
-            <g data-layer="editor-edges">
-              {map.edges.map((e) => {
-                const a = map.stations.find((s) => s.id === e.u)
-                const b = map.stations.find((s) => s.id === e.v)
-                if (a === undefined || b === undefined) return null
+            <g data-layer="editor-stations">
+              {map.stations.map((s) => {
+                const isSel = s.id === effectiveSelectedId
                 return (
-                  <line
-                    key={`ee-${e.u}-${e.v}`}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke="#999999"
-                    strokeWidth={2}
-                    data-editor-edge={`${e.u}-${e.v}`}
-                  />
+                  <g
+                    key={`es-${s.id}`}
+                    data-editor-station={s.id}
+                    data-stage-value={s.stage}
+                    data-type={s.type}
+                    role="button"
+                    aria-label={`Estación ${s.id} (${s.type}, etapa ${s.stage})`}
+                    style={{ cursor: 'pointer' }}
+                    onClick={(ev) => {
+                      ev.stopPropagation()
+                      handleStationClick(s.id)
+                    }}
+                  >
+                    {isSel && (
+                      <circle cx={s.x} cy={s.y} r={22} fill="none" stroke="#f5a623" strokeWidth={3} />
+                    )}
+                    <StationShape
+                      type={s.type}
+                      cx={s.x}
+                      cy={s.y}
+                      r={16}
+                      fill="#ffffff"
+                      stroke="#1a2130"
+                      strokeWidth={3}
+                    />
+                  </g>
                 )
               })}
-            </g>
-
-            {/* Estaciones interactivas del editor. */}
-            <g data-layer="editor-stations">
-              {map.stations.map((s) => (
-                <circle
-                  key={`es-${s.id}`}
-                  cx={s.x}
-                  cy={s.y}
-                  r={10}
-                  fill={s.id === effectiveSelectedId ? '#ffd54f' : '#ffffff'}
-                  stroke={s.id === effectiveSelectedId ? '#ff6f00' : '#333333'}
-                  strokeWidth={s.id === effectiveSelectedId ? 3 : 2}
-                  data-editor-station={s.id}
-                  data-stage-value={s.stage}
-                  data-type={s.type}
-                  role="button"
-                  aria-label={`Estación ${s.id} (${s.type}, etapa ${s.stage})`}
-                  style={{ cursor: 'pointer' }}
-                  onClick={(ev) => {
-                    ev.stopPropagation()
-                    handleStationClick(s.id)
-                  }}
-                />
-              ))}
             </g>
           </svg>
         </div>
 
-        <label>
-          <input
-            type="checkbox"
-            checked={showBackground}
-            onChange={(e) => setShowBackground(e.target.checked)}
-          />
-          Mostrar fondo de OpenStreetMap
-        </label>
-      </section>
+        {panelOpen && (
+          <aside className="tg-panel">
+            <h2>Editor</h2>
 
-      {/* Vista previa con el Board real cuando el mapa valida (Req 13.9). */}
-      {previewMap !== null && (
-        <section aria-label="Vista previa del Board">
-          <h2>Vista previa (Board)</h2>
-          <div style={{ width: CANVAS_SIZE, height: 300 }}>
-            <Board map={previewMap} stage={effectiveStage} />
-          </div>
-        </section>
-      )}
-
-      {/* Edición de la Estación seleccionada (Req 13.4). */}
-      <section aria-label="Estación seleccionada">
-        <h2>Estación seleccionada</h2>
-        {selected === null ? (
-          <p>Ninguna Estación seleccionada.</p>
-        ) : (
-          <div data-selected-station={selected.id}>
-            <p>
-              Estación {selected.id} en ({selected.x}, {selected.y}).
-            </p>
-            <label>
-              Tipo:{' '}
-              <select
-                aria-label="Tipo de la estación"
-                value={selected.type}
-                onChange={(e) => handleSetType(e.target.value as ShapeType)}
-              >
-                {SHAPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.glyph} {opt.label}
-                  </option>
+            <section>
+              <h3>Herramienta</h3>
+              <div className="tg-tools">
+                {(
+                  [
+                    ['place', 'Colocar'],
+                    ['select', 'Seleccionar'],
+                    ['move', 'Mover'],
+                  ] as ReadonlyArray<[Tool, string]>
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="tg-chip"
+                    aria-pressed={tool === value}
+                    onClick={() => setTool(value)}
+                  >
+                    {label}
+                  </button>
                 ))}
-              </select>
-            </label>
-            <label>
-              Etapa:{' '}
-              <input
-                type="number"
-                min={1}
-                aria-label="Etapa de la estación"
-                value={selected.stage}
-                onChange={(e) => handleSetStage(Number(e.target.value))}
-              />
-            </label>
-            <button type="button" onClick={handleDelete}>
-              Borrar Estación
-            </button>
-          </div>
-        )}
-      </section>
+              </div>
+              <p style={{ color: 'var(--tg-text-dim)', fontSize: '0.85rem', margin: '0.5rem 0 0' }}>
+                {tool === 'place' && 'Haz clic en el lienzo para colocar una estación.'}
+                {tool === 'select' && 'Haz clic en una estación para seleccionarla.'}
+                {tool === 'move' && 'Selecciona una estación y haz clic en el lienzo para moverla.'}
+              </p>
+            </section>
 
-      {/* Import / Export JSON (Req 13.7) y carga en el juego (Req 13.11). */}
-      <section aria-label="Importar y exportar">
-        <h2>Importar / Exportar</h2>
-        <div>
-          <button type="button" onClick={handleExport}>
-            Exportar a JSON
-          </button>
-          <button type="button" onClick={handleImportFromText}>
-            Importar desde el cuadro
-          </button>
-          <button type="button" onClick={() => fileInputRef.current?.click()}>
-            Importar desde archivo
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            aria-label="Importar mapa desde archivo"
-            style={{ display: 'none' }}
-            onChange={handleFileChange}
-          />
-          <button type="button" onClick={handleSendToGame}>
-            Enviar al juego
-          </button>
-        </div>
-        <label style={{ display: 'block' }}>
-          JSON del mapa:
-          <textarea
-            aria-label="JSON del mapa"
-            rows={10}
-            cols={60}
-            value={jsonText}
-            onChange={(e) => setJsonText(e.target.value)}
-          />
-        </label>
-        {ioMessage !== null && (
-          <p data-io-message role="status">
-            {ioMessage}
-          </p>
+            <section aria-label="Estado de validación" aria-live="polite">
+              <h3>Validación</h3>
+              {validation.ok ? (
+                <p data-validation="ok" role="status" style={{ color: 'var(--tg-ok)', margin: 0 }}>
+                  ✔ Mapa válido ({map.stations.length} estaciones)
+                </p>
+              ) : (
+                <p data-validation="error" data-error-code={error?.code} role="alert" style={{ color: 'var(--tg-accent)', margin: 0 }}>
+                  ✖ {error?.message}
+                </p>
+              )}
+            </section>
+
+            <section aria-label="Estación seleccionada">
+              <h3>Estación seleccionada</h3>
+              {selected === null ? (
+                <p style={{ color: 'var(--tg-text-dim)', margin: 0 }}>Ninguna seleccionada.</p>
+              ) : (
+                <div data-selected-station={selected.id}>
+                  <p style={{ margin: '0 0 0.5rem' }}>
+                    Estación {selected.id} en ({selected.x}, {selected.y}).
+                  </p>
+                  <label className="tg-field">
+                    Tipo
+                    <select
+                      aria-label="Tipo de la estación"
+                      value={selected.type}
+                      onChange={(e) => handleSetType(e.target.value as ShapeType)}
+                    >
+                      {SHAPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.glyph} {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="tg-field">
+                    Etapa
+                    <input
+                      type="number"
+                      min={1}
+                      aria-label="Etapa de la estación"
+                      value={selected.stage}
+                      onChange={(e) => handleSetStage(Number(e.target.value))}
+                    />
+                  </label>
+                  <div className="tg-btn-row" style={{ marginTop: '0.5rem' }}>
+                    <button type="button" className="tg-btn" onClick={handleDelete}>
+                      Borrar estación
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section aria-label="Importar y exportar">
+              <h3>Importar / Exportar</h3>
+              <div className="tg-btn-row">
+                <button type="button" className="tg-btn" onClick={handleExport}>
+                  Exportar
+                </button>
+                <button type="button" className="tg-btn" onClick={() => loadFromText(jsonText)}>
+                  Importar texto
+                </button>
+                <button type="button" className="tg-btn" onClick={() => fileInputRef.current?.click()}>
+                  Importar archivo
+                </button>
+                <button type="button" className="tg-btn tg-btn--primary" onClick={handleSendToGame}>
+                  Enviar al juego
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                aria-label="Importar mapa desde archivo"
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+              <label className="tg-field" style={{ marginTop: '0.5rem' }}>
+                JSON del mapa
+                <textarea
+                  aria-label="JSON del mapa"
+                  rows={8}
+                  value={jsonText}
+                  onChange={(e) => setJsonText(e.target.value)}
+                  style={{ font: 'inherit', background: 'var(--tg-bg)', color: 'var(--tg-text)', border: '1px solid var(--tg-border)', borderRadius: 6, padding: '0.4rem' }}
+                />
+              </label>
+              {ioMessage !== null && (
+                <p data-io-message role="status" style={{ color: 'var(--tg-text-dim)', fontSize: '0.85rem' }}>
+                  {ioMessage}
+                </p>
+              )}
+            </section>
+          </aside>
         )}
-      </section>
-    </main>
+      </div>
+    </div>
   )
 }
 
@@ -547,7 +375,7 @@ export function MapEditor(): JSX.Element {
 function isMapDataShape(value: unknown): value is MapData {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
-  return Array.isArray(v.stations) && Array.isArray(v.edges)
+  return Array.isArray(v.stations)
 }
 
 export default MapEditor

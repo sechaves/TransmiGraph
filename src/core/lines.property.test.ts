@@ -188,8 +188,6 @@ const fullCaseArb = arbitraryValidMap({ minStations: 4, maxStations: 14, maxStag
         fc.array(fc.nat({ max: 10_000 }), { minLength: 1, maxLength: 5 }),
         { minLength: MAX_LINES, maxLength: MAX_LINES },
       ),
-      // Avenida real para el nuevo `create`: índice en map.avenues.
-      avenueIdx: fc.nat({ max: 10_000 }),
       stationIds: fc.constant(stationIds),
     });
   },
@@ -198,7 +196,7 @@ const fullCaseArb = arbitraryValidMap({ minStations: 4, maxStations: 14, maxStag
 describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requirements 15.7, 16.22', () => {
   it('con 12 ocupadas, create se rechaza con MAX_LINES / MAX_LINES_RETIRING y no toca state.lines', () => {
     fc.assert(
-      fc.property(fullCaseArb, ({ data, activeCount, startSeeds, stepSeedsList, avenueIdx }) => {
+      fc.property(fullCaseArb, ({ data, activeCount, startSeeds, stepSeedsList }) => {
         const map = loadOrThrow(data);
 
         const retiringCount = MAX_LINES - activeCount;
@@ -210,14 +208,15 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
         // Verifica el presupuesto: exactamente 12 ocupadas.
         expect(activeLines.length + retiring.length).toBe(MAX_LINES);
 
-        // Avenida real: proporciona un par de Estaciones unido por Avenida, de
-        // modo que el único motivo de rechazo sea el cupo, no NO_AVENUE.
-        const av = map.avenues[avenueIdx % map.avenues.length];
+        // Grafo completo: cualquier par de estaciones distintas está conectado,
+        // así que el único motivo de rechazo del create es el cupo.
+        const ids = [...map.stations.keys()];
+        const [a, b] = [ids[0], ids[1]];
 
         const state: EditableState = { lines: activeLines, map, retiring };
         const linesBefore = state.lines; // misma referencia para el chequeo.
 
-        const result = editLines(state, { type: 'create', stations: [av.u, av.v] });
+        const result = editLines(state, { type: 'create', stations: [a, b] });
 
         // (1) El create se rechazó con el Aviso correcto.
         expect(result.notice).toBeDefined();
@@ -253,12 +252,11 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
             fc.array(fc.nat({ max: 10_000 }), { minLength: 1, maxLength: 5 }),
             { minLength: MAX_LINES, maxLength: MAX_LINES },
           ),
-          avenueIdx: fc.nat({ max: 10_000 }),
         }),
     );
 
     fc.assert(
-      fc.property(underCaseArb, ({ data, activeCount, retiringExtra, startSeeds, stepSeedsList, avenueIdx }) => {
+      fc.property(underCaseArb, ({ data, activeCount, retiringExtra, startSeeds, stepSeedsList }) => {
         const map = loadOrThrow(data);
 
         const activeLines = buildLines(map, activeCount, startSeeds, stepSeedsList);
@@ -271,11 +269,12 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
         const occupiedBefore = activeLines.length + retiring.length;
         fc.pre(occupiedBefore < MAX_LINES);
 
-        // Avenida real: create válido (par unido por Avenida, cupo disponible).
-        const av = map.avenues[avenueIdx % map.avenues.length];
+        // Grafo completo: cualquier par distinto es un create válido.
+        const ids = [...map.stations.keys()];
+        const [a, b] = [ids[0], ids[1]];
 
         const state: EditableState = { lines: activeLines, map, retiring };
-        const result = editLines(state, { type: 'create', stations: [av.u, av.v] });
+        const result = editLines(state, { type: 'create', stations: [a, b] });
 
         // (1) Sin Aviso: el create válido se aceptó.
         expect(hasNotice(result)).toBe(false);
@@ -290,7 +289,7 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
 
         // (4) La nueva Línea recorre la Avenida pedida.
         const created = result.state.lines[result.state.lines.length - 1];
-        expect(created.stations).toEqual([av.u, av.v]);
+        expect(created.stations).toEqual([a, b]);
         expect(created.closed).toBe(false);
       }),
       { numRuns: 200 },

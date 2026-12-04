@@ -73,8 +73,6 @@ export interface BoardProps {
 /** Línea con la marca opcional de retirada en el propio objeto. */
 type LineWithRetiring = Line & { retiring?: boolean }
 
-const AVENUE_COLOR = '#cccccc' // gris claro (Req 12.4)
-const AVENUE_WIDTH = 2
 const LINE_WIDTH = 5
 const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
 const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
@@ -128,14 +126,8 @@ export function Board({
   buses,
   ariaLabel = 'Mapa de la red de transporte',
 }: BoardProps): JSX.Element {
-  // V_k y el conjunto de ids visibles (Req 12.2, 12.6).
+  // V_k: estaciones visibles en la etapa (Req 12.2, 12.6).
   const visible = map.visibleAt(stage)
-  const visibleIds = new Set(visible.map((s) => s.id))
-
-  // Avenidas con AMBOS extremos en V_k (Req 12.2).
-  const visibleAvenues = map.avenues.filter(
-    (a) => visibleIds.has(a.u) && visibleIds.has(a.v),
-  )
 
   const pos = (id: number): StationData | undefined => map.stations.get(id)
 
@@ -153,27 +145,6 @@ export function Board({
       height="100%"
       data-stage={stage}
     >
-      {/* Avenidas (gris claro) — Req 12.4 */}
-      <g data-layer="avenues">
-        {visibleAvenues.map((a) => {
-          const u = pos(a.u)
-          const v = pos(a.v)
-          if (u === undefined || v === undefined) return null
-          return (
-            <line
-              key={`av-${a.u}-${a.v}`}
-              x1={u.x}
-              y1={u.y}
-              x2={v.x}
-              y2={v.y}
-              stroke={AVENUE_COLOR}
-              strokeWidth={AVENUE_WIDTH}
-              data-avenue={`${a.u}-${a.v}`}
-            />
-          )
-        })}
-      </g>
-
       {/* Caminos_Óptimos resaltados (Task 10.3, Req 18.3). Capa propia por
           encima de las Avenidas y por debajo de las Líneas del jugador. */}
       <g data-layer="optimal">

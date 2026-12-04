@@ -24,14 +24,7 @@ function toSnapshotView(map: GameMap) {
     .sort((a, b) => a.id - b.id)
     .map((s) => ({ id: s.id, x: s.x, y: s.y, type: s.type, stage: s.stage }));
 
-  const avenues = map.avenues
-    .map((a) => {
-      const [u, v] = a.u <= a.v ? [a.u, a.v] : [a.v, a.u];
-      return { u, v, w: a.w };
-    })
-    .sort((a, b) => a.u - b.u || a.v - b.v || a.w - b.w);
-
-  return { stageCount: map.stageCount, stations, avenues };
+  return { stageCount: map.stageCount, stations };
 }
 
 describe('Mapa_Bogotá v1 (bogota.json)', () => {

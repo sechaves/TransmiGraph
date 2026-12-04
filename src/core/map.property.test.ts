@@ -48,23 +48,30 @@ describe('generador arbitraryValidMap', () => {
 // Para todo MapData válido, cada Avenida de loadMap tiene
 // w === round(hypot(dx, dy)) y w es entero >= 1.
 describe('Property 1: Peso euclídeo redondeado (Req 5.2)', () => {
-  it('toda Avenida tiene w = round(dist euclídea) entero >= 1 (>= 100 casos)', () => {
+  it('todo par de estaciones tiene w = max(1, round(dist euclídea)) entero (>= 100 casos)', () => {
     fc.assert(
       fc.property(arbitraryValidMap({ minStations: 3, maxStations: 14, maxStages: 5 }), (data) => {
         const result = loadMap(data);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
-        const byId = result.map.stations;
-        for (const avenue of result.map.avenues) {
-          const a = byId.get(avenue.u);
-          const b = byId.get(avenue.v);
+        const map = result.map;
+        const byId = map.stations;
+        // Grafo completo: la adyacencia de cada estación son todas las demás.
+        for (const [id, neighbors] of map.adjacency) {
+          const a = byId.get(id);
           expect(a).toBeDefined();
-          expect(b).toBeDefined();
-          if (!a || !b) return;
-          const expected = Math.round(Math.hypot(a.x - b.x, a.y - b.y));
-          expect(avenue.w).toBe(expected);
-          expect(Number.isInteger(avenue.w)).toBe(true);
-          expect(avenue.w).toBeGreaterThanOrEqual(1);
+          if (!a) return;
+          expect(neighbors.length).toBe(byId.size - 1);
+          for (const { to, w } of neighbors) {
+            const b = byId.get(to);
+            expect(b).toBeDefined();
+            if (!b) return;
+            const expected = Math.max(1, Math.round(Math.hypot(a.x - b.x, a.y - b.y)));
+            expect(w).toBe(expected);
+            expect(Number.isInteger(w)).toBe(true);
+            expect(w).toBeGreaterThanOrEqual(1);
+            expect(w).toBe(map.weight(id, to));
+          }
         }
       }),
       { numRuns: 100 },

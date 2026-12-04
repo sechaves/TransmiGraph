@@ -20,23 +20,11 @@ function loadTestMap(): GameMap {
   return result.map
 }
 
-// Dos ids unidos por una Avenida en el Mapa_Prueba (para un trazo válido).
+// Dos ids del mapa para un trazo válido. En el modelo de grafo completo
+// cualquier par de estaciones distintas está conectado.
 function anAvenue(map: GameMap): { u: number; v: number } {
-  const a = map.avenues[0]
-  return { u: a.u, v: a.v }
-}
-
-// Dos ids del mapa que NO están unidos por una Avenida (para forzar NO_AVENUE).
-function nonAvenue(map: GameMap): { u: number; v: number } {
   const ids = [...map.stations.keys()]
-  for (const u of ids) {
-    for (const v of ids) {
-      if (u === v) continue
-      const adj = map.adjacency.get(u) ?? []
-      if (!adj.some((e) => e.to === v)) return { u, v }
-    }
-  }
-  throw new Error('El Mapa_Prueba no tiene un par sin Avenida (inesperado).')
+  return { u: ids[0], v: ids[1] }
 }
 
 function clickStation(id: number): void {
@@ -70,17 +58,16 @@ describe('LineEditor (Task 10.2)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('trazar un par sin Avenida muestra el Aviso NO_AVENUE (Req 15.2, 15.16)', () => {
+  it('un trazo de una sola estación no crea línea', () => {
     const map = loadTestMap()
     render(<LineEditor map={map} />)
-    const { u, v } = nonAvenue(map)
+    const { u } = anAvenue(map)
 
     clickStation(u)
-    clickStation(v)
     fireEvent.click(screen.getByText('Crear línea'))
 
-    const alert = screen.getByRole('alert')
-    expect(alert).toHaveAttribute('data-notice-code', 'NO_AVENUE')
+    const lineList = screen.getByLabelText('Líneas trazadas')
+    expect(within(lineList).queryByText(/Línea #/)).toBeNull()
   })
 
   it('onReady eleva el estado vigente para la Task 10.3', () => {
