@@ -68,6 +68,10 @@ export interface BoardProps {
   buses?: readonly BusView[]
   /** Etiqueta accesible del SVG. */
   ariaLabel?: string
+  /** Si se pasa, al hacer clic en una Estación del mapa se invoca con su id. */
+  onStationClick?: (id: number) => void
+  /** Ids de Estaciones a resaltar (p. ej. el trazo pendiente). Opcional. */
+  highlightStationIds?: readonly number[]
 }
 
 /** Línea con la marca opcional de retirada en el propio objeto. */
@@ -125,6 +129,8 @@ export function Board({
   retiringLineIds,
   buses,
   ariaLabel = 'Mapa de la red de transporte',
+  onStationClick,
+  highlightStationIds,
 }: BoardProps): JSX.Element {
   // V_k: estaciones visibles en la etapa (Req 12.2, 12.6).
   const visible = map.visibleAt(stage)
@@ -219,24 +225,49 @@ export function Board({
 
       {/* Estaciones de V_k con forma por Tipo — Req 12.3 */}
       <g data-layer="stations">
-        {visible.map((s) => (
-          <g
-            key={`st-${s.id}`}
-            data-station-id={s.id}
-            data-type={s.type}
-            data-stage-value={s.stage}
-          >
-            <StationShape
-              type={s.type}
-              cx={s.x}
-              cy={s.y}
-              r={STATION_RADIUS}
-              fill={STATION_FILL}
-              stroke={STATION_STROKE}
-              strokeWidth={STATION_STROKE_WIDTH}
-            />
-          </g>
-        ))}
+        {visible.map((s) => {
+          const highlighted = highlightStationIds?.includes(s.id) ?? false
+          const clickable = onStationClick !== undefined
+          return (
+            <g
+              key={`st-${s.id}`}
+              data-station-id={s.id}
+              data-type={s.type}
+              data-stage-value={s.stage}
+              role={clickable ? 'button' : undefined}
+              aria-label={clickable ? `Estación ${s.id} (${s.type})` : undefined}
+              style={clickable ? { cursor: 'pointer' } : undefined}
+              onClick={
+                clickable
+                  ? (ev) => {
+                      ev.stopPropagation()
+                      onStationClick(s.id)
+                    }
+                  : undefined
+              }
+            >
+              {highlighted && (
+                <circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={STATION_RADIUS + 6}
+                  fill="none"
+                  stroke="#f5a623"
+                  strokeWidth={3}
+                />
+              )}
+              <StationShape
+                type={s.type}
+                cx={s.x}
+                cy={s.y}
+                r={STATION_RADIUS}
+                fill={STATION_FILL}
+                stroke={STATION_STROKE}
+                strokeWidth={STATION_STROKE_WIDTH}
+              />
+            </g>
+          )
+        })}
       </g>
 
       {/* Buses (Modo_Partida) con el color de su Línea — Req 16.9 */}

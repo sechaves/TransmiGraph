@@ -178,3 +178,118 @@ body {
   display: flex;
 }
 .tg-result-overlay .tg-result { flex: 1; }
+/* ---- Pantalla de juego estilo Mini Metro (LineEditor) ---- */
+.tg-play {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tg-play-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--tg-surface);
+  border-bottom: 1px solid var(--tg-border);
+  flex-wrap: wrap;
+}
+.tg-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--tg-text-dim);
+}
+.tg-inline-field input {
+  width: 5rem;
+  font: inherit;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  border: 1px solid var(--tg-border);
+  border-radius: 6px;
+  padding: 0.25rem 0.4rem;
+}
+.tg-dim { color: var(--tg-text-dim); font-size: 0.85rem; }
+.tg-sep { width: 1px; align-self: stretch; background: var(--tg-border); margin: 0 0.2rem; }
+
+.tg-play-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #3a2a12;
+  border-bottom: 1px solid var(--tg-accent);
+  color: #ffe4b5;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.tg-play-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+}
+.tg-play-map svg { width: 100%; height: 100%; }
+.tg-play-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  transform: translateX(-50%);
+  background: rgba(26, 33, 48, 0.9);
+  border: 1px solid var(--tg-border);
+  color: var(--tg-text-dim);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  pointer-events: none;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tg-play-lines {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.9rem;
+  background: var(--tg-surface);
+  border-top: 1px solid var(--tg-border);
+  min-height: 2.5rem;
+}
+.tg-line-chip {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--tg-border);
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.tg-line-chip[aria-pressed="true"] { border-color: var(--tg-accent); box-shadow: 0 0 0 1px var(--tg-accent); }
+.tg-line-actions { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; margin-left: 0.4rem; }
+
+.tg-play-result {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--tg-surface-2);
+  border-top: 1px solid var(--tg-border);
+  flex-wrap: wrap;
+}
+.tg-play-result p { color: var(--tg-accent); font-size: 1.4rem; margin: 0; }
+.tg-play-result span { font-size: 0.9rem; color: var(--tg-text); font-variant-numeric: tabular-nums; }
+
+/* El editor y el juego comparten el lienzo a pantalla completa. */
+.tg-game-map svg { width: 100%; height: 100%; }

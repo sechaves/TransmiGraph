@@ -213,10 +213,6 @@ export function LineEditor({
 
   const { state, stage, notice } = model
   const lines = state.lines
-  const remaining = MAX_LINES - lines.length
-
-  // Estaciones visibles en la Etapa mostrada (para la lista clicable).
-  const visibleStations = useMemo(() => map.visibleAt(stage), [map, stage])
 
   // La selección efectiva se deriva de las Líneas vigentes: si la Línea
   // seleccionada desaparece (borrada o eliminada por cambio de Etapa), vuelve a
@@ -334,40 +330,12 @@ export function LineEditor({
       data-stage={stage}
       data-seed={seedValue}
       data-line-count={lines.length}
-      className="tg-game"
+      className="tg-play"
     >
-      {/* Columna del mapa: el Board ocupa todo el alto disponible. */}
-      <div className="tg-game-map">
-        <Board map={map} stage={stage} lines={lines} optimalPaths={optimalPaths} />
-      </div>
-
-      {/* Columna del panel: controles y resultado, con scroll propio. */}
-      <aside className="tg-panel">
-      <h2>Editor de líneas</h2>
-
-      {/* Aviso del Line_Edit_Module (Req 15.16). */}
-      {notice !== null && (
-        <p
-          role="alert"
-          aria-live="assertive"
-          data-notice
-          data-notice-code={notice.code}
-        >
-          {notice.message}
-          <button
-            type="button"
-            onClick={() => dispatch({ type: 'CLEAR_NOTICE' })}
-            aria-label="Descartar aviso"
-          >
-            Descartar
-          </button>
-        </p>
-      )}
-
-      {/* Semilla fija (Req 15.9) y selector de Etapa (Req 15.8, 15.10). */}
-      <section aria-label="Parámetros de evaluación">
-        <label>
-          Semilla:{' '}
+      {/* Barra superior fina: parámetros y acciones principales. */}
+      <div className="tg-play-bar" aria-label="Parámetros de evaluación">
+        <label className="tg-inline-field">
+          Semilla
           <input
             type="number"
             aria-label="Semilla de evaluación"
@@ -376,8 +344,8 @@ export function LineEditor({
             onChange={(e) => setSeedValue(Number(e.target.value) || 0)}
           />
         </label>
-        <label>
-          Etapa:{' '}
+        <label className="tg-inline-field">
+          Etapa
           <input
             type="number"
             min={1}
@@ -388,189 +356,151 @@ export function LineEditor({
             onChange={(e) =>
               dispatch({ type: 'SET_STAGE', stage: Number(e.target.value) || 1 })
             }
-          />{' '}
-          de {map.stageCount}
+          />
+          <span className="tg-dim">/ {map.stageCount}</span>
         </label>
-        <button type="button" data-evaluate onClick={handleEvaluate}>
-          Evaluar
-        </button>
-      </section>
 
-      {/* Panel de resultado (Task 10.3, Req 15.5-15.7, 18.3). Solo tras evaluar. */}
-      {!hideResultPanel && evalResult !== null && (
-        <section
-          aria-label="Resultado de la evaluación"
-          data-eval-result
-          data-stars={evalResult.stars}
-        >
-          <h3>Resultado</h3>
-          <p data-stars-display aria-label={`${evalResult.stars} de 3 estrellas`}>
-            {'★'.repeat(evalResult.stars)}
-            {'☆'.repeat(3 - evalResult.stars)}
-          </p>
-          <ul>
-            <li>
-              Distancia óptima S*: <span data-sstar>{fmt(evalResult.sStar)}</span>
-            </li>
-            <li>
-              Distancia de tu red S_H: <span data-sh>{fmt(evalResult.sH)}</span>
-            </li>
-            <li>
-              Razón r = S_H / S*: <span data-r>{fmt(evalResult.r)}</span>
-            </li>
-            <li>
-              Pasajeros evaluados:{' '}
-              <span data-passenger-count>{evalResult.passengerCount}</span>
-            </li>
-            <li>
-              Entregados (informativo):{' '}
-              <span data-delivered>{evalResult.delivered}</span>
-            </li>
-          </ul>
-          <p>
-            Los caminos óptimos se resaltan en naranja punteado sobre el mapa.
-          </p>
-        </section>
-      )}
+        <span className="tg-sep" />
 
-      {/* Herramientas de interacción. */}
-      <section aria-label="Herramienta de edición">
-        <fieldset>
-          <legend>Herramienta</legend>
-          {(
-            [
-              ['trace', 'Trazar'],
-              ['select', 'Seleccionar'],
-              ['extend', 'Extender'],
-            ] as ReadonlyArray<[Tool, string]>
-          ).map(([value, label]) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="line-tool"
-                value={value}
-                checked={tool === value}
-                onChange={() => setTool(value)}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-      </section>
-
-      {/* Estaciones visibles como botones clicables (interacción testeable). */}
-      <section aria-label="Estaciones visibles">
-        <h3>Estaciones visibles (etapa {stage})</h3>
-        <ul>
-          {visibleStations.map((s) => (
-            <li key={`st-${s.id}`}>
-              <button
-                type="button"
-                data-station-button={s.id}
-                aria-label={`Estación ${s.id} (${s.type})`}
-                onClick={() => handleStationClick(s.id)}
-              >
-                #{s.id} · {s.type}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Trazo pendiente y creación de la Línea (create). */}
-      <section aria-label="Trazo pendiente">
-        <h3>Trazo pendiente</h3>
-        <p data-pending-path>
-          {pending.length === 0
-            ? 'Sin estaciones seleccionadas. Elige la herramienta Trazar y haz clic en estaciones unidas por avenidas.'
-            : pending.map((id) => `#${id}`).join(' → ')}
-        </p>
+        {/* Controles del trazo en curso. */}
         <button
           type="button"
+          className="tg-btn tg-btn--primary"
           data-create-line
           disabled={pending.length < 2}
           onClick={handleCreate}
         >
           Crear línea
+          {pending.length > 0 ? <span className="tg-dim"> ({pending.length})</span> : null}
         </button>
-        <button type="button" onClick={handleUndoPending} disabled={pending.length === 0}>
-          Deshacer último
+        <button type="button" className="tg-btn" onClick={handleUndoPending} disabled={pending.length === 0}>
+          Deshacer
         </button>
-        <button type="button" onClick={handleClearPending} disabled={pending.length === 0}>
-          Limpiar trazo
+        <button type="button" className="tg-btn" onClick={handleClearPending} disabled={pending.length === 0}>
+          Limpiar
         </button>
-      </section>
 
-      {/* Lista de Líneas con su color y acciones por Línea seleccionada. */}
-      <section aria-label="Líneas trazadas">
-        <h3>
-          Líneas ({lines.length} de {MAX_LINES}; quedan {remaining})
-        </h3>
+        <span className="tg-sep" />
+
+        <span className="tg-dim">Líneas {lines.length}/{MAX_LINES}</span>
+        <button type="button" className="tg-btn tg-btn--primary" data-evaluate onClick={handleEvaluate}>
+          Evaluar
+        </button>
+      </div>
+
+      {/* Aviso del Line_Edit_Module (Req 15.16). */}
+      {notice !== null && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          data-notice
+          data-notice-code={notice.code}
+          className="tg-play-notice"
+        >
+          {notice.message}
+          <button
+            type="button"
+            className="tg-btn tg-btn--ghost"
+            onClick={() => dispatch({ type: 'CLEAR_NOTICE' })}
+            aria-label="Descartar aviso"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Mapa a pantalla completa: se traza haciendo clic en las estaciones. */}
+      <div className="tg-play-map">
+        <Board
+          map={map}
+          stage={stage}
+          lines={lines}
+          optimalPaths={optimalPaths}
+          onStationClick={handleStationClick}
+          highlightStationIds={pending}
+        />
+        {/* Pista de interacción flotante. */}
+        <div className="tg-play-hint" data-pending-path>
+          {tool === 'extend' && selectedLine !== null
+            ? `Extendiendo la línea #${selectedLine.id}: haz clic en una estación.`
+            : pending.length === 0
+              ? 'Haz clic en estaciones para trazar una línea; luego pulsa "Crear línea".'
+              : `Trazo: ${pending.map((id) => `#${id}`).join(' → ')}`}
+        </div>
+      </div>
+
+      {/* Tira inferior de líneas (chips de color) para seleccionar y editar. */}
+      <div className="tg-play-lines" aria-label="Líneas trazadas">
         {lines.length === 0 ? (
-          <p>Aún no hay líneas.</p>
+          <span className="tg-dim">Aún no hay líneas.</span>
         ) : (
-          <ul>
-            {lines.map((line) => (
-              <li key={`line-${line.id}`} data-line-item={line.id}>
-                <button
-                  type="button"
-                  data-select-line={line.id}
-                  aria-pressed={line.id === effectiveSelectedId}
-                  onClick={() => setSelectedLineId(line.id)}
-                >
-                  <span
-                    aria-hidden="true"
-                    data-line-color
-                    style={{
-                      display: 'inline-block',
-                      width: 12,
-                      height: 12,
-                      backgroundColor: line.color,
-                      marginRight: 6,
-                      verticalAlign: 'middle',
-                    }}
-                  />
-                  Línea #{line.id} ({line.stations.length} estaciones
-                  {line.closed ? ', ciclo' : ''})
-                </button>
-              </li>
-            ))}
-          </ul>
+          lines.map((line) => (
+            <button
+              key={`line-${line.id}`}
+              type="button"
+              className="tg-line-chip"
+              data-line-item={line.id}
+              data-select-line={line.id}
+              aria-pressed={line.id === effectiveSelectedId}
+              onClick={() => setSelectedLineId(line.id)}
+            >
+              <span
+                aria-hidden="true"
+                data-line-color
+                className="tg-swatch"
+                style={{ backgroundColor: line.color }}
+              />
+              Línea #{line.id} ({line.stations.length}
+              {line.closed ? ', ciclo' : ''})
+            </button>
+          ))
         )}
-      </section>
 
-      {/* Acciones sobre la Línea seleccionada (extend/shorten/close/delete). */}
-      <section aria-label="Línea seleccionada">
-        <h3>Línea seleccionada</h3>
-        {selectedLine === null ? (
-          <p>Ninguna línea seleccionada.</p>
-        ) : (
-          <div data-selected-line={selectedLine.id}>
-            <p>
-              Línea #{selectedLine.id}:{' '}
-              {selectedLine.stations.map((id) => `#${id}`).join(' → ')}
-              {selectedLine.closed ? ' (ciclo)' : ''}
-            </p>
-            <p>
-              Para extender: elige la herramienta Extender y haz clic en una
-              estación adyacente a una punta.
-            </p>
-            <button type="button" data-shorten-head onClick={() => handleShorten('head')}>
-              Acortar por el inicio
+        {selectedLine !== null && (
+          <span className="tg-line-actions" data-selected-line={selectedLine.id}>
+            <button
+              type="button"
+              className="tg-chip"
+              aria-pressed={tool === 'extend'}
+              onClick={() => setTool((t) => (t === 'extend' ? 'trace' : 'extend'))}
+            >
+              {tool === 'extend' ? 'Extendiendo…' : 'Extender'}
             </button>
-            <button type="button" data-shorten-tail onClick={() => handleShorten('tail')}>
-              Acortar por el fin
+            <button type="button" className="tg-chip" data-shorten-head onClick={() => handleShorten('head')}>
+              Acortar inicio
             </button>
-            <button type="button" data-close-line onClick={handleClose}>
-              Cerrar en ciclo
+            <button type="button" className="tg-chip" data-shorten-tail onClick={() => handleShorten('tail')}>
+              Acortar fin
             </button>
-            <button type="button" data-delete-line onClick={handleDelete}>
-              Borrar línea
+            <button type="button" className="tg-chip" data-close-line onClick={handleClose}>
+              Cerrar ciclo
             </button>
-          </div>
+            <button type="button" className="tg-chip" data-delete-line onClick={handleDelete}>
+              Borrar
+            </button>
+          </span>
         )}
-      </section>
-      </aside>
+      </div>
+
+      {/* Panel de resultado interno (se oculta cuando lo muestra GamePage). */}
+      {!hideResultPanel && evalResult !== null && (
+        <section
+          aria-label="Resultado de la evaluación"
+          data-eval-result
+          data-stars={evalResult.stars}
+          className="tg-play-result"
+        >
+          <p data-stars-display aria-label={`${evalResult.stars} de 3 estrellas`}>
+            {'★'.repeat(evalResult.stars)}
+            {'☆'.repeat(3 - evalResult.stars)}
+          </p>
+          <span data-sstar>S* {fmt(evalResult.sStar)}</span>
+          <span data-sh>S_H {fmt(evalResult.sH)}</span>
+          <span data-r>r {fmt(evalResult.r)}</span>
+          <span><span data-passenger-count>{evalResult.passengerCount}</span> pasajeros</span>
+          <span><span data-delivered>{evalResult.delivered}</span> entregados</span>
+        </section>
+      )}
     </section>
   )
 }

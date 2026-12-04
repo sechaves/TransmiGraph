@@ -40,7 +40,21 @@ type Tool = 'place' | 'select' | 'move'
 
 const CANVAS_SIZE = 1000
 
+// Convierte coords de pantalla (clientX, clientY) a coords del espacio del
+// SVG. Usa la matriz de pantalla del SVG (getScreenCTM), que respeta el
+// viewBox y el preserveAspectRatio (incluidas las bandas de centrado cuando el
+// contenedor no es cuadrado). Así la estación cae justo bajo el cursor.
+// Fallback: si getScreenCTM no está disponible (p. ej. jsdom en las pruebas),
+// se usa el rectángulo del elemento.
 function clientToSvg(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } {
+  const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null
+  if (ctm !== null && typeof svg.createSVGPoint === 'function') {
+    const pt = svg.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    const mapped = pt.matrixTransform(ctm.inverse())
+    return { x: mapped.x, y: mapped.y }
+  }
   const rect = svg.getBoundingClientRect()
   const width = rect.width || CANVAS_SIZE
   const height = rect.height || CANVAS_SIZE
