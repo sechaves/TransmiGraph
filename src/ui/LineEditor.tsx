@@ -9,7 +9,30 @@
 // ni `retiring`. Así `editLines` trata cada edición en Modo_Evaluación: borrar
 // elimina la Línea de inmediato (Req 15.3) y nunca aparecen Avisos de retirada.
 //
-// INTERACCIÓN (simple y testeable; clics, sin drag):
+// INTERACCIÓN POR ARRASTRE (Task 3.2, Req 2.1-2.7; modo por defecto):
+//   El jugador MANTIENE pulsado el ratón sobre una Estación origen, arrastra y
+//   SUELTA sobre otra Estación destino (estilo Mini Metro). Comportamiento:
+//     - pointerdown sobre Estación → inicia un Arrastre desde esa Estación. Si
+//       hay una Línea seleccionada y la Estación es una de sus Puntas, el
+//       Arrastre EXTIENDE esa Línea (activeLine = esa Línea). Si no, inicia el
+//       trazo de una Línea NUEVA (activeLine = null).
+//     - pointermove → actualiza el `ghostSegment` (centro de la Estación origen
+//       → cursor) para ver el trazo fantasma (Req 2.2).
+//     - pointerup sobre OTRA Estación (destino ≠ origen):
+//         · sin Línea activa → `editLines({ type:'create', stations:[origen,destino] })`.
+//         · con Línea activa (ya hay una "Línea en construcción") →
+//           `editLines({ type:'extend', line, station:destino })`.
+//       ENCADENADO: tras un `create` correcto, la Línea recién creada pasa a ser
+//       la "Línea en construcción" y el destino pasa a ser el nuevo origen. Así,
+//       si el jugador SIGUE arrastrando desde esa última Punta a una nueva
+//       Estación, se EXTIENDE la MISMA Línea (Req 2.4), encadenando el trazo.
+//     - pointerup FUERA de Estación, o sobre la MISMA Estación origen → CANCELA
+//       sin tocar las Líneas (Req 2.3); se limpia el fantasma.
+//     - Solo ratón: se filtra `pointerType === 'mouse'` (táctil fuera del MVP, Req 2.7).
+//   El Aviso que devuelva `editLines` se muestra conservando el estado previo
+//   (Req 2.6), igual que en el Modo_Clic (la pureza de `editLines` lo garantiza).
+//
+// MODO_CLIC (Req 2.5; alternativa conmutable; clics, sin drag):
 //   - Trazar (create): con "Trazar" activo, se hace clic sucesivo en Estaciones.
 //     Cada clic añade la Estación a una secuencia pendiente (el "trazo"); al
 //     pulsar "Crear línea" se arma `{ type: 'create', stations }` y se delega en
@@ -40,7 +63,7 @@
 // y lo expone en el DOM con atributos `data-*`.
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
-import type { JSX } from 'react'
+import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap } from '../core/map'
 import type { Line } from '../core/expanded'
 import {
@@ -192,7 +215,12 @@ export function LineEditor({
   const [model, dispatch] = useReducer(reducer, map, initModel)
   const [seedValue, setSeedValue] = useState<number>(seed)
 
-  // Herramienta de interacción con el Board/lista.
+  // Modo de interacción de trazado (Req 2.5): 'drag' (por defecto, Arrastre con
+  // ratón) o 'click' (Modo_Clic accesible, clics sucesivos). Son conmutables.
+  type InteractionMode = 'drag' | 'click'
+  const [interactionMode, setInteractionMode] = useState<InteractionMode>('drag')
+
+  // Herramienta de interacción con el Board/lista (solo en Modo_Clic).
   type Tool = 'trace' | 'select' | 'extend'
   const [tool, setTool] = useState<Tool>('trace')
 
@@ -201,6 +229,26 @@ export function LineEditor({
 
   // Línea seleccionada para extender/acortar/cerrar/borrar.
   const [selectedLineId, setSelectedLineId] = useState<number | null>(null)
+
+  // --- Estado del Arrastre con ratón (Req 2) -----------------------------
+  //
+  // `drag` describe el Arrastre en curso: la Estación origen, la Línea que se
+  // está construyendo/extendiendo (o null para crear una nueva) y el segmento
+  // fantasma (origen → cursor) que dibuja el Board. `null` cuando no se arrastra.
+  interface DragState {
+    /** Estación donde empezó (o continúa) el trazo actual. */
+    originStation: number
+    /** Línea en construcción/extensión, o null si el siguiente soltar crea una. */
+    activeLine: number | null
+    /** Punto del cursor en coords del MAPA, para el trazo fantasma. */
+    cursor: { x: number; y: number }
+  }
+  const [drag, setDrag] = useState<DragState | null>(null)
+  // Id de la "Línea en construcción" del gesto de Arrastre encadenado: tras
+  // crear o extender arrastrando, queda esta Línea; si el siguiente Arrastre
+  // empieza en una de sus Puntas, se EXTIENDE esa MISMA Línea (Req 2.4). Se
+  // reinicia (null) cuando el jugador arranca un trazo nuevo en otra Estación.
+  const [buildingLineId, setBuildingLineId] = useState<number | null>(null)
 
   // Resultado de la última evaluación (null hasta pulsar Evaluar). Guardamos el
   // nº de Pasajeros (informativo) y la "firma" de las entradas con las que se
@@ -228,6 +276,32 @@ export function LineEditor({
   const applyEdit = useCallback((edit: LineEdit): void => {
     dispatch({ type: 'EDIT', edit })
   }, [])
+
+  // Centro (coords del MAPA) de una Estación, para anclar el trazo fantasma.
+  const stationCenter = useCallback(
+    (id: number): { x: number; y: number } | null => {
+      const s = map.stations.get(id)
+      return s === undefined ? null : { x: s.x, y: s.y }
+    },
+    [map],
+  )
+
+  // Menor id de Línea no usado por las Líneas vigentes (en Modo_Evaluación no
+  // hay Líneas_en_Retirada). Replica el criterio de `nextLineId` del core para
+  // predecir el id de la Línea que `create` acaba de añadir y poder encadenar
+  // la extensión del Arrastre sobre esa MISMA Línea.
+  const predictNewLineId = useCallback((): number => {
+    const used = new Set(lines.map((l) => l.id))
+    let id = 0
+    while (used.has(id)) id++
+    return id
+  }, [lines])
+
+  // ¿La Estación `id` es una de las Puntas (extremos) de la Línea `line`?
+  const isEndpoint = (line: Line, id: number): boolean => {
+    const seq = line.stations
+    return seq.length > 0 && (seq[0] === id || seq[seq.length - 1] === id)
+  }
 
   // Firma de las entradas de una evaluación (Líneas, Etapa, Semilla). Si cambia
   // alguna, el resultado guardado deja de corresponder al estado vigente.
@@ -282,8 +356,76 @@ export function LineEditor({
   // Formatea un número para mostrarlo: ∞ si no es finito, con 3 decimales si no.
   const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(3) : '∞')
 
-  // Clic en una Estación: según la herramienta, traza o extiende.
+  // --- Handlers del Arrastre con ratón (Req 2.1-2.4, 2.7) ----------------
+
+  // pointerdown sobre una Estación: inicia el Arrastre (solo ratón, Req 2.7).
+  // Si hay una Línea seleccionada y la Estación es una de sus Puntas, el
+  // Arrastre extenderá esa Línea; si no, iniciará una Línea nueva.
+  const handleStationPointerDown = (id: number, e: ReactPointerEvent): void => {
+    if (interactionMode !== 'drag' || e.pointerType !== 'mouse') return
+    const center = stationCenter(id)
+    if (center === null) return
+    // La Estación es Punta de una Línea que se puede extender arrastrando si:
+    //  (a) hay una Línea seleccionada y `id` es una de sus Puntas, o
+    //  (b) es la "Línea en construcción" del encadenado y `id` es su Punta.
+    const building = buildingLineId !== null ? lines.find((l) => l.id === buildingLineId) : undefined
+    let activeLine: number | null = null
+    if (selectedLine !== null && isEndpoint(selectedLine, id)) {
+      activeLine = selectedLine.id
+    } else if (building !== undefined && isEndpoint(building, id)) {
+      activeLine = building.id
+    }
+    setDrag({ originStation: id, activeLine, cursor: center })
+  }
+
+  // pointermove sobre el lienzo: mueve el extremo del trazo fantasma al cursor
+  // (coords del MAPA que ya convierte el Board), origen → cursor (Req 2.2).
+  const handleBoardPointerMove = (p: { x: number; y: number }): void => {
+    if (drag === null) return
+    setDrag({ ...drag, cursor: p })
+  }
+
+  // pointerup sobre el lienzo: aplica el Trazado o cancela (Req 2.1, 2.3, 2.4).
+  const handleBoardPointerUp = (hit: { stationId: number | null }): void => {
+    if (drag === null) return
+    const dest = hit.stationId
+    // Cancela si se suelta fuera de una Estación o sobre la misma origen (Req 2.3).
+    if (dest === null || dest === drag.originStation) {
+      setDrag(null)
+      return
+    }
+    if (drag.activeLine === null) {
+      // Sin Línea activa: crear la Línea con el par origen→destino (Req 2.1).
+      const newId = predictNewLineId()
+      applyEdit({ type: 'create', stations: [drag.originStation, dest] })
+      // Encadenado (Req 2.4): la Línea recién creada queda como "Línea en
+      // construcción", de modo que un Arrastre posterior desde su Punta la
+      // extienda en vez de crear otra.
+      setBuildingLineId(newId)
+    } else {
+      // Con Línea activa: extender esa MISMA Línea hacia el destino (Req 2.4).
+      applyEdit({ type: 'extend', line: drag.activeLine, station: dest })
+      setBuildingLineId(drag.activeLine)
+    }
+    // El gesto de Arrastre termina al soltar; el fantasma se limpia.
+    setDrag(null)
+  }
+
+  // Segmento fantasma a pasar al Board: del centro de la Estación origen al
+  // cursor (Req 2.2). `null` cuando no hay Arrastre o la Estación no existe.
+  const ghostSegment = useMemo(() => {
+    if (drag === null) return null
+    const from = map.stations.get(drag.originStation)
+    if (from === undefined) return null
+    return { from: { x: from.x, y: from.y }, to: drag.cursor }
+  }, [drag, map])
+
+  // Clic en una Estación (Modo_Clic, Req 2.5): según la herramienta, traza o
+  // extiende. El clic sigue disponible SIEMPRE como alternativa accesible al
+  // Arrastre; mientras hay un Arrastre en curso se ignora para no mezclar
+  // ambas interacciones en el mismo gesto.
   const handleStationClick = (id: number): void => {
+    if (drag !== null) return
     if (tool === 'trace') {
       // Evita repetir inmediatamente la misma Estación consecutiva.
       setPending((prev) => (prev[prev.length - 1] === id ? prev : [...prev, id]))
@@ -362,6 +504,39 @@ export function LineEditor({
 
         <span className="tg-sep" />
 
+        {/* Conmutador de modo de trazado (Req 2.5): Arrastre (ratón) o Clic. */}
+        <span
+          className="tg-mode-switch"
+          role="group"
+          aria-label="Modo de trazado"
+          data-interaction-mode={interactionMode}
+        >
+          <button
+            type="button"
+            className="tg-chip"
+            data-mode-drag
+            aria-pressed={interactionMode === 'drag'}
+            onClick={() => {
+              setInteractionMode('drag')
+              setPending([])
+            }}
+          >
+            Arrastre
+          </button>
+          <button
+            type="button"
+            className="tg-chip"
+            data-mode-click
+            aria-pressed={interactionMode === 'click'}
+            onClick={() => {
+              setInteractionMode('click')
+              setDrag(null)
+            }}
+          >
+            Clic
+          </button>
+        </span>
+
         {/* Controles del trazo en curso. */}
         <button
           type="button"
@@ -418,14 +593,28 @@ export function LineEditor({
           optimalPaths={optimalPaths}
           onStationClick={handleStationClick}
           highlightStationIds={pending}
+          onStationPointerDown={
+            interactionMode === 'drag' ? handleStationPointerDown : undefined
+          }
+          onBoardPointerMove={
+            interactionMode === 'drag' ? handleBoardPointerMove : undefined
+          }
+          onBoardPointerUp={
+            interactionMode === 'drag' ? handleBoardPointerUp : undefined
+          }
+          ghostSegment={ghostSegment}
         />
         {/* Pista de interacción flotante. */}
         <div className="tg-play-hint" data-pending-path>
-          {tool === 'extend' && selectedLine !== null
-            ? `Extendiendo la línea #${selectedLine.id}: haz clic en una estación.`
-            : pending.length === 0
-              ? 'Haz clic en estaciones para trazar una línea; luego pulsa "Crear línea".'
-              : `Trazo: ${pending.map((id) => `#${id}`).join(' → ')}`}
+          {interactionMode === 'drag'
+            ? drag !== null
+              ? `Arrastrando desde #${drag.originStation}: suelta sobre otra estación para ${drag.activeLine === null ? 'crear' : 'extender'} la línea.`
+              : 'Mantén pulsado el ratón sobre una estación y arrastra hasta otra para trazar.'
+            : tool === 'extend' && selectedLine !== null
+              ? `Extendiendo la línea #${selectedLine.id}: haz clic en una estación.`
+              : pending.length === 0
+                ? 'Haz clic en estaciones para trazar una línea; luego pulsa "Crear línea".'
+                : `Trazo: ${pending.map((id) => `#${id}`).join(' → ')}`}
         </div>
       </div>
 

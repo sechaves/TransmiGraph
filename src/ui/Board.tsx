@@ -15,7 +15,7 @@
 // Los tipos del Core se importan SOLO como `import type` para no cargar lógica
 // del Core en el bundle de la UI ni al revés.
 
-import type { JSX } from 'react'
+import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap, StationData } from '../core/map'
 import type { Line } from '../core/expanded'
 import { StationShape } from './shapes'
@@ -72,6 +72,31 @@ export interface BoardProps {
   onStationClick?: (id: number) => void
   /** Ids de Estaciones a resaltar (p. ej. el trazo pendiente). Opcional. */
   highlightStationIds?: readonly number[]
+  /**
+   * Arrastre (Task 3.1, Req 2.2, 2.7). Estas props son ADITIVAS: si no se pasan,
+   * el Board se comporta igual que antes. La LÓGICA de crear/extender Líneas vive
+   * en el LineEditor (Task 3.2); el Board solo EXPONE los eventos y dibuja el
+   * `ghostSegment`.
+   *
+   * Se dispara al presionar el puntero sobre una Estación (origen del Arrastre).
+   */
+  onStationPointerDown?: (id: number, e: ReactPointerEvent) => void
+  /**
+   * Se dispara al mover el puntero sobre el Board; `p` está en coordenadas del
+   * MAPA (espacio del SVG, no de pantalla), listas para dibujar el fantasma.
+   */
+  onBoardPointerMove?: (p: { x: number; y: number }, e: ReactPointerEvent) => void
+  /**
+   * Se dispara al soltar el puntero sobre el Board; `hit.stationId` es la Estación
+   * bajo el cursor (el `[data-station-id]` más cercano al `event.target`) o `null`
+   * si se soltó fuera de toda Estación.
+   */
+  onBoardPointerUp?: (hit: { stationId: number | null }, e: ReactPointerEvent) => void
+  /**
+   * Segmento "fantasma" a dibujar durante el Arrastre (Req 2.2). Coordenadas del
+   * MAPA. Si es `null`/ausente, la capa `data-layer="ghost"` queda vacía.
+   */
+  ghostSegment?: { from: { x: number; y: number }; to: { x: number; y: number } } | null
 }
 
 /** Línea con la marca opcional de retirada en el propio objeto. */
@@ -79,6 +104,9 @@ type LineWithRetiring = Line & { retiring?: boolean }
 
 const LINE_WIDTH = 6 // grosor mínimo de las Líneas del jugador (Req 3.1)
 const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
+const GHOST_COLOR = '#9aa0a6' // gris tenue para el trazo fantasma del Arrastre
+const GHOST_WIDTH = 4
+const GHOST_DASH = '8 6' // discontinuo para distinguirlo de las Líneas
 const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
 const OPTIMAL_WIDTH = 3
 const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
@@ -121,6 +149,58 @@ function computeViewBox(visible: readonly StationData[]): string {
   return `${x} ${y} ${width} ${height}`
 }
 
+/**
+ * Convierte coords de pantalla (clientX, clientY) a coords del espacio del SVG,
+ * reusando el MISMO patrón robusto del MapEditor: la matriz de pantalla del SVG
+ * (`getScreenCTM`) respeta el viewBox y el `preserveAspectRatio` (incluidas las
+ * bandas de centrado), de modo que la posición cae justo bajo el cursor.
+ * Fallback: si `getScreenCTM`/`createSVGPoint` no están disponibles (p. ej.
+ * jsdom en las pruebas), se usa el rectángulo del elemento mapeado sobre el
+ * viewBox real del SVG.
+ */
+function clientToSvg(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } {
+  const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null
+  if (ctm !== null && typeof svg.createSVGPoint === 'function') {
+    const pt = svg.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    const mapped = pt.matrixTransform(ctm.inverse())
+    return { x: mapped.x, y: mapped.y }
+  }
+  // Fallback sin CTM: mapear el rect de pantalla al viewBox declarado del SVG.
+  const rect = svg.getBoundingClientRect()
+  const vb = svg.viewBox?.baseVal
+  const vbX = vb?.x ?? 0
+  const vbY = vb?.y ?? 0
+  const vbW = vb?.width || rect.width || 1
+  const vbH = vb?.height || rect.height || 1
+  const width = rect.width || vbW
+  const height = rect.height || vbH
+  const x = vbX + ((clientX - rect.left) / width) * vbW
+  const y = vbY + ((clientY - rect.top) / height) * vbH
+  return { x, y }
+}
+
+/**
+ * Resuelve la Estación bajo un evento de puntero: busca el ancestro (o el propio
+ * target) con `[data-station-id]` y devuelve su id, o `null` si no cae sobre
+ * ninguna Estación. Usa `closest` para que también funcione al soltar sobre la
+ * forma interna de la Estación.
+ */
+function resolveStationId(target: EventTarget | null): number | null {
+  if (!(target instanceof Element)) return null
+  const el = target.closest('[data-station-id]')
+  if (el === null) return null
+  const raw = el.getAttribute('data-station-id')
+  if (raw === null) return null
+  const id = Number(raw)
+  return Number.isNaN(id) ? null : id
+}
+
 export function Board({
   map,
   stage,
@@ -131,6 +211,10 @@ export function Board({
   ariaLabel = 'Mapa de la red de transporte',
   onStationClick,
   highlightStationIds,
+  onStationPointerDown,
+  onBoardPointerMove,
+  onBoardPointerUp,
+  ghostSegment,
 }: BoardProps): JSX.Element {
   // V_k: estaciones visibles en la etapa (Req 12.2, 12.6).
   const visible = map.visibleAt(stage)
@@ -141,6 +225,25 @@ export function Board({
   const lineColor = (lineId: number): string | undefined =>
     lines?.find((l) => l.id === lineId)?.color
 
+  // Handlers de Arrastre en el lienzo (Task 3.1, Req 2.2). Solo se conectan si
+  // el handler respectivo está presente, para no alterar el comportamiento.
+  const handleBoardPointerMove =
+    onBoardPointerMove === undefined
+      ? undefined
+      : (e: ReactPointerEvent<SVGSVGElement>): void => {
+          const svg = e.currentTarget
+          const p = clientToSvg(svg, e.clientX, e.clientY)
+          onBoardPointerMove(p, e)
+        }
+
+  const handleBoardPointerUp =
+    onBoardPointerUp === undefined
+      ? undefined
+      : (e: ReactPointerEvent<SVGSVGElement>): void => {
+          const stationId = resolveStationId(e.target)
+          onBoardPointerUp({ stationId }, e)
+        }
+
   return (
     <svg
       role="img"
@@ -150,6 +253,8 @@ export function Board({
       width="100%"
       height="100%"
       data-stage={stage}
+      onPointerMove={handleBoardPointerMove}
+      onPointerUp={handleBoardPointerUp}
     >
       {/* Caminos_Óptimos resaltados (Task 10.3, Req 18.3). Capa propia por
           encima de las Avenidas y por debajo de las Líneas del jugador. */}
@@ -226,6 +331,26 @@ export function Board({
         })}
       </g>
 
+      {/* Trazo fantasma del Arrastre (Task 3.1, Req 2.2). Capa por encima de las
+          Líneas y por debajo de las Estaciones, para que el origen/destino bajo
+          el cursor queden visibles. Si no hay `ghostSegment`, la capa va vacía. */}
+      <g data-layer="ghost">
+        {ghostSegment != null && (
+          <line
+            data-ghost-segment="true"
+            x1={ghostSegment.from.x}
+            y1={ghostSegment.from.y}
+            x2={ghostSegment.to.x}
+            y2={ghostSegment.to.y}
+            stroke={GHOST_COLOR}
+            strokeWidth={GHOST_WIDTH}
+            strokeLinecap="round"
+            strokeDasharray={GHOST_DASH}
+            opacity={0.7}
+          />
+        )}
+      </g>
+
       {/* Estaciones de V_k con forma por Tipo — Req 12.3 */}
       <g data-layer="stations">
         {visible.map((s) => {
@@ -239,12 +364,25 @@ export function Board({
               data-stage-value={s.stage}
               role={clickable ? 'button' : undefined}
               aria-label={clickable ? `Estación ${s.id} (${s.type})` : undefined}
-              style={clickable ? { cursor: 'pointer' } : undefined}
+              style={
+                clickable || onStationPointerDown !== undefined
+                  ? { cursor: 'pointer' }
+                  : undefined
+              }
               onClick={
                 clickable
                   ? (ev) => {
                       ev.stopPropagation()
                       onStationClick(s.id)
+                    }
+                  : undefined
+              }
+              onPointerDown={
+                onStationPointerDown !== undefined
+                  ? (ev) => {
+                      // stopPropagation para distinguir del pointerdown del lienzo.
+                      ev.stopPropagation()
+                      onStationPointerDown(s.id, ev)
                     }
                   : undefined
               }
