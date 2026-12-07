@@ -62,7 +62,7 @@
 // `stage`, `seed`) mediante el callback opcional `onReady` cada vez que cambia,
 // y lo expone en el DOM con atributos `data-*`.
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap, ShapeType } from '../core/map'
 import type { Line } from '../core/expanded'
@@ -80,6 +80,7 @@ import { computeUnreachable } from './unreachable'
 import { Board, type OptimalPathView } from './Board'
 import { waitingSymbols } from './passengerSymbols'
 import { Legend } from './Legend'
+import { useLineHistory } from './editor/useLineHistory'
 
 /** Semilla fija del Modo_Evaluación (Req 15.9). Entero que inicializa mulberry32. */
 export const DEFAULT_EVALUATION_SEED = 12345
@@ -154,6 +155,10 @@ type EditorAction =
   | { type: 'EDIT'; edit: LineEdit }
   | { type: 'SET_STAGE'; stage: number }
   | { type: 'CLEAR_NOTICE' }
+  // Restaura un snapshot de Líneas desde el Historial_de_Edición (Deshacer/
+  // Rehacer, Req 8.1, 8.2). NO pasa por `editLines`: es una restitución directa
+  // del arreglo de Líneas que ya fue válido, no una edición nueva del usuario.
+  | { type: 'SET_LINES'; lines: Line[] }
 
 /** Conjunto de ids de Estación visibles en la Etapa k (V_k). */
 function visibleIdSet(map: GameMap, stage: number): Set<number> {
@@ -194,6 +199,18 @@ function reducer(model: EditorModel, action: EditorAction): EditorModel {
                 message: `Se eliminaron ${removedCount} línea(s) con estaciones fuera de la etapa ${stage}.`,
               }
             : model.notice,
+      }
+    }
+    case 'SET_LINES': {
+      // Restauración por Historial (Req 8.1, 8.2): sustituye las Líneas por el
+      // snapshot dado sin recalcular Avisos ni tocar la Etapa. Si el snapshot es
+      // idéntico por identidad, no cambia el estado (evita renders inútiles).
+      if (model.state.lines === action.lines) return model
+      return {
+        ...model,
+        state: { ...model.state, lines: action.lines },
+        // Una restitución limpia el Aviso: el estado restaurado es válido.
+        notice: null,
       }
     }
     case 'CLEAR_NOTICE':
@@ -284,6 +301,110 @@ export function LineEditor({
 
   const { state, stage, notice } = model
   const lines = state.lines
+
+  // --- Historial de Deshacer / Rehacer del estado de Líneas (Req 8) --------
+  //
+  // El historial es ESTADO DE UI: guarda SNAPSHOTS del arreglo de Líneas
+  // (`readonly Line[]`). En Modo_Evaluación el estado editable es solo
+  // `{ lines, map }` (sin `buses` ni `retiring`), por lo que capturar `lines`
+  // basta para restaurar la red del jugador; no hace falta guardar `retiring`.
+  // El Board vigente depende además de `stage`, pero la Etapa la controla su
+  // propio input y no se deshace aquí (el alcance de Req 8 es la red de Líneas).
+  const history = useLineHistory<Line[]>(lines)
+
+  // El reducer de Líneas (`model.state.lines`) es la ÚNICA fuente de verdad del
+  // render; el historial es una pila paralela de snapshots. Mantener ambos en
+  // sincronía tiene dos direcciones, y la clave para no entrar en BUCLE es
+  // distinguir el ORIGEN de cada cambio de `lines`:
+  //   · EDICIÓN del usuario (create/extend/.../cambio de Etapa): el efecto de
+  //     abajo EMPUJA el nuevo `lines` al historial.
+  //   · NAVEGACIÓN del historial (Deshacer/Rehacer): `handleUndo`/`handleRedo`
+  //     marcan `historyNavRef` ANTES de mover el puntero del historial; el
+  //     efecto de restauración alinea `lines` con el nuevo `history.present` y
+  //     el efecto de `push` se abstiene de reempujar ese estado (si no, el
+  //     historial nunca avanzaría).
+  // La comparación por identidad `lines === history.present` basta para evitar
+  // empujes/restauraciones redundantes: el reducer crea un arreglo de Líneas
+  // nuevo solo cuando algo cambió, y tras cada sincronización ambos coinciden.
+  const historyNavRef = useRef(false)
+
+  // Empuja al historial cuando `lines` cambia por una edición del usuario. Se
+  // salta el `push` cuando hay un undo/redo EN CURSO (`historyNavRef`): en ese
+  // render `history.present` ya cambió pero `lines` sigue siendo el viejo, así
+  // que diferirían y, sin esta guarda, se empujaría el estado viejo de vuelta
+  // (bucle). El efecto de restauración alineará `lines` con `history.present`.
+  useEffect(() => {
+    if (lines === history.present) return
+    if (historyNavRef.current) return
+    history.push(lines)
+  }, [lines, history])
+
+  // Restaura un snapshot de Líneas en el reducer. `SET_LINES` NO pasa por
+  // `editLines` (es una restitución directa). Única vía por la que un undo/redo
+  // toca `lines`.
+  const restoreLines = useCallback((snapshot: Line[]) => {
+    dispatch({ type: 'SET_LINES', lines: snapshot })
+  }, [])
+
+  // Deshacer (Ctrl+Z / botón): si hay pasado, lee el estado anterior del
+  // historial, avanza su puntero (`undo`) y lo restaura en el reducer. No-op en
+  // el límite (Req 8.1, 8.3). El estado al que se vuelve se calcula a partir de
+  // `canUndo`/`present` del hook más la restauración por `SET_LINES`.
+  const handleUndo = useCallback(() => {
+    if (!history.canUndo) return
+    historyNavRef.current = true
+    history.undo()
+  }, [history])
+
+  // Rehacer (Ctrl+Y / botón): simétrico a Deshacer. No-op en el límite (8.2, 8.4).
+  const handleRedo = useCallback(() => {
+    if (!history.canRedo) return
+    historyNavRef.current = true
+    history.redo()
+  }, [history])
+
+  // Refleja en el reducer el `history.present` que resulta de un undo/redo. El
+  // problema sutil: en el MISMO render de una edición del usuario, `lines` ya es
+  // el nuevo arreglo pero `history.present` aún es el viejo (el `push` se aplica
+  // en el efecto de arriba, visible en el render siguiente). Si este efecto
+  // restaurara siempre que difieran, pisaría la edición con el estado viejo. Por
+  // eso solo restaura cuando una NAVEGACIÓN del historial (Deshacer/Rehacer) lo
+  // pidió, señalada por `historyNavRef`. Tras un `push`, `historyNavRef` es
+  // false y este efecto no toca `lines`.
+  useEffect(() => {
+    if (!historyNavRef.current) return
+    historyNavRef.current = false
+    if (history.present !== lines) restoreLines(history.present)
+  }, [history.present, lines, restoreLines])
+
+  // Atajos de teclado (Req 8.1-8.4): Ctrl+Z → Deshacer; Ctrl+Y o Ctrl+Shift+Z →
+  // Rehacer. Se IGNORAN cuando el foco está en un `input`/`textarea` (o un campo
+  // editable) para no pisar el deshacer nativo del texto en Semilla/Etapa. El
+  // listener vive mientras el componente (el Modo_Juego) está montado y se
+  // limpia al desmontar.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (!(e.ctrlKey || e.metaKey)) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      const editable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable === true
+      if (editable) return
+      const key = e.key.toLowerCase()
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        handleUndo()
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault()
+        handleRedo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleUndo, handleRedo])
 
   // La selección efectiva se deriva de las Líneas vigentes: si la Línea
   // seleccionada desaparece (borrada o eliminada por cambio de Etapa), vuelve a
@@ -640,12 +761,53 @@ export function LineEditor({
           Crear línea
           {pending.length > 0 ? <span className="tg-dim"> ({pending.length})</span> : null}
         </button>
-        <button type="button" className="tg-btn" onClick={handleUndoPending} disabled={pending.length === 0}>
+        <button
+          type="button"
+          className="tg-btn"
+          aria-label="Quitar última estación del trazo"
+          onClick={handleUndoPending}
+          disabled={pending.length === 0}
+        >
           Deshacer
         </button>
         <button type="button" className="tg-btn" onClick={handleClearPending} disabled={pending.length === 0}>
           Limpiar
         </button>
+
+        <span className="tg-sep" />
+
+        {/* Deshacer / Rehacer del estado de Líneas (Req 8). Equivalentes a los
+            atajos Ctrl+Z / Ctrl+Y; visibles y deshabilitados según el historial
+            para que la función sea demostrable sin teclado. */}
+        <span
+          className="tg-history"
+          role="group"
+          aria-label="Historial de líneas"
+          data-line-history
+        >
+          <button
+            type="button"
+            className="tg-btn"
+            data-undo
+            aria-label="Deshacer edición de líneas"
+            title="Deshacer (Ctrl+Z)"
+            disabled={!history.canUndo}
+            onClick={handleUndo}
+          >
+            ↶ Deshacer
+          </button>
+          <button
+            type="button"
+            className="tg-btn"
+            data-redo
+            aria-label="Rehacer edición de líneas"
+            title="Rehacer (Ctrl+Y)"
+            disabled={!history.canRedo}
+            onClick={handleRedo}
+          >
+            ↷ Rehacer
+          </button>
+        </span>
 
         <span className="tg-sep" />
 
