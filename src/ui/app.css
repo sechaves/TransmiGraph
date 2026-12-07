@@ -1,18 +1,57 @@
-/* Estilos de la Game_App (AVANCE). Pantalla completa y pantallas separadas. */
+/* ============================================================================
+   TransmiGraph — Identidad visual propia (estética original inspirada en
+   TransMilenio / Bogotá) y aspecto de APLICACIÓN, no de documento.
+
+   Paleta: azul nocturno de fondo, superficies en tarjeta, y acentos
+   troncales naranja/rojo del sistema de transporte, con un verde de éxito.
+   Los 12 colores de LÍNEA viven en `lines.ts`, NO aquí: este archivo no los
+   define ni los altera.
+
+   Reglas de nombres: solo se afinan estilos; no se renombra ninguna clase que
+   usen los componentes (tg-app, tg-topbar, tg-start, tg-play*, tg-panel,
+   tg-game*, tg-btn, tg-chip, tg-line-chip, tg-modal*, tg-result*, final-*).
+   ========================================================================= */
 
 :root {
-  --tg-bg: #0f1420;
-  --tg-surface: #1a2130;
-  --tg-surface-2: #232c3d;
-  --tg-border: #333f55;
-  --tg-text: #e8edf6;
-  --tg-text-dim: #9fb0c8;
-  --tg-accent: #f5a623;      /* naranja TransMilenio */
+  /* --- Superficies: azul nocturno con leve matiz frío --- */
+  --tg-bg: #0d1322;          /* lienzo de la app */
+  --tg-bg-2: #111a2e;        /* fondo del mapa (protagonista) */
+  --tg-surface: #18223a;     /* tarjetas y barras */
+  --tg-surface-2: #212e4a;   /* tarjetas internas / controles */
+  --tg-surface-3: #2a3a5c;   /* hover de controles */
+  --tg-border: #31425f;      /* bordes sutiles */
+  --tg-border-strong: #43567a;
+
+  /* --- Texto --- */
+  --tg-text: #eef3fb;
+  --tg-text-dim: #9fb2cf;
+  --tg-text-faint: #6c7d9c;
+
+  /* --- Acentos troncales (naranja/rojo TransMilenio) --- */
+  --tg-accent: #f5a623;      /* naranja estación */
+  --tg-accent-hi: #ffbd4a;   /* naranja claro (hover) */
   --tg-accent-2: #d9541e;    /* rojo troncal */
+  --tg-accent-2-hi: #ef6a33;
+
+  /* --- Estado --- */
   --tg-ok: #38b26b;
-  --tg-avenue: #3a465c;
+  --tg-ok-hi: #49c67d;
+  --tg-warn-bg: #3a2a12;
+  --tg-warn-border: var(--tg-accent);
+  --tg-warn-text: #ffe3b0;
+
+  /* --- Geometría / tipografía / sombra --- */
   --tg-radius: 10px;
-  --tg-font: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --tg-radius-lg: 14px;
+  --tg-font: 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --tg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --tg-shadow-bar: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --tg-focus: 0 0 0 3px rgba(245, 166, 35, 0.45);
+
+  /* Compatibilidad: token heredado usado en algún punto del mapa. */
+  --tg-avenue: #3a465c;
+
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -27,40 +66,81 @@ body {
   font-family: var(--tg-font);
   background: var(--tg-bg);
   color: var(--tg-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  line-height: 1.5;
 }
 
+/* Foco visible y coherente en toda la app (accesibilidad). */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--tg-focus);
+  border-radius: 8px;
+}
+
+/* La app ocupa la ventana completa y se organiza como columna. */
 .tg-app {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: var(--tg-bg);
 }
 
-/* ---- Botones ---- */
+/* ============================================================================
+   Botones
+   ========================================================================= */
 .tg-btn {
   font: inherit;
+  line-height: 1.1;
   border: 1px solid var(--tg-border);
   background: var(--tg-surface-2);
   color: var(--tg-text);
   padding: 0.5rem 0.9rem;
   border-radius: var(--tg-radius);
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: background 0.12s ease, border-color 0.12s ease,
+    transform 0.06s ease, box-shadow 0.12s ease;
 }
-.tg-btn:hover:not(:disabled) { background: #2c374c; border-color: #46536e; }
+.tg-btn:hover:not(:disabled) {
+  background: var(--tg-surface-3);
+  border-color: var(--tg-border-strong);
+}
+.tg-btn:active:not(:disabled) { transform: translateY(1px); }
 .tg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
 .tg-btn--primary {
   background: var(--tg-accent);
   border-color: var(--tg-accent);
-  color: #1a1206;
+  color: #241704;
   font-weight: 600;
+  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.25);
 }
-.tg-btn--primary:hover:not(:disabled) { background: #ffb941; border-color: #ffb941; }
-.tg-btn--big { padding: 0.85rem 1.6rem; font-size: 1.1rem; }
-.tg-btn--ghost { background: transparent; }
+.tg-btn--primary:hover:not(:disabled) {
+  background: var(--tg-accent-hi);
+  border-color: var(--tg-accent-hi);
+}
 
-/* ---- Pantalla de inicio ---- */
+.tg-btn--big { padding: 0.85rem 1.6rem; font-size: 1.1rem; }
+.tg-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--tg-text-dim);
+}
+.tg-btn--ghost:hover:not(:disabled) {
+  background: var(--tg-surface-2);
+  border-color: var(--tg-border);
+  color: var(--tg-text);
+}
+
+/* ============================================================================
+   Pantalla de inicio
+   ========================================================================= */
 .tg-start {
   flex: 1;
   display: flex;
@@ -70,19 +150,44 @@ body {
   gap: 1.5rem;
   text-align: center;
   padding: 2rem;
-  background: radial-gradient(circle at 50% 30%, #1b2740 0%, var(--tg-bg) 70%);
+  background:
+    radial-gradient(circle at 50% 22%, rgba(245, 166, 35, 0.10) 0%, transparent 45%),
+    radial-gradient(circle at 50% 38%, #1a2744 0%, var(--tg-bg) 70%);
 }
-.tg-start h1 { font-size: 3rem; margin: 0; letter-spacing: -1px; }
-.tg-start .tg-tagline { color: var(--tg-text-dim); max-width: 32rem; font-size: 1.1rem; margin: 0; }
-.tg-start .tg-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+.tg-start h1 {
+  font-size: 3.2rem;
+  margin: 0;
+  letter-spacing: -1.5px;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--tg-accent) 0%, var(--tg-accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tg-start .tg-tagline {
+  color: var(--tg-text-dim);
+  max-width: 34rem;
+  font-size: 1.1rem;
+  margin: 0;
+}
+.tg-start .tg-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .tg-start .tg-editor-link { color: var(--tg-text-dim); font-size: 0.9rem; }
-.tg-start .tg-editor-link a { color: var(--tg-accent); }
+.tg-start .tg-editor-link a { color: var(--tg-accent); text-decoration: none; }
+.tg-start .tg-editor-link a:hover { text-decoration: underline; }
 
-/* ---- Modal de instrucciones ---- */
+/* ============================================================================
+   Modal de instrucciones
+   ========================================================================= */
 .tg-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 14, 0.72);
+  background: rgba(5, 8, 14, 0.74);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,11 +197,11 @@ body {
 .tg-modal {
   background: var(--tg-surface);
   border: 1px solid var(--tg-border);
-  border-radius: 14px;
+  border-radius: var(--tg-radius-lg);
   max-width: 34rem;
   width: 100%;
   padding: 1.75rem;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
 }
 .tg-modal h2 { margin-top: 0; }
 .tg-steps { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; }
@@ -106,13 +211,47 @@ body {
   width: 1.8rem; height: 1.8rem;
   border-radius: 50%;
   background: var(--tg-accent);
-  color: #1a1206;
+  color: #241704;
   font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .tg-modal .tg-modal-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
 
-/* ---- Pantalla de juego ---- */
+/* ============================================================================
+   Barra superior (sólida, estilo app)
+   ========================================================================= */
+.tg-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
+  border-bottom: 1px solid var(--tg-border);
+  box-shadow: var(--tg-shadow-bar);
+  z-index: 10;
+}
+.tg-topbar h1 {
+  font-size: 1.2rem;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+/* Pequeño distintivo troncal junto al título de la app. */
+.tg-topbar h1::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 1rem;
+  margin-right: 0.55rem;
+  border-radius: 3px;
+  vertical-align: -2px;
+  background: linear-gradient(180deg, var(--tg-accent) 0%, var(--tg-accent-2) 100%);
+}
+.tg-topbar .tg-spacer { flex: 1; }
+
+/* ============================================================================
+   Pantalla de juego "clásica" (mapa + panel lateral)
+   ========================================================================= */
 .tg-game { flex: 1; display: flex; min-height: 0; }
 .tg-game-map {
   flex: 1;
@@ -120,10 +259,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--tg-bg);
+  background:
+    radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
   padding: 1rem;
 }
 .tg-game-map svg { width: 100%; height: 100%; max-height: 100%; }
+
 .tg-panel {
   width: 340px;
   flex: none;
@@ -136,39 +277,134 @@ body {
   gap: 1rem;
 }
 .tg-panel h2 { margin: 0; font-size: 1.1rem; }
-.tg-panel h3 { margin: 0 0 0.4rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tg-text-dim); }
-.tg-panel section { background: var(--tg-surface-2); border: 1px solid var(--tg-border); border-radius: var(--tg-radius); padding: 0.75rem; }
-.tg-topbar {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.6rem 1rem;
-  background: var(--tg-surface);
-  border-bottom: 1px solid var(--tg-border);
+.tg-panel h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tg-text-dim);
 }
-.tg-topbar h1 { font-size: 1.2rem; margin: 0; }
-.tg-topbar .tg-spacer { flex: 1; }
-.tg-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--tg-text-dim); }
-.tg-field input { font: inherit; background: var(--tg-bg); color: var(--tg-text); border: 1px solid var(--tg-border); border-radius: 6px; padding: 0.3rem 0.5rem; width: 100%; }
+.tg-panel section {
+  background: var(--tg-surface-2);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  padding: 0.75rem;
+  box-shadow: var(--tg-shadow-card);
+}
+
+.tg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--tg-text-dim);
+}
+.tg-field input,
+.tg-field select,
+.tg-field textarea {
+  font: inherit;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  border: 1px solid var(--tg-border);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  width: 100%;
+}
+
 .tg-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.tg-chip { font: inherit; border: 1px solid var(--tg-border); background: var(--tg-bg); color: var(--tg-text); padding: 0.3rem 0.6rem; border-radius: 999px; cursor: pointer; font-size: 0.85rem; }
-.tg-chip[aria-pressed="true"], .tg-chip--active { background: var(--tg-accent); color: #1a1206; border-color: var(--tg-accent); }
+
+/* ============================================================================
+   Chips (herramientas / selección)
+   ========================================================================= */
+.tg-chip {
+  font: inherit;
+  border: 1px solid var(--tg-border);
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.tg-chip:hover { border-color: var(--tg-border-strong); background: var(--tg-surface-2); }
+.tg-chip[aria-pressed="true"], .tg-chip--active {
+  background: var(--tg-accent);
+  color: #241704;
+  border-color: var(--tg-accent);
+  font-weight: 600;
+}
+
 .tg-line-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 .tg-line-list button { width: 100%; text-align: left; }
-.tg-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-.tg-notice { background: #3a2a12; border: 1px solid var(--tg-accent); color: #ffe4b5; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.9rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+.tg-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.tg-notice {
+  background: var(--tg-warn-bg);
+  border: 1px solid var(--tg-warn-border);
+  color: var(--tg-warn-text);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+}
 .tg-station-btns { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .tg-station-btns button { font-size: 0.8rem; padding: 0.25rem 0.45rem; }
 .tg-btn-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 
-/* ---- Pantalla de resultado ---- */
+/* ============================================================================
+   Pantalla de resultado (mapa + panel)
+   ========================================================================= */
 .tg-result { flex: 1; display: flex; min-height: 0; }
-.tg-result-map { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.tg-result-map {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+}
 .tg-result-map svg { width: 100%; height: 100%; }
-.tg-result-panel { width: 360px; flex: none; background: var(--tg-surface); border-left: 1px solid var(--tg-border); padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; }
-.tg-stars { font-size: 3rem; letter-spacing: 0.2rem; color: var(--tg-accent); text-align: center; }
+.tg-result-panel {
+  width: 360px;
+  flex: none;
+  background: var(--tg-surface);
+  border-left: 1px solid var(--tg-border);
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  overflow-y: auto;
+}
+.tg-stars {
+  font-size: 3rem;
+  letter-spacing: 0.2rem;
+  color: var(--tg-accent);
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(245, 166, 35, 0.35);
+}
 .tg-metrics { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-.tg-metrics li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--tg-border); padding-bottom: 0.4rem; }
+.tg-metrics li {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--tg-border);
+  padding-bottom: 0.4rem;
+}
 .tg-metrics .tg-metric-val { font-variant-numeric: tabular-nums; font-weight: 600; }
-/* ---- Overlay de resultado (encima del juego, sin desmontarlo) ---- */
+
+/* Overlay de resultado (encima del juego, sin desmontarlo). */
 .tg-result-overlay {
   position: fixed;
   inset: 0;
@@ -178,21 +414,27 @@ body {
   display: flex;
 }
 .tg-result-overlay .tg-result { flex: 1; }
-/* ---- Pantalla de juego estilo Mini Metro (LineEditor) ---- */
+
+/* ============================================================================
+   Pantalla de juego (vista principal: barra + mapa + tira de líneas)
+   ========================================================================= */
 .tg-play {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
+
 .tg-play-bar {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.9rem;
-  background: var(--tg-surface);
+  background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
   border-bottom: 1px solid var(--tg-border);
+  box-shadow: var(--tg-shadow-bar);
   flex-wrap: wrap;
+  z-index: 5;
 }
 .tg-inline-field {
   display: inline-flex;
@@ -211,20 +453,26 @@ body {
   padding: 0.25rem 0.4rem;
 }
 .tg-dim { color: var(--tg-text-dim); font-size: 0.85rem; }
-.tg-sep { width: 1px; align-self: stretch; background: var(--tg-border); margin: 0 0.2rem; }
+.tg-sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--tg-border);
+  margin: 0 0.2rem;
+}
 
 .tg-play-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  background: #3a2a12;
-  border-bottom: 1px solid var(--tg-accent);
-  color: #ffe4b5;
+  background: var(--tg-warn-bg);
+  border-bottom: 1px solid var(--tg-warn-border);
+  color: var(--tg-warn-text);
   padding: 0.4rem 0.9rem;
   font-size: 0.9rem;
 }
 
+/* El mapa es el PROTAGONISTA: ocupa todo el espacio libre con fondo propio. */
 .tg-play-map {
   position: relative;
   flex: 1;
@@ -233,6 +481,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
+  background: radial-gradient(circle at 50% 44%, #16213a 0%, var(--tg-bg-2) 72%);
 }
 .tg-play-map svg { width: 100%; height: 100%; }
 .tg-play-hint {
@@ -240,7 +489,7 @@ body {
   left: 50%;
   bottom: 0.6rem;
   transform: translateX(-50%);
-  background: rgba(26, 33, 48, 0.9);
+  background: rgba(16, 24, 40, 0.92);
   border: 1px solid var(--tg-border);
   color: var(--tg-text-dim);
   padding: 0.35rem 0.8rem;
@@ -251,8 +500,10 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-shadow: var(--tg-shadow-card);
 }
 
+/* Tira inferior de líneas (chips de color). */
 .tg-play-lines {
   display: flex;
   align-items: center;
@@ -275,10 +526,16 @@ body {
   border-radius: 999px;
   cursor: pointer;
   font-size: 0.85rem;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
-.tg-line-chip[aria-pressed="true"] { border-color: var(--tg-accent); box-shadow: 0 0 0 1px var(--tg-accent); }
+.tg-line-chip:hover { background: var(--tg-surface-2); border-color: var(--tg-border-strong); }
+.tg-line-chip[aria-pressed="true"] {
+  border-color: var(--tg-accent);
+  box-shadow: 0 0 0 1px var(--tg-accent);
+}
 .tg-line-actions { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; margin-left: 0.4rem; }
 
+/* Barra de resultado rápido tras evaluar. */
 .tg-play-result {
   display: flex;
   align-items: center;
@@ -288,8 +545,90 @@ body {
   border-top: 1px solid var(--tg-border);
   flex-wrap: wrap;
 }
-.tg-play-result p { color: var(--tg-accent); font-size: 1.4rem; margin: 0; }
+.tg-play-result p {
+  color: var(--tg-accent);
+  font-size: 1.4rem;
+  margin: 0;
+  text-shadow: 0 1px 8px rgba(245, 166, 35, 0.3);
+}
 .tg-play-result span { font-size: 0.9rem; color: var(--tg-text); font-variant-numeric: tabular-nums; }
+
+/* ============================================================================
+   Pantallas finales (victoria / derrota) — FinalScreens.tsx
+   ========================================================================= */
+.final-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 2rem 1.5rem;
+  overflow-y: auto;
+  text-align: center;
+}
+.final-title { margin: 0; font-size: 2.4rem; font-weight: 800; letter-spacing: -0.5px; }
+.final-victory .final-title { color: var(--tg-ok); }
+.final-defeat .final-title { color: var(--tg-accent-2); }
+.final-stars {
+  font-size: 2.6rem;
+  letter-spacing: 0.2rem;
+  color: var(--tg-accent);
+  text-shadow: 0 2px 12px rgba(245, 166, 35, 0.35);
+}
+.final-board {
+  width: 100%;
+  max-width: 720px;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  box-shadow: var(--tg-shadow-card);
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.final-board svg { width: 100%; height: 100%; }
+.final-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 520px;
+}
+.final-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  background: var(--tg-surface-2);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  padding: 0.6rem 0.8rem;
+  box-shadow: var(--tg-shadow-card);
+}
+.final-metric-label { font-size: 0.8rem; color: var(--tg-text-dim); }
+.final-metric-value { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.final-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; }
+.final-actions button {
+  font: inherit;
+  border: 1px solid var(--tg-accent);
+  background: var(--tg-accent);
+  color: #241704;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--tg-radius);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.final-actions button:hover { background: var(--tg-accent-hi); }
+.final-actions button[data-replay-new] {
+  background: var(--tg-surface-2);
+  border-color: var(--tg-border);
+  color: var(--tg-text);
+}
+.final-actions button[data-replay-new]:hover { background: var(--tg-surface-3); }
 
 /* El editor y el juego comparten el lienzo a pantalla completa. */
 .tg-game-map svg { width: 100%; height: 100%; }

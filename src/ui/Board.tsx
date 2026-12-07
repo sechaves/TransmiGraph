@@ -77,14 +77,14 @@ export interface BoardProps {
 /** Línea con la marca opcional de retirada en el propio objeto. */
 type LineWithRetiring = Line & { retiring?: boolean }
 
-const LINE_WIDTH = 5
+const LINE_WIDTH = 6 // grosor mínimo de las Líneas del jugador (Req 3.1)
 const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
 const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
 const OPTIMAL_WIDTH = 3
 const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
 const STATION_RADIUS = 10
-const STATION_FILL = '#ffffff'
-const STATION_STROKE = '#333333'
+const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
+const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
 const STATION_STROKE_WIDTH = 2
 const BUS_RADIUS = 5
 const MARGIN = STATION_RADIUS * 3
@@ -182,7 +182,13 @@ export function Board({
         })}
       </g>
 
-      {/* Líneas del jugador (color; punteadas en retirada) — Req 12.5, 16.18 */}
+      {/* Líneas del jugador — Req 12.5, 16.18, 3.1, 3.2.
+          Cada Línea se dibuja como un ÚNICO <polyline> por los centros de sus
+          Estaciones, con extremos y vértices redondeados (estilo metro) para que
+          las esquinas se vean continuas. Si la Línea es un ciclo, cerramos
+          volviendo a la primera Estación. Las Líneas_en_Retirada van punteadas.
+          NOTA: cuando la Task 7 añada el Offset_de_Línea, bastará con desplazar
+          los puntos de esta misma polyline; de momento usamos los centros. */}
       <g data-layer="lines">
         {(lines ?? []).map((raw) => {
           const line = raw as LineWithRetiring
@@ -192,32 +198,29 @@ export function Board({
             line.closed && line.stations.length > 1
               ? [...line.stations, line.stations[0]]
               : line.stations
-          const segments: JSX.Element[] = []
-          for (let i = 0; i + 1 < seq.length; i++) {
-            const a = pos(seq[i])
-            const b = pos(seq[i + 1])
-            if (a === undefined || b === undefined) continue
-            segments.push(
-              <line
-                key={`ln-${line.id}-${i}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                stroke={line.color}
-                strokeWidth={LINE_WIDTH}
-                strokeLinecap="round"
-                strokeDasharray={retiring ? RETIRING_DASH : undefined}
-              />,
-            )
-          }
+          // Puntos de la polyline por los centros de las Estaciones existentes.
+          const points = seq
+            .map((id) => pos(id))
+            .filter((s): s is StationData => s !== undefined)
+            .map((s) => `${s.x},${s.y}`)
+            .join(' ')
           return (
             <g
               key={`line-${line.id}`}
               data-line-id={line.id}
               data-retiring={retiring ? 'true' : 'false'}
             >
-              {segments}
+              {points.length > 0 && (
+                <polyline
+                  points={points}
+                  fill="none"
+                  stroke={line.color}
+                  strokeWidth={LINE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray={retiring ? RETIRING_DASH : undefined}
+                />
+              )}
             </g>
           )
         })}
