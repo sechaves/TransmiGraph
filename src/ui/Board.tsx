@@ -21,6 +21,7 @@ import type { Line } from '../core/expanded'
 import type { Passenger } from '../core/passengers'
 import { StationShape } from './shapes'
 import { waitingSymbols } from './passengerSymbols'
+import { computeLineOffsets } from './lineOffsets'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -275,6 +276,11 @@ export function Board({
 
   const pos = (id: number): StationData | undefined => map.stations.get(id)
 
+  // Offsets perpendiculares por (tramo, línea) para separar Líneas que comparten
+  // un Tramo_Compartido (Task 7.1/7.2, Req 7.1–7.4). Puro y determinista; si un
+  // tramo lo recorre una sola Línea su offset es 0 (se dibuja igual que antes).
+  const lineOffsets = computeLineOffsets(lines ?? [])
+
   // Resolución de color de un Bus: usa el propio `color` o lo busca por lineId.
   const lineColor = (lineId: number): string | undefined =>
     lines?.find((l) => l.id === lineId)?.color
@@ -373,45 +379,85 @@ export function Board({
         })()}
       </g>
 
-      {/* Líneas del jugador — Req 12.5, 16.18, 3.1, 3.2.
-          Cada Línea se dibuja como un ÚNICO <polyline> por los centros de sus
-          Estaciones, con extremos y vértices redondeados (estilo metro) para que
-          las esquinas se vean continuas. Si la Línea es un ciclo, cerramos
-          volviendo a la primera Estación. Las Líneas_en_Retirada van punteadas.
-          NOTA: cuando la Task 7 añada el Offset_de_Línea, bastará con desplazar
-          los puntos de esta misma polyline; de momento usamos los centros. */}
+      {/* Líneas del jugador — Req 12.5, 16.18, 3.1, 3.2, 7.1, 7.4.
+          Cada Línea se recorre por TRAMOS (pares de Estaciones consecutivas, y el
+          cierre si es ciclo). A cada tramo se le aplica el Offset_de_Línea
+          perpendicular (Task 7.1) para que las Líneas que comparten un
+          Tramo_Compartido no se tapen (Req 7.1); el color propio de la Línea se
+          conserva en todos sus tramos (Req 7.4). Si TODOS los tramos de la Línea
+          tienen offset 0 (caso de una sola Línea por tramo), se dibuja como un
+          ÚNICO <polyline> por los centros, igual que antes, con esquinas y
+          extremos redondeados (estilo metro). Cuando hay offset, se dibuja por
+          segmentos desplazados (con pequeñas discontinuidades admisibles en los
+          vértices). Las Líneas_en_Retirada van punteadas en ambos casos. */}
       <g data-layer="lines">
         {(lines ?? []).map((raw) => {
           const line = raw as LineWithRetiring
           const retiring = isRetiring(line, retiringLineIds)
+          const dash = retiring ? RETIRING_DASH : undefined
           // Secuencia de estaciones; si la Línea es ciclo, cerramos volviendo al inicio.
           const seq =
             line.closed && line.stations.length > 1
               ? [...line.stations, line.stations[0]]
               : line.stations
-          // Puntos de la polyline por los centros de las Estaciones existentes.
-          const points = seq
-            .map((id) => pos(id))
-            .filter((s): s is StationData => s !== undefined)
-            .map((s) => `${s.x},${s.y}`)
-            .join(' ')
+          // Centros de las Estaciones existentes de la secuencia.
+          const centers = seq
+            .map((id) => ({ id, s: pos(id) }))
+            .filter((e): e is { id: number; s: StationData } => e.s !== undefined)
+
+          // Tramos consecutivos con su offset perpendicular por tramo.
+          const segments = centers.slice(0, -1).map((from, i) => {
+            const to = centers[i + 1]
+            return {
+              from,
+              to,
+              offset: lineOffsets.offsetFor(from.id, to.id, line.id),
+            }
+          })
+          const hasOffset = segments.some((seg) => seg.offset !== 0)
+
+          const commonStroke = {
+            stroke: line.color,
+            strokeWidth: LINE_WIDTH,
+            strokeLinecap: 'round' as const,
+            strokeLinejoin: 'round' as const,
+            strokeDasharray: dash,
+          }
+
           return (
             <g
               key={`line-${line.id}`}
               data-line-id={line.id}
               data-retiring={retiring ? 'true' : 'false'}
             >
-              {points.length > 0 && (
-                <polyline
-                  points={points}
-                  fill="none"
-                  stroke={line.color}
-                  strokeWidth={LINE_WIDTH}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray={retiring ? RETIRING_DASH : undefined}
-                />
-              )}
+              {!hasOffset
+                ? centers.length > 0 && (
+                    <polyline
+                      points={centers.map(({ s }) => `${s.x},${s.y}`).join(' ')}
+                      fill="none"
+                      {...commonStroke}
+                    />
+                  )
+                : segments.map((seg) => {
+                    // Normal unitaria del segmento (b-a): perp = (-dy, dx).
+                    const dx = seg.to.s.x - seg.from.s.x
+                    const dy = seg.to.s.y - seg.from.s.y
+                    const len = Math.hypot(dx, dy)
+                    const nx = len === 0 ? 0 : -dy / len
+                    const ny = len === 0 ? 0 : dx / len
+                    const ox = nx * seg.offset
+                    const oy = ny * seg.offset
+                    return (
+                      <line
+                        key={`seg-${seg.from.id}-${seg.to.id}`}
+                        x1={seg.from.s.x + ox}
+                        y1={seg.from.s.y + oy}
+                        x2={seg.to.s.x + ox}
+                        y2={seg.to.s.y + oy}
+                        {...commonStroke}
+                      />
+                    )
+                  })}
             </g>
           )
         })}

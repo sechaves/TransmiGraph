@@ -22,7 +22,9 @@ export default defineConfig({
         test: {
           name: 'jsdom',
           environment: 'jsdom',
-          include: ['src/ui/**/*.test.tsx'],
+          // `.test.tsx` para componentes React y `.test.ts` para lógica pura
+          // de UI (p. ej. `lineOffsets.ts`), que no monta DOM pero vive en src/ui.
+          include: ['src/ui/**/*.test.tsx', 'src/ui/**/*.test.ts'],
           setupFiles: ['./src/ui/test-setup.ts'],
         },
       },
