@@ -46,6 +46,21 @@ describe('GamePage (flujo de pantallas del AVANCE)', () => {
     expect(screen.queryByLabelText('Resultado de la evaluación')).toBeNull()
   })
 
+  // Task 1.8 (transmigraph-ux), Req 1.9: sin mapa importado en localStorage, el
+  // Modo_Juego arranca con el Mapa_Bogotá por defecto y permite entrar al juego
+  // (el editor de líneas se monta) sin error. Timeout generoso: montar el Board
+  // con el mapa real de 62 estaciones puede tardar en jsdom.
+  it('arranca con el Mapa_Bogotá por defecto y monta el juego sin error', () => {
+    renderPage() // beforeEach ya limpió localStorage: se usa el mapa por defecto.
+    // No aparece el mensaje de "no hay mapa válido": el default cargó bien.
+    expect(screen.queryByText(/No hay un mapa válido para jugar/i)).toBeNull()
+    // Se puede entrar al juego y el editor de líneas se monta con el mapa default.
+    fireEvent.click(screen.getByRole('button', { name: 'Jugar' }))
+    expect(screen.getByLabelText('Editor de líneas')).toBeInTheDocument()
+  }, 20000)
+
+  // Timeout generoso: evaluar sobre el Mapa_Bogotá real (62 estaciones) genera
+  // y recorre más pasajeros en jsdom y puede superar los 5 s por defecto.
   it('al evaluar muestra la pantalla de resultado con estrellas y métricas', () => {
     const { container } = renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Jugar' }))
@@ -61,5 +76,5 @@ describe('GamePage (flujo de pantallas del AVANCE)', () => {
     expect(container.querySelector('[data-sh]')?.textContent).toBeTruthy()
     // Botón para volver a intentar.
     expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeInTheDocument()
-  })
+  }, 20000)
 })

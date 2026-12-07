@@ -5,12 +5,13 @@
 //
 // _Requirements: 14.5, 19.3_
 //
-// IMPORTANTE: `src/data/bogota.json` es por ahora un PLACEHOLDER provisional.
-// Cuando Sergio lo reemplace por el Mapa_Bogotá v1 real diseñado en el /editor,
-// el snapshot deberá regenerarse con `npx vitest -u` (o `npm test -- -u`).
-// Las aserciones estructurales (20–25 estaciones, Etapa 1 con 3 estaciones y
+// IMPORTANTE: `src/data/bogota.json` se genera desde `docs/mapa.json` (la fuente
+// de Sergio) con `npm run map:stages` (Task 1.6 de transmigraph-ux). Es el
+// Mapa_Bogotá real con 62 Estaciones. Si Sergio actualiza `docs/mapa.json` y
+// regenera, el snapshot deberá regenerarse con `npx vitest -u` (o `npm test -- -u`).
+// Las aserciones estructurales (62 estaciones, Etapa 1 con 3 estaciones y
 // >= 2 tipos, etapas contiguas, etc.) deben seguir cumpliéndose para cualquier
-// Bogotá v1 válido: SOLO el snapshot debería necesitar actualizarse.
+// Bogotá válido: SOLO el snapshot debería necesitar actualizarse.
 
 import { describe, expect, it } from 'vitest';
 import { loadMap, type GameMap } from './map';
@@ -41,9 +42,10 @@ describe('Mapa_Bogotá v1 (bogota.json)', () => {
 
     const stations = [...map.stations.values()];
 
-    // 20 <= nº estaciones <= 25.
-    expect(stations.length).toBeGreaterThanOrEqual(20);
-    expect(stations.length).toBeLessThanOrEqual(25);
+    // Mapa_Bogotá real de Sergio: 62 estaciones (Task 1.6 de transmigraph-ux).
+    // Antes era un placeholder de 20–25 estaciones; el mapa definitivo generado
+    // desde docs/mapa.json con assignStagesByProximity tiene exactamente 62.
+    expect(stations.length).toBe(62);
 
     // Exactamente 3 estaciones en la Etapa 1.
     const stage1 = stations.filter((s) => s.stage === 1);
@@ -179,5 +181,58 @@ describe('Mapa_Bogotá v1 — validez por TODAS las Etapas (Task 14.3, Req 14.5)
 
     // V_m contiene todas las estaciones del mapa.
     expect(map.visibleAt(map.stageCount).length).toBe(map.stations.size);
+  });
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+// Task 1.8 (transmigraph-ux) — Prueba de ejemplo: mapa por defecto y reparto de
+// etapas sobre el `bogota.json` real.
+//
+// _Requirements: 1.5, 1.9_
+//
+// Ejemplo concreto sobre el Mapa_Bogotá generado (Req 1.5): verifica, por
+// RANGOS razonables (no valores fijos frágiles), que el reparto de las 62
+// Estaciones en ~12 etapas con exactamente 3 en la Etapa 1 y ~5 por etapa se
+// mantiene si Sergio regenera `bogota.json` desde `docs/mapa.json`. La carga por
+// defecto en el Modo_Juego (Req 1.9) se prueba por RTL en GamePage.test.tsx.
+
+describe('Mapa_Bogotá por defecto — reparto de etapas (Task 1.8, Req 1.5)', () => {
+  it('loadMap(bogota) es ok y tiene exactamente 3 estaciones en la Etapa 1', () => {
+    const result = loadMap(bogota);
+    expect(result.ok, result.ok ? '' : result.error.message).toBe(true);
+    if (!result.ok) return;
+
+    const stations = [...result.map.stations.values()];
+    const stage1 = stations.filter((s) => s.stage === 1);
+    expect(stage1).toHaveLength(3);
+  });
+
+  it('reparte ~12 etapas (stageCount entre 10 y 14) con ~5 estaciones por etapa', () => {
+    const result = loadMap(bogota);
+    if (!result.ok) throw new Error(result.error.message);
+    const map = result.map;
+    const stations = [...map.stations.values()];
+
+    // ~12 etapas: aceptamos un rango razonable para no fijar el valor exacto.
+    expect(map.stageCount).toBeGreaterThanOrEqual(10);
+    expect(map.stageCount).toBeLessThanOrEqual(14);
+
+    // Reparto equilibrado: cada etapa mayor que 1 tiene alrededor de 5
+    // estaciones (rango holgado 3..8), sin etapas vacías.
+    const countsByStage = new Map<number, number>();
+    for (const s of stations) {
+      countsByStage.set(s.stage, (countsByStage.get(s.stage) ?? 0) + 1);
+    }
+    for (let k = 2; k <= map.stageCount; k++) {
+      const n = countsByStage.get(k) ?? 0;
+      expect(n, `la Etapa ${k} debería tener ~5 estaciones`).toBeGreaterThanOrEqual(3);
+      expect(n, `la Etapa ${k} debería tener ~5 estaciones`).toBeLessThanOrEqual(8);
+    }
+
+    // El promedio de estaciones por etapa después de la Etapa 1 ronda 5.
+    const nonFirstTotal = stations.length - 3;
+    const avgPerStage = nonFirstTotal / (map.stageCount - 1);
+    expect(avgPerStage).toBeGreaterThanOrEqual(4);
+    expect(avgPerStage).toBeLessThanOrEqual(6);
   });
 });
