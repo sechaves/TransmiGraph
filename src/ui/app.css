@@ -252,10 +252,14 @@ body {
 /* ============================================================================
    Pantalla de juego "clásica" (mapa + panel lateral)
    ========================================================================= */
-.tg-game { flex: 1; display: flex; min-height: 0; }
+.tg-game { flex: 1; display: flex; min-height: 0; min-width: 0; }
+/* Req 10.3/10.4: el lienzo del editor/juego absorbe el alto y ancho libres sin
+   desbordar; el panel lateral (con sus controles) conserva su ancho y scroll. */
 .tg-game-map {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -263,7 +267,7 @@ body {
     radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
   padding: 1rem;
 }
-.tg-game-map svg { width: 100%; height: 100%; max-height: 100%; }
+.tg-game-map svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
 
 .tg-panel {
   width: 340px;
@@ -499,15 +503,23 @@ body {
   background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
   border-bottom: 1px solid var(--tg-border);
   box-shadow: var(--tg-shadow-bar);
+  /* Req 10.2: en anchos de laptop los controles (trazar/evaluar/semilla/etapa)
+     bajan de línea en lugar de recortarse horizontalmente. flex-shrink:0 en los
+     bloques impide que se compriman hasta ocultar el contenido. */
   flex-wrap: wrap;
+  flex: none;
   z-index: 5;
 }
+.tg-play-bar > * { flex: 0 0 auto; }
 .tg-inline-field {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-size: 0.85rem;
   color: var(--tg-text-dim);
+  /* Mantiene legible la etiqueta + campo (semilla/etapa) antes de envolver. */
+  min-width: max-content;
+  flex: 0 0 auto;
 }
 .tg-inline-field input {
   width: 5rem;
@@ -538,18 +550,29 @@ body {
   font-size: 0.9rem;
 }
 
-/* El mapa es el PROTAGONISTA: ocupa todo el espacio libre con fondo propio. */
+/* El mapa es el PROTAGONISTA: ocupa todo el espacio libre con fondo propio.
+   Req 10.1/10.3: `flex:1; min-height:0` deja que el contenedor absorba el alto
+   libre entre la barra y la tira de líneas; `overflow:hidden` evita que el SVG
+   desborde y empuje a las otras bandas cuando la ventana se reduce. El SVG lo
+   llena al 100% conservando su `viewBox` (proporción de coordenadas). */
 .tg-play-map {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
   background: radial-gradient(circle at 50% 44%, #16213a 0%, var(--tg-bg-2) 72%);
 }
-.tg-play-map svg { width: 100%; height: 100%; }
+.tg-play-map svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
 .tg-play-hint {
   position: absolute;
   left: 50%;
@@ -574,7 +597,10 @@ body {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  /* Req 10.1: la tira inferior envuelve sus chips y no se solapa con el mapa;
+     flex:none la fija abajo y el mapa (flex:1) absorbe el resto del alto. */
   flex-wrap: wrap;
+  flex: none;
   padding: 0.5rem 0.9rem;
   background: var(--tg-surface);
   border-top: 1px solid var(--tg-border);
