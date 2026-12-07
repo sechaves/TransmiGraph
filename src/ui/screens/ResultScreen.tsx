@@ -19,13 +19,28 @@ function fmt(x: number): string {
  * evaluación del Modo_Evaluación.
  */
 export function ResultScreen({ outcome, onRetry, onMenu }: ResultScreenProps): JSX.Element {
-  const { result, map, stage, lines, optimalPaths, passengerCount } = outcome
+  const {
+    result,
+    map,
+    stage,
+    lines,
+    optimalPaths,
+    passengerCount,
+    unreachableStationIds,
+    unreachableCount,
+  } = outcome
   const stars = result.stars
 
   return (
     <div className="tg-result" data-result-screen data-stars={stars}>
       <div className="tg-result-map">
-        <Board map={map} stage={stage} lines={lines} optimalPaths={optimalPaths} />
+        <Board
+          map={map}
+          stage={stage}
+          lines={lines}
+          optimalPaths={optimalPaths}
+          unreachableStationIds={unreachableStationIds}
+        />
       </div>
       <aside className="tg-result-panel">
         <h2>Resultado</h2>
@@ -54,10 +69,18 @@ export function ResultScreen({ outcome, onRetry, onMenu }: ResultScreenProps): J
             <span>Pasajeros evaluados</span>
             <span className="tg-metric-val">{passengerCount}</span>
           </li>
+          <li>
+            <span>Pasajeros inalcanzables</span>
+            <span className="tg-metric-val" data-unreachable-count>
+              {unreachableCount}
+            </span>
+          </li>
         </ul>
         <p style={{ color: 'var(--tg-text-dim)', fontSize: '0.9rem', margin: 0 }}>
           En naranja punteado, la ruta óptima de cada pasajero. Cuanto más se
-          parezca tu red al óptimo (r cerca de 1), más estrellas.
+          parezca tu red al óptimo (r cerca de 1), más estrellas. Las estaciones
+          con un aspa roja marcan viajes que tu red no resuelve (destino
+          inalcanzable); si no hay ninguna, el recuento es 0.
         </p>
         <div className="tg-btn-row">
           <button type="button" className="tg-btn tg-btn--primary" onClick={onRetry}>

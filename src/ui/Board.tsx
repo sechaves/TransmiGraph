@@ -93,6 +93,16 @@ export interface BoardProps {
   /** Ids de Estaciones a resaltar (p. ej. el trazo pendiente). Opcional. */
   highlightStationIds?: readonly number[]
   /**
+   * Ids de Estaciones_Inalcanzables a resaltar tras evaluar (Task 6.1, Req 6.1,
+   * 6.3, 6.4). Son los orígenes cuyos Pasajeros no pueden llegar a su Tipo
+   * destino θ en la red del jugador (d_H = ∞). Se dibujan en una capa propia
+   * `data-layer="unreachable"` con un estilo VISUALMENTE DISTINTO del de la
+   * Ruta_Óptima (naranja punteado): un halo rojo con un aspa. ADITIVA: si no se
+   * pasa o está vacía, la capa queda vacía y no se dibuja ningún resaltado
+   * (Req 6.4).
+   */
+  unreachableStationIds?: readonly number[]
+  /**
    * Arrastre (Task 3.1, Req 2.2, 2.7). Estas props son ADITIVAS: si no se pasan,
    * el Board se comporta igual que antes. La LÓGICA de crear/extender Líneas vive
    * en el LineEditor (Task 3.2); el Board solo EXPONE los eventos y dibuja el
@@ -134,6 +144,12 @@ const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
 // naranja punteado de la Ruta_Óptima para distinguir ambas a simple vista.
 const PLAYER_ROUTE_COLOR = '#1565c0'
 const PLAYER_ROUTE_WIDTH = 5
+// Estación_Inalcanzable (Task 6.1, Req 6.3): halo ROJO con un aspa, DISTINTO
+// del naranja punteado de la Ruta_Óptima y del ámbar del trazo pendiente.
+const UNREACHABLE_COLOR = '#d32f2f'
+const UNREACHABLE_HALO_WIDTH = 3
+const UNREACHABLE_HALO_EXTRA = 7 // radio del halo = STATION_RADIUS + extra
+const UNREACHABLE_CROSS_WIDTH = 2.5
 const STATION_RADIUS = 10
 const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
 const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
@@ -245,6 +261,7 @@ export function Board({
   ariaLabel = 'Mapa de la red de transporte',
   onStationClick,
   highlightStationIds,
+  unreachableStationIds,
   onStationPointerDown,
   onBoardPointerMove,
   onBoardPointerUp,
@@ -478,6 +495,51 @@ export function Board({
             </g>
           )
         })}
+      </g>
+
+      {/* Estaciones_Inalcanzables (Task 6.1, Req 6.1, 6.3, 6.4). Capa propia por
+          encima de las Estaciones: un halo ROJO con un aspa, visualmente DISTINTO
+          del naranja punteado de la Ruta_Óptima. Solo se dibujan los orígenes en
+          V_k; si no hay ninguno, la capa queda vacía (Req 6.4). */}
+      <g data-layer="unreachable">
+        {(unreachableStationIds ?? [])
+          .filter((id) => visibleIds.has(id))
+          .map((id) => {
+            const s = pos(id)
+            if (s === undefined) return null
+            const r = STATION_RADIUS + UNREACHABLE_HALO_EXTRA
+            const d = r * 0.6 // media diagonal del aspa dentro del halo
+            return (
+              <g key={`unreach-${id}`} data-unreachable-station={id}>
+                <circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={r}
+                  fill="none"
+                  stroke={UNREACHABLE_COLOR}
+                  strokeWidth={UNREACHABLE_HALO_WIDTH}
+                />
+                <line
+                  x1={s.x - d}
+                  y1={s.y - d}
+                  x2={s.x + d}
+                  y2={s.y + d}
+                  stroke={UNREACHABLE_COLOR}
+                  strokeWidth={UNREACHABLE_CROSS_WIDTH}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={s.x - d}
+                  y1={s.y + d}
+                  x2={s.x + d}
+                  y2={s.y - d}
+                  stroke={UNREACHABLE_COLOR}
+                  strokeWidth={UNREACHABLE_CROSS_WIDTH}
+                  strokeLinecap="round"
+                />
+              </g>
+            )
+          })}
       </g>
 
       {/* Símbolos_de_Pasajero (Req 5.1, 5.2). Capa por encima de las Estaciones.

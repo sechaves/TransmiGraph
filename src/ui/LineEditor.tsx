@@ -76,6 +76,7 @@ import {
 } from '../core/lines'
 import { buildSchedule, generatePassengers, type Passenger } from '../core/passengers'
 import { evaluate, type EvalResult } from '../core/evaluate'
+import { computeUnreachable } from './unreachable'
 import { Board, type OptimalPathView } from './Board'
 import { waitingSymbols } from './passengerSymbols'
 import { Legend } from './Legend'
@@ -129,6 +130,10 @@ export interface EvaluationOutcome {
   lines: readonly Line[]
   optimalPaths: OptimalPathView[]
   passengerCount: number
+  /** Orígenes a resaltar como Estación_Inalcanzable (Req 6.1). */
+  unreachableStationIds: readonly number[]
+  /** Nº de Pasajeros inalcanzables (d_H = ∞) para el recuento (Req 6.2). */
+  unreachableCount: number
 }
 
 // --- Reducer del Modo_Evaluación -----------------------------------------
@@ -345,6 +350,8 @@ export function LineEditor({
     const paths: OptimalPathView[] = result.optimalPaths
       .filter((op) => op.path.length >= 2)
       .map((op) => ({ passengerId: op.passengerId, path: op.path }))
+    // Estaciones_Inalcanzables y recuento de Pasajeros inalcanzables (Req 6).
+    const unreachable = computeUnreachable(P, map, lines)
     onEvaluate?.({
       result,
       map,
@@ -352,6 +359,8 @@ export function LineEditor({
       lines,
       optimalPaths: paths,
       passengerCount: P.length,
+      unreachableStationIds: unreachable.stationIds,
+      unreachableCount: unreachable.passengerCount,
     })
   }, [map, stage, seedValue, lines, onEvaluate])
 
@@ -376,6 +385,15 @@ export function LineEditor({
   // dibujar. Reusa `waitingSymbols` (misma agrupación que el Board) para ofrecer
   // un chip por grupo (Req 5.3).
   const groups = useMemo(() => waitingSymbols(displayPassengers), [displayPassengers])
+
+  // Estaciones_Inalcanzables de la última evaluación (Req 6.1, 6.2, 6.4). Se
+  // derivan de los Pasajeros evaluados (`evalResult.passengers`) con el helper
+  // puro `computeUnreachable`. `null` mientras no haya una evaluación vigente,
+  // de modo que no se resalta nada antes de evaluar ni tras editar la red.
+  const unreachable = useMemo(() => {
+    if (evalResult === null) return null
+    return computeUnreachable(evalResult.passengers, map, lines)
+  }, [evalResult, map, lines])
 
   // Caminos_Óptimos de la última evaluación para resaltarlos en el Board. Solo
   // se pasan los que tienen un camino no vacío (un camino vacío no se dibuja).
@@ -669,6 +687,7 @@ export function LineEditor({
           playerPath={selectedGroupUnreachable ? null : playerPath}
           onStationClick={handleStationClick}
           highlightStationIds={pending}
+          unreachableStationIds={unreachable?.stationIds ?? []}
           onStationPointerDown={
             interactionMode === 'drag' ? handleStationPointerDown : undefined
           }
@@ -814,6 +833,9 @@ export function LineEditor({
           <span data-r>r {fmt(evalResult.r)}</span>
           <span><span data-passenger-count>{evalResult.passengerCount}</span> pasajeros</span>
           <span><span data-delivered>{evalResult.delivered}</span> entregados</span>
+          <span>
+            <span data-unreachable-count>{unreachable?.passengerCount ?? 0}</span> inalcanzables
+          </span>
         </section>
       )}
     </section>
