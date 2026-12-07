@@ -76,6 +76,7 @@ import {
 import { buildSchedule, generatePassengers } from '../core/passengers'
 import { evaluate, type EvalResult } from '../core/evaluate'
 import { Board, type OptimalPathView } from './Board'
+import { Legend } from './Legend'
 
 /** Semilla fija del Modo_Evaluación (Req 15.9). Entero que inicializa mulberry32. */
 export const DEFAULT_EVALUATION_SEED = 12345
@@ -604,6 +605,9 @@ export function LineEditor({
           }
           ghostSegment={ghostSegment}
         />
+        {/* Leyenda de tipos de estación (Req 4): tarjeta discreta y colapsable
+            anclada en la esquina superior izquierda del mapa, sin taparlo. */}
+        <Legend className="tg-legend--overlay" />
         {/* Pista de interacción flotante. */}
         <div className="tg-play-hint" data-pending-path>
           {interactionMode === 'drag'

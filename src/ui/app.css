@@ -632,3 +632,64 @@ body {
 
 /* El editor y el juego comparten el lienzo a pantalla completa. */
 .tg-game-map svg { width: 100%; height: 100%; }
+
+/* ============================================================================
+   Leyenda de tipos de estación — Legend.tsx (Req 4)
+   Tarjeta discreta y colapsable. Como overlay se ancla en una esquina del mapa
+   sin taparlo (fondo translúcido, ancho acotado, no captura el puntero salvo
+   en sus propios controles).
+   ========================================================================= */
+.tg-legend {
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  box-shadow: var(--tg-shadow-card);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.85rem;
+  max-width: 14rem;
+}
+.tg-legend--overlay {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 6;
+  background: rgba(24, 34, 58, 0.92);
+  backdrop-filter: blur(2px);
+}
+.tg-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tg-legend-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tg-text-dim);
+  font-weight: 600;
+}
+.tg-legend-toggle { padding: 0.15rem 0.45rem; font-size: 0.75rem; }
+.tg-legend-body { margin-top: 0.5rem; }
+.tg-legend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.tg-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tg-legend-glyph { flex: none; display: block; }
+.tg-legend-name { color: var(--tg-text); }
+.tg-legend-goal {
+  margin: 0.55rem 0 0;
+  color: var(--tg-text-dim);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  border-top: 1px solid var(--tg-border);
+  padding-top: 0.45rem;
+}
