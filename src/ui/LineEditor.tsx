@@ -1072,7 +1072,9 @@ export function LineEditor({
       {/* Selección de grupo de Pasajeros (Req 5.3): un chip por (origen, Tipo).
           Al elegir uno se resaltan su Ruta_Óptima y su Ruta_Jugador en el Board
           (tras evaluar). Reusa la agrupación `waitingSymbols` del Board. */}
+      {evalResult !== null && (
       <div className="tg-play-groups" aria-label="Grupos de pasajeros" data-passenger-groups>
+        <span className="tg-dim">Elige un viaje para ver su ruta:</span>
         {groups.length === 0 ? (
           <span className="tg-dim">No hay pasajeros en esta etapa.</span>
         ) : (
@@ -1103,6 +1105,7 @@ export function LineEditor({
           })
         )}
       </div>
+      )}
 
       {/* Aviso: el grupo seleccionado no tiene Ruta_Jugador (Req 5.7). */}
       {selectedGroupUnreachable && (

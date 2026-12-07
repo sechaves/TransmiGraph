@@ -606,6 +606,23 @@ body {
   border-top: 1px solid var(--tg-border);
   min-height: 2.5rem;
 }
+
+/* Tira de grupos de pasajeros (chips para seleccionar un viaje). Debe quedar
+   ACOTADA en alto con scroll propio: con el mapa de 62 estaciones hay cientos
+   de grupos, y sin este límite la tira crecía y aplastaba el mapa. `flex:none`
+   la fija y `max-height` + scroll evitan que empuje al lienzo. */
+.tg-play-groups {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  flex: none;
+  max-height: 5.5rem;
+  overflow-y: auto;
+  padding: 0.4rem 0.9rem;
+  background: var(--tg-surface);
+  border-top: 1px solid var(--tg-border);
+}
 .tg-line-chip {
   font: inherit;
   display: inline-flex;
