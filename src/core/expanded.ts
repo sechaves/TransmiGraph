@@ -21,7 +21,7 @@
 //     equivalente a correr desde cada (source, j) y tomar el mínimo (Req 9.5).
 
 import type { Graph } from './dijkstra';
-import { dijkstra } from './dijkstra';
+import { dijkstra, pathTo } from './dijkstra';
 import type { GameMap, ShapeType } from './map';
 
 export interface Line {
@@ -208,4 +208,105 @@ export function playerDistToType(
     }
   }
   return best;
+}
+
+// --- Ruta del jugador en H (Task 5.3, Req 5.5 / 5.7) ------------------------
+//
+// ADICIÓN ESTRICTAMENTE ADITIVA: no modifica `buildExpanded` ni
+// `playerDistToType`. Función de SOLO LECTURA que devuelve la secuencia de ids
+// de ESTACIÓN del camino mínimo en H desde `source` hasta la Estación de Tipo
+// `type` más cercana en la red del jugador, o `null` si es inalcanzable.
+//
+// Reutiliza el MISMO enfoque que `playerDistToType`: super-source virtual con
+// aristas de Peso 0 hacia cada (source, j), un único `dijkstra` sobre H y
+// `pathTo` para reconstruir el camino de nodos expandidos.
+//
+// PROYECCIÓN A ESTACIONES Y COLAPSO DE TRANSBORDOS. El camino en H es una
+// secuencia de ExpandedNode (v, j). Dos nodos consecutivos pueden ser:
+//   - una arista de VIAJE (u, j)-(v, j): u != v, misma Línea, Peso w(map,u,v);
+//   - una arista de TRANSBORDO (v, j)-(v, l): MISMA Estación v, Peso 0.
+// Al proyectar a ids de Estación colapsamos los transbordos: si el id de
+// Estación del nodo actual coincide con el último ya emitido, NO se duplica.
+// El resultado es la lista de Estaciones visitadas SIN repeticiones
+// consecutivas. Como los tramos de viaje aportan su Peso w y los transbordos
+// aportan 0 (y se colapsan), la suma de w(map, a, b) sobre pares consecutivos
+// del camino PROYECTADO es exactamente d_H.
+//
+// El super-source se omite de la proyección: se recorre el camino de nodos
+// reales que devuelve `pathTo` (que empieza en el nodo (source, j) elegido por
+// el Dijkstra y termina en el objetivo), nunca el nodo virtual.
+export function playerPathToType(
+  lines: readonly Line[],
+  map: GameMap,
+  source: number,
+  type: ShapeType,
+): number[] | null {
+  // Líneas que pasan por `source` (idéntico criterio que playerDistToType).
+  const sourceLines: number[] = [];
+  for (const line of lines) {
+    if (line.stations.includes(source)) sourceLines.push(line.id);
+  }
+  if (sourceLines.length === 0) return null; // source fuera de toda Línea (Req 9.6).
+
+  const base = buildExpanded(lines, map);
+
+  // Aristas del super-source: Peso 0 hacia cada (source, j).
+  const superEdges: Array<{ to: ExpandedNode; w: number }> = sourceLines.map((lineId) => ({
+    to: { station: source, line: lineId },
+    w: 0,
+  }));
+
+  // Grafo que extiende `base` añadiendo únicamente el super-source.
+  const graph: Graph<ExpandedNode> = {
+    neighbors(node: ExpandedNode): ReadonlyArray<{ to: ExpandedNode; w: number }> {
+      if (node.station === SUPER_SOURCE.station && node.line === SUPER_SOURCE.line) {
+        return superEdges;
+      }
+      return base.neighbors(node);
+    },
+    key(node: ExpandedNode): string {
+      return nodeKey(node);
+    },
+  };
+
+  const result = dijkstra(graph, SUPER_SOURCE);
+  const { dist } = result;
+
+  // Elige el nodo objetivo (v, l) con τ(v) === type de MENOR distancia. Ante
+  // empate de distancia, desempata por la `key` del nodo (orden estable, como
+  // el Dijkstra), para que la ruta devuelta sea determinista.
+  let bestNode: ExpandedNode | null = null;
+  let bestDist = Infinity;
+  let bestKey = '';
+  for (const line of lines) {
+    for (const station of line.stations) {
+      const data = map.stations.get(station);
+      if (data === undefined || data.type !== type) continue;
+      const node: ExpandedNode = { station, line: line.id };
+      const key = nodeKey(node);
+      const d = dist.get(key);
+      if (d === undefined) continue;
+      if (d < bestDist || (d === bestDist && key < bestKey)) {
+        bestDist = d;
+        bestNode = node;
+        bestKey = key;
+      }
+    }
+  }
+  if (bestNode === null) return null; // d_H = ∞: ninguna Estación de ese Tipo alcanzable.
+
+  // Camino de nodos expandidos desde el super-source hasta el objetivo.
+  const nodePath = pathTo(graph, result, bestNode);
+  if (nodePath === null) return null; // defensivo: dist finita ⇒ pathTo no falla.
+
+  // Proyecta a ids de Estación colapsando transbordos (sin repetir el id de
+  // Estación en pares consecutivos) y descartando el super-source virtual.
+  const stations: number[] = [];
+  for (const node of nodePath) {
+    if (node.station === SUPER_SOURCE.station && node.line === SUPER_SOURCE.line) continue;
+    if (stations.length === 0 || stations[stations.length - 1] !== node.station) {
+      stations.push(node.station);
+    }
+  }
+  return stations;
 }

@@ -64,8 +64,9 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
-import type { GameMap } from '../core/map'
+import type { GameMap, ShapeType } from '../core/map'
 import type { Line } from '../core/expanded'
+import { playerPathToType } from '../core/expanded'
 import {
   editLines,
   MAX_LINES,
@@ -73,9 +74,10 @@ import {
   type LineEdit,
   type Notice,
 } from '../core/lines'
-import { buildSchedule, generatePassengers } from '../core/passengers'
+import { buildSchedule, generatePassengers, type Passenger } from '../core/passengers'
 import { evaluate, type EvalResult } from '../core/evaluate'
 import { Board, type OptimalPathView } from './Board'
+import { waitingSymbols } from './passengerSymbols'
 import { Legend } from './Legend'
 
 /** Semilla fija del Modo_Evaluación (Req 15.9). Entero que inicializa mulberry32. */
@@ -257,8 +259,23 @@ export function LineEditor({
   // firma coincida con el estado vigente (ver `evalResult` derivado abajo). Así
   // evitamos un efecto que sincronice estado (lo desaconseja el linter).
   const [evalState, setEvalState] = useState<
-    (EvalResult & { passengerCount: number; signature: string }) | null
+    (EvalResult & {
+      passengerCount: number
+      signature: string
+      /** Pasajeros generados en esta evaluación, para resolver el grupo seleccionado. */
+      passengers: readonly Passenger[]
+    })
+    | null
   >(null)
+
+  // Grupo de Pasajeros seleccionado (Req 5.3): (Estación origen, Tipo destino).
+  // Al hacer clic en un Símbolo_de_Pasajero del Board o en un chip de la lista
+  // de grupos, se fija este grupo; sus rutas (óptima vs. jugador) se resaltan
+  // tras evaluar. `null` cuando no hay grupo seleccionado.
+  const [selectedGroup, setSelectedGroup] = useState<{
+    origin: number
+    type: ShapeType
+  } | null>(null)
 
   const { state, stage, notice } = model
   const lines = state.lines
@@ -322,6 +339,7 @@ export function LineEditor({
       ...result,
       passengerCount: P.length,
       signature: JSON.stringify({ lines, stage, seed: seedValue }),
+      passengers: P,
     })
     // Eleva el resultado a GamePage para la pantalla de resultado dedicada.
     const paths: OptimalPathView[] = result.optimalPaths
@@ -345,6 +363,20 @@ export function LineEditor({
     ? evalState
     : null
 
+  // Pasajeros a DIBUJAR como Símbolos_de_Pasajero en el Board (Req 5.1). Se
+  // generan con la Semilla fija y la Etapa vigente, igual que en `handleEvaluate`,
+  // para que los símbolos (y los grupos seleccionables) sean visibles aun antes
+  // de evaluar y coincidan con lo que `evaluate` usará.
+  const displayPassengers = useMemo<Passenger[]>(() => {
+    const schedule = buildSchedule(map, stage)
+    return generatePassengers(seedValue, map, schedule)
+  }, [map, stage, seedValue])
+
+  // Lista de grupos (origin, type) seleccionables, derivada de los Pasajeros a
+  // dibujar. Reusa `waitingSymbols` (misma agrupación que el Board) para ofrecer
+  // un chip por grupo (Req 5.3).
+  const groups = useMemo(() => waitingSymbols(displayPassengers), [displayPassengers])
+
   // Caminos_Óptimos de la última evaluación para resaltarlos en el Board. Solo
   // se pasan los que tienen un camino no vacío (un camino vacío no se dibuja).
   const optimalPaths = useMemo<OptimalPathView[]>(() => {
@@ -353,6 +385,47 @@ export function LineEditor({
       .filter((op) => op.path.length >= 2)
       .map((op) => ({ passengerId: op.passengerId, path: op.path }))
   }, [evalResult])
+
+  // Ruta_Óptima a resaltar del GRUPO seleccionado (Req 5.4). Como los Pasajeros
+  // de un mismo (origin, type) comparten Camino_Óptimo, basta tomar el de un
+  // Pasajero cualquiera de ese grupo en el resultado de la evaluación. `null`
+  // si no hay evaluación, no hay grupo, o el grupo no tiene camino en V_k.
+  const selectedOptimalPaths = useMemo<OptimalPathView[]>(() => {
+    if (evalResult === null || selectedGroup === null) return []
+    // Pasajeros de ese (origin, type) en la evaluación vigente.
+    const ids = new Set(
+      evalResult.passengers
+        .filter((p) => p.origin === selectedGroup.origin && p.type === selectedGroup.type)
+        .map((p) => p.id),
+    )
+    const op = evalResult.optimalPaths.find((o) => ids.has(o.passengerId) && o.path.length >= 2)
+    if (op === undefined) return []
+    return [{ passengerId: op.passengerId, path: op.path }]
+  }, [evalResult, selectedGroup])
+
+  // Caminos_Óptimos que recibe el Board: si hay un grupo seleccionado, SOLO el
+  // suyo (Req 5.4, para centrar la atención en ese viaje); si no, todos los de
+  // la evaluación (comportamiento previo). Así, al seleccionar un grupo, la
+  // Ruta_Óptima resaltada es exactamente la del grupo, comparable con su
+  // Ruta_Jugador.
+  const boardOptimalPaths = useMemo<OptimalPathView[]>(
+    () => (selectedGroup !== null ? selectedOptimalPaths : optimalPaths),
+    [selectedGroup, selectedOptimalPaths, optimalPaths],
+  )
+
+  // Ruta_Jugador del GRUPO seleccionado (Req 5.5): camino en la red del jugador
+  // (H) proyectado a ids de Estación. `null` si el Tipo destino es inalcanzable
+  // en la red del jugador (Req 5.7) o no hay grupo. Solo tiene sentido tras
+  // evaluar (hay resultado y una red trazada que puntuar).
+  const playerPath = useMemo<number[] | null>(() => {
+    if (evalResult === null || selectedGroup === null) return null
+    return playerPathToType(lines, map, selectedGroup.origin, selectedGroup.type)
+  }, [evalResult, selectedGroup, lines, map])
+
+  // ¿El grupo seleccionado quedó SIN Ruta_Jugador? (Req 5.7). Solo cuando hay un
+  // grupo seleccionado y una evaluación vigente (si no, no se muestra el aviso).
+  const selectedGroupUnreachable =
+    evalResult !== null && selectedGroup !== null && playerPath === null
 
   // Formatea un número para mostrarlo: ∞ si no es finito, con 3 decimales si no.
   const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(3) : '∞')
@@ -591,7 +664,9 @@ export function LineEditor({
           map={map}
           stage={stage}
           lines={lines}
-          optimalPaths={optimalPaths}
+          passengers={displayPassengers}
+          optimalPaths={boardOptimalPaths}
+          playerPath={selectedGroupUnreachable ? null : playerPath}
           onStationClick={handleStationClick}
           highlightStationIds={pending}
           onStationPointerDown={
@@ -674,6 +749,53 @@ export function LineEditor({
           </span>
         )}
       </div>
+
+      {/* Selección de grupo de Pasajeros (Req 5.3): un chip por (origen, Tipo).
+          Al elegir uno se resaltan su Ruta_Óptima y su Ruta_Jugador en el Board
+          (tras evaluar). Reusa la agrupación `waitingSymbols` del Board. */}
+      <div className="tg-play-groups" aria-label="Grupos de pasajeros" data-passenger-groups>
+        {groups.length === 0 ? (
+          <span className="tg-dim">No hay pasajeros en esta etapa.</span>
+        ) : (
+          groups.map((g) => {
+            const selected =
+              selectedGroup !== null &&
+              selectedGroup.origin === g.origin &&
+              selectedGroup.type === g.type
+            return (
+              <button
+                key={`group-${g.origin}-${g.type}`}
+                type="button"
+                className="tg-chip"
+                data-group-item
+                data-group-origin={g.origin}
+                data-group-type={g.type}
+                aria-pressed={selected}
+                onClick={() =>
+                  setSelectedGroup(
+                    selected ? null : { origin: g.origin, type: g.type },
+                  )
+                }
+              >
+                #{g.origin} → {g.type}
+                {g.count > 1 ? <span className="tg-dim"> ×{g.count}</span> : null}
+              </button>
+            )
+          })
+        )}
+      </div>
+
+      {/* Aviso: el grupo seleccionado no tiene Ruta_Jugador (Req 5.7). */}
+      {selectedGroupUnreachable && (
+        <p
+          className="tg-play-no-route"
+          data-no-player-route
+          role="status"
+          aria-live="polite"
+        >
+          Tu red no conecta este viaje: el grupo seleccionado no tiene ruta en tu red.
+        </p>
+      )}
 
       {/* Panel de resultado interno (se oculta cuando lo muestra GamePage). */}
       {!hideResultPanel && evalResult !== null && (

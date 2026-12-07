@@ -18,7 +18,9 @@
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap, StationData } from '../core/map'
 import type { Line } from '../core/expanded'
+import type { Passenger } from '../core/passengers'
 import { StationShape } from './shapes'
+import { waitingSymbols } from './passengerSymbols'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -59,6 +61,15 @@ export interface BoardProps {
    */
   optimalPaths?: readonly OptimalPathView[]
   /**
+   * Ruta_Jugador a resaltar sobre el Board (Task 5.5, Req 5.5). Secuencia de
+   * ids de Estación proyectada desde H por `playerPathToType`. Se dibuja en una
+   * capa propia `data-layer="player-route"` con un color/estilo DISTINTO del de
+   * la Ruta_Óptima (trazo continuo y grueso frente al punteado naranja), para
+   * que ambas rutas se distingan a simple vista. ADITIVA: si no se pasa (o es
+   * `null`/vacía), la capa queda vacía y la API no cambia.
+   */
+  playerPath?: readonly number[] | null
+  /**
    * Ids de Líneas_en_Retirada: se dibujan con trazo punteado (Req 16.18).
    * Alternativamente, una Línea puede marcarse con `retiring: true` en el
    * propio objeto (ver `isRetiring`). Cualquiera de las dos marcas basta.
@@ -66,6 +77,15 @@ export interface BoardProps {
   retiringLineIds?: readonly number[]
   /** Buses a dibujar en Modo_Partida con el color de su Línea (Req 16.9). Opcional. */
   buses?: readonly BusView[]
+  /**
+   * Pasajeros en espera a representar como Símbolos_de_Pasajero junto a su
+   * Estación origen (Req 5.1, 5.2). ADITIVA: si no se pasa, no se dibuja nada y
+   * la API no cambia. Board agrupa por (origin, type) con `waitingSymbols` y
+   * dibuja un `StationShape` pequeño por grupo cuyo origen esté en V_k; si un
+   * grupo tiene más de un Pasajero, muestra el conteo al lado. Los Pasajeros los
+   * genera el Core a partir de la Semilla; aquí solo se dibujan.
+   */
+  passengers?: readonly Passenger[]
   /** Etiqueta accesible del SVG. */
   ariaLabel?: string
   /** Si se pasa, al hacer clic en una Estación del mapa se invoca con su id. */
@@ -110,12 +130,24 @@ const GHOST_DASH = '8 6' // discontinuo para distinguirlo de las Líneas
 const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
 const OPTIMAL_WIDTH = 3
 const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
+// Ruta_Jugador (Task 5.5, Req 5.5): azul continuo y grueso, distinto del
+// naranja punteado de la Ruta_Óptima para distinguir ambas a simple vista.
+const PLAYER_ROUTE_COLOR = '#1565c0'
+const PLAYER_ROUTE_WIDTH = 5
 const STATION_RADIUS = 10
 const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
 const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
 const STATION_STROKE_WIDTH = 2
 const BUS_RADIUS = 5
 const MARGIN = STATION_RADIUS * 3
+// Símbolos_de_Pasajero (Req 5.1): forma pequeña junto a la Estación origen.
+const PASSENGER_RADIUS = 6 // radio pequeño para no tapar la Estación
+const PASSENGER_OFFSET_X = STATION_RADIUS + PASSENGER_RADIUS + 2 // separación del centro
+const PASSENGER_STEP = PASSENGER_RADIUS * 2 + 3 // paso vertical entre tipos en la misma Estación
+const PASSENGER_FILL = '#fff3e0' // relleno claro propio del símbolo
+const PASSENGER_STROKE = '#c75b00' // borde cálido para distinguirlo de la Estación
+const PASSENGER_STROKE_WIDTH = 1.5
+const PASSENGER_COUNT_FONT = 9
 
 /** Decide si una Línea está en retirada según el prop o la marca del objeto. */
 function isRetiring(
@@ -206,8 +238,10 @@ export function Board({
   stage,
   lines,
   optimalPaths,
+  playerPath,
   retiringLineIds,
   buses,
+  passengers,
   ariaLabel = 'Mapa de la red de transporte',
   onStationClick,
   highlightStationIds,
@@ -218,6 +252,9 @@ export function Board({
 }: BoardProps): JSX.Element {
   // V_k: estaciones visibles en la etapa (Req 12.2, 12.6).
   const visible = map.visibleAt(stage)
+  // Conjunto de ids visibles para filtrar los Símbolos_de_Pasajero (Req 5.1):
+  // solo se dibujan los de orígenes en V_k.
+  const visibleIds = new Set(visible.map((s) => s.id))
 
   const pos = (id: number): StationData | undefined => map.stations.get(id)
 
@@ -285,6 +322,38 @@ export function Board({
             </g>
           )
         })}
+      </g>
+
+      {/* Ruta_Jugador resaltada (Task 5.5, Req 5.5). Capa propia por encima de
+          la Ruta_Óptima, con un estilo DISTINTO (azul continuo y grueso) para
+          distinguirla del naranja punteado de la óptima. Si `playerPath` es
+          nulo/vacío o tiene un solo punto, la capa queda vacía. */}
+      <g data-layer="player-route">
+        {(() => {
+          const path = playerPath ?? []
+          const segments: JSX.Element[] = []
+          for (let i = 0; i + 1 < path.length; i++) {
+            const a = pos(path[i])
+            const b = pos(path[i + 1])
+            if (a === undefined || b === undefined) continue
+            segments.push(
+              <line
+                key={`pr-${i}`}
+                data-player-route-segment={i}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={PLAYER_ROUTE_COLOR}
+                strokeWidth={PLAYER_ROUTE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.85}
+              />,
+            )
+          }
+          return segments
+        })()}
       </g>
 
       {/* Líneas del jugador — Req 12.5, 16.18, 3.1, 3.2.
@@ -409,6 +478,62 @@ export function Board({
             </g>
           )
         })}
+      </g>
+
+      {/* Símbolos_de_Pasajero (Req 5.1, 5.2). Capa por encima de las Estaciones.
+          `waitingSymbols` agrupa por (origin, type); aquí solo dibujamos un
+          StationShape pequeño por grupo cuyo origen esté en V_k, junto a la
+          Estación. Si en una misma Estación hay varios Tipos, los apilamos en
+          columna para que no se solapen. Si count>1, un <text> muestra el
+          conteo. Aditiva: si no se pasa `passengers`, la capa va vacía. */}
+      <g data-layer="passengers">
+        {(() => {
+          const symbols = waitingSymbols(passengers ?? []).filter((sym) =>
+            visibleIds.has(sym.origin),
+          )
+          // Índice de apilamiento por Estación origen, para separar varios Tipos.
+          const indexByOrigin = new Map<number, number>()
+          const nodes: JSX.Element[] = []
+          for (const sym of symbols) {
+            const station = pos(sym.origin)
+            if (station === undefined) continue
+            const stackIndex = indexByOrigin.get(sym.origin) ?? 0
+            indexByOrigin.set(sym.origin, stackIndex + 1)
+            const cx = station.x + PASSENGER_OFFSET_X
+            const cy = station.y + stackIndex * PASSENGER_STEP
+            nodes.push(
+              <g
+                key={`pax-${sym.origin}-${sym.type}`}
+                data-passenger-symbol="true"
+                data-origin={sym.origin}
+                data-ptype={sym.type}
+                data-count={sym.count}
+              >
+                <StationShape
+                  type={sym.type}
+                  cx={cx}
+                  cy={cy}
+                  r={PASSENGER_RADIUS}
+                  fill={PASSENGER_FILL}
+                  stroke={PASSENGER_STROKE}
+                  strokeWidth={PASSENGER_STROKE_WIDTH}
+                />
+                {sym.count > 1 && (
+                  <text
+                    data-passenger-count={sym.count}
+                    x={cx + PASSENGER_RADIUS + 1}
+                    y={cy + PASSENGER_COUNT_FONT / 3}
+                    fontSize={PASSENGER_COUNT_FONT}
+                    fill={PASSENGER_STROKE}
+                  >
+                    {sym.count}
+                  </text>
+                )}
+              </g>,
+            )
+          }
+          return nodes
+        })()}
       </g>
 
       {/* Buses (Modo_Partida) con el color de su Línea — Req 16.9 */}
