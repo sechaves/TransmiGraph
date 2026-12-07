@@ -678,6 +678,53 @@ export function LineEditor({
     setSelectedLineId(null)
   }
 
+  // --- Edición interior de la Línea seleccionada (Task 11.4, Req 11.3, 11.4) ---
+  //
+  // Interacción elegida (la más simple y testeable, por clics, sin drag):
+  //   · QUITAR: cada Estación INTERIOR (ni cabeza ni cola) de la Línea
+  //     seleccionada muestra un botón "quitar" (data-remove-at con su índice)
+  //     que dispara `removeAt`. Las Puntas no lo tienen (para eso, "Acortar").
+  //   · INSERTAR: se elige la Estación a insertar en un selector
+  //     (data-insert-station, poblado con V_k), y luego se pulsa "insertar aquí"
+  //     en el HUECO entre dos Estaciones consecutivas (data-insert-at con el
+  //     índice interior). Dispara `insert { line, index, station }`.
+  //   · REORDENAR (move): botones "subir"/"bajar" (data-move-up / data-move-down)
+  //     por Estación, que mueven esa Estación una posición dentro de la Línea.
+  //
+  // Todo delega en `editLines` (puro); el Aviso que devuelva se muestra en el
+  // banner `data-notice` existente conservando el estado previo, y cada cambio
+  // de `lines` entra al Historial igual que las demás ediciones.
+
+  // Estación a insertar (id) seleccionada en el selector. Por defecto, la
+  // primera Estación visible en V_k que no se repita innecesariamente.
+  const [insertStationId, setInsertStationId] = useState<number | null>(null)
+
+  // Estaciones visibles en V_k, candidatas para insertar (Req 15.11 limita las
+  // Líneas a V_k; ofrecer solo estas evita crear Líneas fuera de la Etapa).
+  const insertCandidates = useMemo(() => map.visibleAt(stage), [map, stage])
+
+  // Id efectivo a insertar: el elegido si sigue siendo candidato, o el primero.
+  const effectiveInsertId = useMemo(() => {
+    const ids = insertCandidates.map((s) => s.id)
+    if (insertStationId !== null && ids.includes(insertStationId)) return insertStationId
+    return ids[0] ?? null
+  }, [insertCandidates, insertStationId])
+
+  const handleRemoveAt = (index: number): void => {
+    if (effectiveSelectedId === null) return
+    applyEdit({ type: 'removeAt', line: effectiveSelectedId, index })
+  }
+
+  const handleInsertAt = (index: number): void => {
+    if (effectiveSelectedId === null || effectiveInsertId === null) return
+    applyEdit({ type: 'insert', line: effectiveSelectedId, index, station: effectiveInsertId })
+  }
+
+  const handleMove = (from: number, to: number): void => {
+    if (effectiveSelectedId === null) return
+    applyEdit({ type: 'move', line: effectiveSelectedId, from, to })
+  }
+
   return (
     <section
       aria-label="Editor de líneas"
@@ -930,6 +977,97 @@ export function LineEditor({
           </span>
         )}
       </div>
+
+      {/* Edición interior de la Línea seleccionada (Task 11.4, Req 11.3, 11.4).
+          Lista las Estaciones de la Línea en orden con huecos intercalados:
+          · HUECO (entre dos Estaciones consecutivas): botón "insertar aquí"
+            (data-insert-at) que mete la Estación elegida en el selector.
+          · ESTACIÓN interior: botón "quitar" (data-remove-at); las Puntas no lo
+            tienen. "subir"/"bajar" (data-move-up/down) reordenan la Estación.
+          Todo delega en `editLines` y el Aviso resultante usa el banner de
+          arriba, conservando el estado previo. */}
+      {selectedLine !== null && (
+        <div
+          className="tg-line-inner"
+          aria-label={`Editar interior de la línea ${selectedLine.id}`}
+          data-line-inner={selectedLine.id}
+        >
+          <label className="tg-inline-field">
+            Estación a insertar
+            <select
+              aria-label="Estación a insertar"
+              data-insert-station
+              value={effectiveInsertId ?? ''}
+              onChange={(e) => setInsertStationId(Number(e.target.value))}
+            >
+              {insertCandidates.map((s) => (
+                <option key={`ins-opt-${s.id}`} value={s.id}>
+                  #{s.id} ({s.type})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <ol className="tg-line-seq" data-line-seq={selectedLine.id}>
+            {selectedLine.stations.map((stationId, i) => {
+              // Una Estación es interior si no es cabeza (0) ni cola (n-1).
+              const isInterior = i > 0 && i < selectedLine.stations.length - 1
+              return (
+                <li key={`seq-${selectedLine.id}-${i}`} className="tg-line-seq-item">
+                  {/* Hueco de inserción ANTES de esta Estación (posición interior
+                      i): solo entre dos Estaciones consecutivas (0 < i < n). */}
+                  {i > 0 && (
+                    <button
+                      type="button"
+                      className="tg-chip tg-chip--gap"
+                      data-insert-at={i}
+                      aria-label={`Insertar estación en la posición ${i} de la línea ${selectedLine.id}`}
+                      disabled={effectiveInsertId === null}
+                      onClick={() => handleInsertAt(i)}
+                    >
+                      + insertar aquí
+                    </button>
+                  )}
+                  <span className="tg-seq-station" data-seq-station={stationId}>
+                    #{stationId}
+                    <button
+                      type="button"
+                      className="tg-chip tg-chip--mini"
+                      data-move-up={i}
+                      aria-label={`Subir la estación ${stationId} de la línea ${selectedLine.id}`}
+                      disabled={i === 0}
+                      onClick={() => handleMove(i, i - 1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="tg-chip tg-chip--mini"
+                      data-move-down={i}
+                      aria-label={`Bajar la estación ${stationId} de la línea ${selectedLine.id}`}
+                      disabled={i === selectedLine.stations.length - 1}
+                      onClick={() => handleMove(i, i + 1)}
+                    >
+                      ↓
+                    </button>
+                    {isInterior && (
+                      <button
+                        type="button"
+                        className="tg-chip tg-chip--mini"
+                        data-remove-at={i}
+                        aria-label={`Quitar la estación ${stationId} de la línea ${selectedLine.id}`}
+                        onClick={() => handleRemoveAt(i)}
+                      >
+                        quitar
+                      </button>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      )}
 
       {/* Selección de grupo de Pasajeros (Req 5.3): un chip por (origen, Tipo).
           Al elegir uno se resaltan su Ruta_Óptima y su Ruta_Jugador en el Board

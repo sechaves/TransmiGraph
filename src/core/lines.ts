@@ -53,7 +53,16 @@ export type LineEdit =
   | { type: 'extend'; line: number; station: number } // extender por una Punta
   | { type: 'shorten'; line: number; end: 'head' | 'tail' } // acortar desde una Punta
   | { type: 'close'; line: number } // cerrar en ciclo
-  | { type: 'delete'; line: number }; // borrar
+  | { type: 'delete'; line: number } // borrar
+  // --- Edición interior (Req 11, Task 11.1): ramas ADITIVAS. No alteran la
+  //     semántica de las cinco ramas anteriores ni sus pruebas. Como el grafo
+  //     del mapa es COMPLETO (ver core/map.ts), cualquier par de Estaciones es
+  //     una Avenida, de modo que insertar o reordenar Estaciones NUNCA produce
+  //     NO_AVENUE; por eso estas ramas no consultan el mapa para validar
+  //     adyacencia (sí respetan RETIRING y BUS_ON_SEGMENT como `shorten`).
+  | { type: 'insert'; line: number; index: number; station: number } // insertar en posición interior
+  | { type: 'removeAt'; line: number; index: number } // quitar una Estación interior
+  | { type: 'move'; line: number; from: number; to: number }; // reordenar dentro de la Línea
 
 export type NoticeCode =
   | 'NO_AVENUE' // 15.2  unir Estaciones sin Avenida
@@ -181,7 +190,17 @@ function unchanged<S extends EditableState>(state: S, code?: NoticeCode): { stat
 //   5. delete             (inmediato en Evaluación; diferido/retirada en Partida)
 export function editLines<S extends EditableState>(state: S, edit: LineEdit): { state: S; notice?: Notice } {
   // --- Regla 1: Línea_en_Retirada (máxima prioridad, Req 16.21) ---
-  if (edit.type === 'extend' || edit.type === 'shorten' || edit.type === 'close') {
+  // Las ediciones interiores (`insert`/`removeAt`/`move`) también mutan una
+  // Línea existente, así que respetan la misma prioridad de retirada que
+  // `extend`/`shorten`/`close` (Req 11.2 / 16.21).
+  if (
+    edit.type === 'extend' ||
+    edit.type === 'shorten' ||
+    edit.type === 'close' ||
+    edit.type === 'insert' ||
+    edit.type === 'removeAt' ||
+    edit.type === 'move'
+  ) {
     if (isRetiring(state, edit.line)) return unchanged(state, 'RETIRING');
   }
 
@@ -196,6 +215,12 @@ export function editLines<S extends EditableState>(state: S, edit: LineEdit): { 
       return applyClose(state, edit.line);
     case 'delete':
       return applyDelete(state, edit.line);
+    case 'insert':
+      return applyInsert(state, edit.line, edit.index, edit.station);
+    case 'removeAt':
+      return applyRemoveAt(state, edit.line, edit.index);
+    case 'move':
+      return applyMove(state, edit.line, edit.from, edit.to);
   }
 }
 
@@ -332,4 +357,113 @@ function applyDelete<S extends EditableState>(state: S, lineId: number): { state
   // Si algún Bus de la Línea circula por una Avenida (en tránsito), Aviso diferido.
   const busTravelling = state.buses.some((b) => b.line === lineId && b.progress > 0);
   return busTravelling ? { state: nextState, notice: notice('DELETE_DEFERRED') } : { state: nextState };
+}
+
+// --- insert (Req 11.1) ----------------------------------------------------
+// Inserta `station` en la posición INTERIOR `index` de la Línea. "Interior"
+// significa estrictamente entre dos Estaciones consecutivas: 0 < index < n.
+// Insertar en una Punta (index 0 o index n) NO es tarea de `insert`: para las
+// Puntas ya existe `extend`; un index fuera del rango interior se rechaza con
+// `NOT_FROM_END` (reutilizado: "no se edita por una Punta con esta operación").
+//
+// Como el grafo del mapa es COMPLETO, los dos nuevos pares consecutivos que la
+// inserción crea (vecino-izq → station y station → vecino-der) son Avenidas
+// válidas, así que no hay NO_AVENUE que comprobar. En Modo_Partida, si un Bus
+// de la Línea ocupa el tramo afectado (la Avenida vecino-izq ↔ vecino-der que
+// se parte en dos, o sus Estaciones extremas), se rechaza con BUS_ON_SEGMENT,
+// reusando el mismo criterio que `shorten`.
+function applyInsert<S extends EditableState>(
+  state: S,
+  lineId: number,
+  index: number,
+  station: number,
+): { state: S; notice?: Notice } {
+  const line = findLine(state.lines, lineId);
+  if (line === undefined) return unchanged(state, 'NOT_FROM_END');
+
+  const seq = line.stations;
+  // index interior estricto: 0 < index < n (ni cabeza ni cola; para eso, extend).
+  if (!Number.isInteger(index) || index <= 0 || index >= seq.length) {
+    return unchanged(state, 'NOT_FROM_END');
+  }
+
+  // Tramo afectado: la Avenida entre las Estaciones que rodean el punto de
+  // inserción (la que se "parte" al meter `station` en medio).
+  const left = seq[index - 1];
+  const right = seq[index];
+  if (busOnSegment(state.buses, lineId, left, right)) {
+    return unchanged(state, 'BUS_ON_SEGMENT');
+  }
+
+  const nextStations = [...seq.slice(0, index), station, ...seq.slice(index)];
+  const next: Line = { ...line, stations: nextStations };
+  return { state: { ...state, lines: replaceLine(state.lines, next) } };
+}
+
+// --- removeAt (Req 11.2) --------------------------------------------------
+// Quita la Estación INTERIOR en `index`: 0 < index < n-1 (ni la cabeza ni la
+// cola; para quitar una Punta existe `shorten`). Un index fuera del rango
+// interior se rechaza con `NOT_FROM_END`. Si quitar dejaría la Línea con menos
+// de 2 Estaciones, se rechaza con `SHORTEN_MIN` (igual que `shorten`: habría
+// que borrar la Línea completa). Respeta RETIRING (arriba) y BUS_ON_SEGMENT con
+// la misma prioridad y criterio que `shorten`.
+function applyRemoveAt<S extends EditableState>(
+  state: S,
+  lineId: number,
+  index: number,
+): { state: S; notice?: Notice } {
+  const line = findLine(state.lines, lineId);
+  if (line === undefined) return unchanged(state, 'NOT_FROM_END');
+
+  const seq = line.stations;
+  // index interior estricto: 0 < index < n-1.
+  if (!Number.isInteger(index) || index <= 0 || index >= seq.length - 1) {
+    return unchanged(state, 'NOT_FROM_END');
+  }
+
+  // Quitar no puede dejar la Línea con < 2 Estaciones (hay que borrarla).
+  if (seq.length - 1 < 2) return unchanged(state, 'SHORTEN_MIN');
+
+  // Tramo afectado: la Estación a quitar y sus dos vecinas (sus dos Avenidas se
+  // fusionan en una). Reusa el criterio de `shorten` para BUS_ON_SEGMENT.
+  const removed = seq[index];
+  const prevNeighbor = seq[index - 1];
+  const nextNeighbor = seq[index + 1];
+  if (
+    busOnSegment(state.buses, lineId, prevNeighbor, removed) ||
+    busOnSegment(state.buses, lineId, removed, nextNeighbor)
+  ) {
+    return unchanged(state, 'BUS_ON_SEGMENT');
+  }
+
+  const nextStations = [...seq.slice(0, index), ...seq.slice(index + 1)];
+  const next: Line = { ...line, stations: nextStations };
+  return { state: { ...state, lines: replaceLine(state.lines, next) } };
+}
+
+// --- move (Req 11, reordenar) ---------------------------------------------
+// Mueve la Estación en el índice `from` a la posición `to` dentro de la misma
+// Línea, conservando el resto del orden relativo. Es la edición de menor
+// prioridad: implementación simple y correcta. Valida que ambos índices estén
+// dentro del rango [0, n). Como el grafo es COMPLETO, cualquier orden resultante
+// recorre Avenidas válidas. `from === to` es un no-op aceptado (sin cambios).
+function applyMove<S extends EditableState>(
+  state: S,
+  lineId: number,
+  from: number,
+  to: number,
+): { state: S; notice?: Notice } {
+  const line = findLine(state.lines, lineId);
+  if (line === undefined) return unchanged(state, 'NOT_FROM_END');
+
+  const seq = line.stations;
+  const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < seq.length;
+  if (!inRange(from) || !inRange(to)) return unchanged(state, 'NOT_FROM_END');
+  if (from === to) return { state };
+
+  const nextStations = [...seq];
+  const [moved] = nextStations.splice(from, 1);
+  nextStations.splice(to, 0, moved);
+  const next: Line = { ...line, stations: nextStations };
+  return { state: { ...state, lines: replaceLine(state.lines, next) } };
 }
