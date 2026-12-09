@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
 import { LineEditor, type EvaluationOutcome } from '../LineEditor'
+import MatchView from '../MatchView'
 import { InstructionsModal } from '../screens/InstructionsModal'
 import { ResultScreen } from '../screens/ResultScreen'
 import bogotaMap from '../../data/bogota.json'
@@ -31,7 +32,7 @@ function loadDefaultMap(): GameMap | null {
   return result.ok ? result.map : null
 }
 
-type Screen = 'inicio' | 'jugando' | 'resultado'
+type Screen = 'inicio' | 'jugando' | 'resultado' | 'partida'
 
 /**
  * Página del juego (ruta `/`), rediseñada como una app a pantalla completa con
@@ -80,6 +81,14 @@ function GamePage() {
               onClick={() => setScreen('jugando')}
             >
               Jugar
+            </button>
+            {/* Modo_Partida (Req 1.1): convive con «Jugar», no lo reemplaza. */}
+            <button
+              type="button"
+              className="tg-btn tg-btn--big"
+              onClick={() => setScreen('partida')}
+            >
+              Iniciar partida
             </button>
             <button
               type="button"
@@ -136,6 +145,12 @@ function GamePage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Modo_Partida (Req 1.2): MatchView trae su propia barra con «Menú», por
+          eso NO se envuelve en el `tg-topbar` compartido. «Menú» vuelve a inicio. */}
+      {screen === 'partida' && (
+        <MatchView map={gameMap} onExit={() => setScreen('inicio')} />
       )}
 
       {showInstructions && (

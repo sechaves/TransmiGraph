@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import GamePage from './GamePage'
 
 /**
@@ -22,10 +22,12 @@ describe('GamePage (flujo de pantallas del AVANCE)', () => {
     )
   }
 
-  it('arranca en la pantalla de inicio con los botones Jugar y Cómo se juega', () => {
+  it('arranca en la pantalla de inicio con los botones Jugar, Iniciar partida y Cómo se juega', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'TransmiGraph' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Jugar' })).toBeInTheDocument()
+    // Req 1.1: «Iniciar partida» convive junto a «Jugar», no lo reemplaza.
+    expect(screen.getByRole('button', { name: 'Iniciar partida' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cómo se juega' })).toBeInTheDocument()
   })
 
@@ -77,4 +79,52 @@ describe('GamePage (flujo de pantallas del AVANCE)', () => {
     // Botón para volver a intentar.
     expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeInTheDocument()
   }, 20000)
+
+  // --- Modo_Partida (transmigraph-partida, Task 3.2/3.3) ---
+  // La partida monta MatchView, que arranca el Game_Loop con requestAnimationFrame.
+  // Para montar y ver el reloj a 00:00 no hace falta avanzar el tiempo, pero sí
+  // controlamos rAF para que el loop no agende frames reales durante la prueba.
+  describe('entrada al Modo_Partida (Req 1.1, 1.2, 1.5)', () => {
+    beforeEach(() => {
+      // rAF controlado: no-op que no agenda nada, de modo que el loop monta sin
+      // avanzar el tiempo ni dejar frames pendientes tras el desmontaje.
+      vi.stubGlobal('requestAnimationFrame', (() => 0) as typeof requestAnimationFrame)
+      vi.stubGlobal('cancelAnimationFrame', (() => {}) as typeof cancelAnimationFrame)
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('al pulsar «Iniciar partida» monta MatchView (Req 1.2) y no el editor de líneas', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar partida' }))
+      // MatchView expone su Reloj con data-testid="match-clock" a 00:00 en t=0.
+      const clock = screen.getByTestId('match-clock')
+      expect(clock).toBeInTheDocument()
+      expect(clock.textContent).toBe('00:00')
+      // No es el Modo_Evaluación: el editor de líneas NO está montado.
+      expect(screen.queryByLabelText('Editor de líneas')).toBeNull()
+    }, 20000)
+
+    it('«Jugar» sigue montando el Modo_Evaluación (LineEditor), no MatchView (Req 1.5)', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Jugar' }))
+      expect(screen.getByLabelText('Editor de líneas')).toBeInTheDocument()
+      // No se montó la partida en vivo.
+      expect(screen.queryByTestId('match-clock')).toBeNull()
+    }, 20000)
+
+    it('«Menú» desde la partida vuelve a la Pantalla_de_Inicio', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar partida' }))
+      expect(screen.getByTestId('match-clock')).toBeInTheDocument()
+      // El botón «Menú» de MatchView vuelve a inicio.
+      fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+      expect(screen.queryByTestId('match-clock')).toBeNull()
+      // Vuelven a verse los botones de la Pantalla_de_Inicio.
+      expect(screen.getByRole('button', { name: 'Jugar' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Iniciar partida' })).toBeInTheDocument()
+    }, 20000)
+  })
 })
