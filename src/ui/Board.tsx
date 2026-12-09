@@ -53,6 +53,16 @@ export interface BoardProps {
   map: GameMap
   /** Etapa k: Board dibuja EXACTAMENTE V_k = `map.visibleAt(stage)` (Req 12.2, 12.6). */
   stage: number
+  /**
+   * Revelado progresivo ESTACIÓN POR ESTACIÓN (Modo_Partida). ADITIVO y SOLO
+   * VISUAL: si se pasa, Board dibuja únicamente las Estaciones de V_k cuyo id
+   * esté en este conjunto (y las Avenidas/Símbolos cuyos extremos/orígenes
+   * también lo estén), de modo que la UI pueda hacerlas aparecer de a una. NO
+   * cambia el modelo (V_k, evaluate siguen iguales): el `viewBox` se calcula
+   * con V_k COMPLETO para que el encuadre no salte mientras aparecen. Si no se
+   * pasa, Board dibuja V_k entero como antes (sin cambio de API).
+   */
+  revealedStationIds?: ReadonlySet<number>
   /** Líneas del jugador a dibujar en color (Req 12.5). Opcional. */
   lines?: readonly Line[]
   /**
@@ -168,7 +178,10 @@ const STATION_RADIUS = 10
 const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
 const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
 const STATION_STROKE_WIDTH = 2
-const BUS_RADIUS = 5
+// Tamaño del rectangulito del Bus (Cuadritos). Ligeramente más ancho que alto
+// para sugerir el sentido de marcha sobre la Avenida.
+const BUS_WIDTH = 11
+const BUS_HEIGHT = 7
 const MARGIN = STATION_RADIUS * 3
 // Símbolos_de_Pasajero (Req 5.1): forma pequeña junto a la Estación origen.
 const PASSENGER_RADIUS = 6 // radio pequeño para no tapar la Estación
@@ -275,6 +288,7 @@ function resolveStationId(target: EventTarget | null): number | null {
 export function Board({
   map,
   stage,
+  revealedStationIds,
   lines,
   optimalPaths,
   playerPath,
@@ -291,10 +305,18 @@ export function Board({
   onBoardPointerUp,
   ghostSegment,
 }: BoardProps): JSX.Element {
-  // V_k: estaciones visibles en la etapa (Req 12.2, 12.6).
-  const visible = map.visibleAt(stage)
-  // Conjunto de ids visibles para filtrar los Símbolos_de_Pasajero (Req 5.1):
-  // solo se dibujan los de orígenes en V_k.
+  // V_k COMPLETO de la etapa (Req 12.2, 12.6). Se usa para el `viewBox` (encuadre
+  // estable que no salta mientras aparecen las Estaciones).
+  const stageStations = map.visibleAt(stage)
+  // Estaciones realmente DIBUJADAS: V_k filtrado por el revelado progresivo
+  // estación-por-estación si `revealedStationIds` viene (ADITIVO, solo visual);
+  // si no, es V_k entero (comportamiento previo intacto).
+  const visible =
+    revealedStationIds === undefined
+      ? stageStations
+      : stageStations.filter((s) => revealedStationIds.has(s.id))
+  // Conjunto de ids dibujados para filtrar Avenidas/Símbolos_de_Pasajero: solo
+  // se dibujan los de orígenes/extremos ya revelados.
   const visibleIds = new Set(visible.map((s) => s.id))
 
   const pos = (id: number): StationData | undefined => map.stations.get(id)
@@ -331,7 +353,7 @@ export function Board({
     <svg
       role="img"
       aria-label={ariaLabel}
-      viewBox={computeViewBox(visible)}
+      viewBox={computeViewBox(stageStations)}
       preserveAspectRatio="xMidYMid meet"
       width="100%"
       height="100%"
@@ -684,16 +706,20 @@ export function Board({
         })()}
       </g>
 
-      {/* Buses (Modo_Partida) con el color de su Línea — Req 16.9 */}
+      {/* Buses (Modo_Partida): un rectangulito del color de su Línea que se
+          mueve por ella (Req 16.9). Se dibuja como un `<rect>` centrado en la
+          posición interpolada del Bus. */}
       <g data-layer="buses">
         {(buses ?? []).map((bus) => {
           const color = bus.color ?? lineColor(bus.lineId) ?? '#000000'
           return (
-            <circle
+            <rect
               key={`bus-${bus.id}`}
-              cx={bus.x}
-              cy={bus.y}
-              r={BUS_RADIUS}
+              x={bus.x - BUS_WIDTH / 2}
+              y={bus.y - BUS_HEIGHT / 2}
+              width={BUS_WIDTH}
+              height={BUS_HEIGHT}
+              rx={1.5}
               fill={color}
               stroke="#000000"
               strokeWidth={1}

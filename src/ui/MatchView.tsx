@@ -43,6 +43,7 @@ import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
 import { Board } from './Board'
 import { useBusInterpolation } from './useBusInterpolation'
+import { buildRevealTimes, revealedStationIds } from './revealSchedule'
 
 /**
  * Semilla fija de la partida (Req 1.3). Coincide con `DEFAULT_EVALUATION_SEED`
@@ -135,6 +136,18 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     return m
   }, [state.passengers])
 
+  // Revelado progresivo ESTACIÓN POR ESTACIÓN (ajuste de UX): el calendario de
+  // aparición por Estación se calcula una vez por `map`; el conjunto revelado en
+  // el instante vigente se deriva de `state.time`. Es SOLO visual (no toca el
+  // modelo V_k/evaluate): el Board dibuja únicamente estas Estaciones y las
+  // Avenidas/Símbolos cuyos extremos ya aparecieron, con el encuadre de V_k
+  // completo para que no salte.
+  const revealTimes = useMemo(() => buildRevealTimes(map), [map])
+  const revealed = useMemo(
+    () => revealedStationIds(revealTimes, state.time),
+    [revealTimes, state.time],
+  )
+
   return (
     <div className="tg-play">
       <MatchHUD
@@ -152,6 +165,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
         <Board
           map={map}
           stage={state.stage}
+          revealedStationIds={revealed}
           lines={state.lines}
           passengers={waiting}
           omegaByOrigin={omegaByOrigin}
