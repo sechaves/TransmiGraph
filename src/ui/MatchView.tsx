@@ -20,9 +20,13 @@
 //   - Indicador_de_Mayor_Espera: mayor ω entre los Pasajeros en espera, vía el
 //     helper puro `maxOmega` de `./matchFormat` (Req 7.3, 7.4).
 //
-// Fuera de alcance aquí (tareas posteriores / Fase 2): Buses interpolados
-// (Task 5), trazado de Líneas en vivo (Task 7), adorno de espera por Pasajero
-// (Task 6) y pantallas finales de derrota/victoria (Fase 2).
+// Task 6.1 (Indicador_de_Espera_Por_Pasajero): se deriva `omegaByOrigin`
+// (mayor ω por Estación origen de los Pasajeros 'waiting') y se pasa al Board
+// de forma ADITIVA para que dibuje el adorno de espera (color/tamaño por ω). Es
+// SOLO visual: superar 60 s NO declara derrota en Fase 1 (Req 10.1).
+//
+// Fuera de alcance aquí (tareas posteriores / Fase 2): trazado de Líneas en
+// vivo (Task 7) y pantallas finales de derrota/victoria (Fase 2).
 
 import { useMemo, useState, type JSX } from 'react'
 import type { GameMap } from '../core/map'
@@ -100,6 +104,22 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // puro recorre `state.passengers` e ignora los que no están 'waiting'.
   const maxOmega = maxWaitingOmega(state.passengers)
 
+  // Indicador_de_Espera_Por_Pasajero (Task 6.1, Req 7.1, 7.2, 7.5): mayor ω por
+  // Estación origen entre los Pasajeros en espera. El Board lo usa para dibujar
+  // un adorno (color verde→ámbar→rojo y tamaño crecientes con ω) junto a cada
+  // Símbolo. Es SOLO visual: superar 60 s NO declara derrota en Fase 1 (Req 10.1).
+  // Un Pasajero 'waiting' espera en su `origin`, así que acumulamos el MÁXIMO ω
+  // por origin. Se recalcula solo cuando cambian los Pasajeros del estado.
+  const omegaByOrigin = useMemo(() => {
+    const m = new Map<number, number>()
+    for (const p of state.passengers) {
+      if (p.status === 'waiting') {
+        m.set(p.origin, Math.max(m.get(p.origin) ?? 0, p.omega))
+      }
+    }
+    return m
+  }, [state.passengers])
+
   return (
     <div className="tg-play">
       <MatchHUD
@@ -119,6 +139,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           stage={state.stage}
           lines={state.lines}
           passengers={waiting}
+          omegaByOrigin={omegaByOrigin}
           buses={busesView}
           ariaLabel="Mapa de la partida en vivo"
         />

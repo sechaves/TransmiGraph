@@ -22,6 +22,7 @@ import type { Passenger } from '../core/passengers'
 import { StationShape } from './shapes'
 import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
+import { waitLevel, waitRadius } from './matchFormat'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -87,6 +88,18 @@ export interface BoardProps {
    * genera el Core a partir de la Semilla; aquí solo se dibujan.
    */
   passengers?: readonly Passenger[]
+  /**
+   * Indicador_de_Espera_Por_Pasajero (Task 6.1, Req 7.1, 7.2, 7.5, 10.1). Mapa
+   * de id de Estación origen → MAYOR ω (segundos de espera) de los Pasajeros
+   * 'waiting' en esa Estación. ADITIVA: si no se pasa (o no tiene valor para un
+   * origen), NO se dibuja ningún adorno y el render es idéntico al actual.
+   *
+   * Para cada Símbolo de Pasajero cuyo origen tenga un ω aquí, Board dibuja
+   * DETRÁS del `StationShape` un círculo de adorno cuyo radio sale de
+   * `waitRadius(ω)` y cuyo color sale de `waitLevel(ω)` (verde→ámbar→rojo). Es
+   * SOLO visual: superar 60 s NO declara derrota ni cambia el estado (Fase 2).
+   */
+  omegaByOrigin?: ReadonlyMap<number, number>
   /** Etiqueta accesible del SVG. */
   ariaLabel?: string
   /** Si se pasa, al hacer clic en una Estación del mapa se invoca con su id. */
@@ -165,6 +178,15 @@ const PASSENGER_FILL = '#fff3e0' // relleno claro propio del símbolo
 const PASSENGER_STROKE = '#c75b00' // borde cálido para distinguirlo de la Estación
 const PASSENGER_STROKE_WIDTH = 1.5
 const PASSENGER_COUNT_FONT = 9
+// Indicador_de_Espera_Por_Pasajero (Task 6.1, Req 7.1, 7.2): color por nivel de
+// espera ω (verde→ámbar→rojo), con el radio de `waitRadius(ω)`. El adorno va
+// DETRÁS del símbolo (menor opacidad) para que este siga legible.
+const WAIT_COLOR_BY_LEVEL: Record<'calm' | 'warn' | 'alert', string> = {
+  calm: '#2e7d32', // verde
+  warn: '#f9a825', // ámbar
+  alert: '#e4032e', // rojo
+}
+const WAIT_INDICATOR_OPACITY = 0.55
 
 /** Decide si una Línea está en retirada según el prop o la marca del objeto. */
 function isRetiring(
@@ -259,6 +281,7 @@ export function Board({
   retiringLineIds,
   buses,
   passengers,
+  omegaByOrigin,
   ariaLabel = 'Mapa de la red de transporte',
   onStationClick,
   highlightStationIds,
@@ -609,6 +632,12 @@ export function Board({
             indexByOrigin.set(sym.origin, stackIndex + 1)
             const cx = station.x + PASSENGER_OFFSET_X
             const cy = station.y + stackIndex * PASSENGER_STEP
+            // Indicador_de_Espera_Por_Pasajero (Task 6.1, Req 7.1, 7.2, 7.5): si
+            // hay un ω para este origen, dibujamos DETRÁS del símbolo un círculo
+            // cuyo radio/color salen de los helpers puros. ADITIVO: sin ω no se
+            // dibuja. SOLO visual — no declara derrota (Req 10.1, Fase 2).
+            const omega = omegaByOrigin?.get(sym.origin)
+            const level = omega === undefined ? undefined : waitLevel(omega)
             nodes.push(
               <g
                 key={`pax-${sym.origin}-${sym.type}`}
@@ -617,6 +646,17 @@ export function Board({
                 data-ptype={sym.type}
                 data-count={sym.count}
               >
+                {omega !== undefined && level !== undefined && (
+                  <circle
+                    data-wait-indicator="true"
+                    data-wait-level={level}
+                    cx={cx}
+                    cy={cy}
+                    r={waitRadius(omega)}
+                    fill={WAIT_COLOR_BY_LEVEL[level]}
+                    opacity={WAIT_INDICATOR_OPACITY}
+                  />
+                )}
                 <StationShape
                   type={sym.type}
                   cx={cx}
