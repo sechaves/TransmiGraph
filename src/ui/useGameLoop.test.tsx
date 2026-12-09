@@ -99,6 +99,55 @@ describe('useGameLoop', () => {
     expect(rafCallbacks).toHaveLength(0)
   })
 
+  // Smoke test de velocidad (Req 8.2/8.3): para la misma secuencia de dt simulado,
+  // speed=2 avanza el Tiempo_de_Juego aproximadamente el doble que speed=1. Se
+  // montan dos hooks independientes con el mismo reloj reiniciado y los mismos
+  // ticks; se compara el state.time resultante.
+  it('escala el dt por speed: x2 avanza el doble que x1 para los mismos frames', () => {
+    const map = tinyMap()
+
+    // Avanza un hook recién montado con `speed` dado por dos frames de 100 ms,
+    // partiendo de un reloj limpio, y devuelve el state.time final.
+    function advanceWith(speed: number): number {
+      rafCallbacks = []
+      nowMs = 0
+      const state = createGame(123, map, [])
+      const { result } = renderHook(() => useGameLoop(state, true, speed))
+      fireFrame(100) // 0,1 s de reloj real
+      fireFrame(100) // 0,1 s de reloj real
+      return result.current.state.time
+    }
+
+    const timeX1 = advanceWith(1)
+    const timeX2 = advanceWith(2)
+
+    // x1 avanzó ~0,2 s; x2 ~0,4 s. La razón debe ser ~2 (tolerancia por el
+    // subdivisor de `step`, que trocea el dt en subpasos de <= 0,1 s).
+    expect(timeX1).toBeGreaterThan(0)
+    expect(timeX2 / timeX1).toBeCloseTo(2, 5)
+  })
+
+  // Por defecto (sin pasar speed) el comportamiento es idéntico a speed=1.
+  it('speed por defecto equivale a x1 (comportamiento aditivo)', () => {
+    const map = tinyMap()
+
+    rafCallbacks = []
+    nowMs = 0
+    const defaultHook = renderHook(() => useGameLoop(createGame(123, map, [])))
+    fireFrame(100)
+    fireFrame(100)
+    const timeDefault = defaultHook.result.current.state.time
+
+    rafCallbacks = []
+    nowMs = 0
+    const x1Hook = renderHook(() => useGameLoop(createGame(123, map, []), true, 1))
+    fireFrame(100)
+    fireFrame(100)
+    const timeX1 = x1Hook.result.current.state.time
+
+    expect(timeDefault).toBe(timeX1)
+  })
+
   // Sanidad: editLines (Core) y createGame comparten el contrato EditableState.
   it('createGame produce un estado compatible con editLines', () => {
     const map = tinyMap()

@@ -43,10 +43,17 @@ export interface UseGameLoop {
  * Avanza `initialState` llamando a `step` una vez por frame de rAF mientras
  * `running` sea cierto y la partida no haya terminado. Devuelve el estado
  * vigente y los controles mínimos para la UI.
+ *
+ * `speed` (por defecto 1) escala el `dt` ya acotado de cada frame: con `speed=2`
+ * el Tiempo_de_Juego avanza al doble (Req 8.2/8.3). `step` NO conoce la
+ * velocidad; el frame sigue solo midiendo `dt` y llamando a `step` una vez
+ * (Req 9.2). Cambiar `speed` NO re-suscribe el efecto de rAF: se lee de un
+ * `ref`, igual que `stateRef`.
  */
 export function useGameLoop(
   initialState: GameState,
   initialRunning = true,
+  speed = 1,
 ): UseGameLoop {
   const [state, setState] = useState<GameState>(initialState)
   const [running, setRunning] = useState<boolean>(initialRunning)
@@ -57,6 +64,13 @@ export function useGameLoop(
   useEffect(() => {
     stateRef.current = state
   }, [state])
+
+  // Ref a la velocidad vigente: leerla en el `tick` evita re-suscribir el efecto
+  // de rAF cuando el jugador cambia de x1 a x2 (Req 8.2/8.3).
+  const speedRef = useRef<number>(speed)
+  useEffect(() => {
+    speedRef.current = speed
+  }, [speed])
 
   const edit = useCallback((e: LineEdit) => {
     setState((prev) => queueEdit(prev, e))
@@ -75,7 +89,7 @@ export function useGameLoop(
     let last = performanceNow()
 
     const tick = (now: number): void => {
-      const dt = Math.min((now - last) / 1000, MAX_FRAME_DT)
+      const dt = Math.min((now - last) / 1000, MAX_FRAME_DT) * speedRef.current
       last = now
       if (dt > 0) {
         const advanced = step(stateRef.current, dt)
