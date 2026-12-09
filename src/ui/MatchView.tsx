@@ -32,6 +32,7 @@ import { useGameLoop } from './useGameLoop'
 import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
 import { Board } from './Board'
+import { useBusInterpolation } from './useBusInterpolation'
 
 /**
  * Semilla fija de la partida (Req 1.3). Coincide con `DEFAULT_EVALUATION_SEED`
@@ -76,6 +77,12 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // `reset` reemplaza el estado para reiniciar (Req 8.6).
   const { state, running, setRunning, reset } = useGameLoop(initial, true, speed)
 
+  // Buses interpolados (Req 5.1–5.4, 9.4). El hook corre su propio bucle de rAF,
+  // lee `state.buses`/`map`/`state.lines` y devuelve `BusView[]` con la posición
+  // de pantalla ya SUAVIZADA frame a frame; no muta el `GameState`. El Board
+  // dibuja un Bus por cada entrada, resolviendo el color por su Línea.
+  const busesView = useBusInterpolation(state.buses, map, state.lines)
+
   // Símbolos de Pasajero: solo los que están en espera (Req 4.2). Se proyectan
   // al tipo `Passenger` que el Board consume (id/origin/type/appearsAt); el
   // Board solo usa `origin`/`type` vía `waitingSymbols`. `SimPassenger.appearsAt`
@@ -112,6 +119,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           stage={state.stage}
           lines={state.lines}
           passengers={waiting}
+          buses={busesView}
           ariaLabel="Mapa de la partida en vivo"
         />
       </div>

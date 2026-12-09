@@ -51,20 +51,45 @@ function passengerSymbolCount(container: HTMLElement): number {
   return container.querySelectorAll('[data-passenger-symbol="true"]').length
 }
 
+// =============================================================================
+// Arnés de rAF controlado, FIEL AL NAVEGADOR.
+//
+// MatchView corre DOS bucles de requestAnimationFrame simultáneos: el Game_Loop
+// (`useGameLoop`, que avanza `state.time` con `step`) y el bucle de
+// interpolación de Buses (`useBusInterpolation`, que suaviza posiciones). Un
+// arnés que solo dispare UN callback por frame (p. ej. el último registrado)
+// ejecutaría uno de los dos bucles y descartaría el otro; en particular
+// descartar el callback del Game_Loop congelaría el Reloj.
+//
+// Para reproducir el comportamiento real del navegador, un frame ejecuta TODOS
+// los callbacks que estaban en la cola AL INICIO del frame, con el MISMO
+// timestamp. Los callbacks que se re-encolen DURANTE el frame (cada bucle
+// re-agenda su siguiente `tick`) quedan para el SIGUIENTE frame. Modelamos la
+// cola por id para que `cancelAnimationFrame(id)` retire exactamente el callback
+// cancelado: esto es clave para la pausa, donde el cleanup del Game_Loop llama a
+// `cancelAnimationFrame` y su `tick` NO debe volver a ejecutarse.
+// =============================================================================
+
 describe('MatchView (Task 3.3): reloj corriendo y Board derivado del GameState', () => {
-  // Control determinista de requestAnimationFrame + performance.now, como en
-  // useGameLoop.test.tsx: capturamos los callbacks y los disparamos a mano.
-  let rafCallbacks: FrameRequestCallback[]
+  // Agenda de rAF por id: cada `requestAnimationFrame` recibe un id creciente y
+  // `cancelAnimationFrame(id)` lo elimina. `nowMs` es el reloj simulado que
+  // alimenta `performance.now`.
+  let scheduled: Map<number, FrameRequestCallback>
+  let nextId: number
   let nowMs: number
 
   beforeEach(() => {
-    rafCallbacks = []
+    scheduled = new Map()
+    nextId = 0
     nowMs = 0
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback): number => {
-      rafCallbacks.push(cb)
-      return rafCallbacks.length
+      const id = ++nextId
+      scheduled.set(id, cb)
+      return id
     })
-    vi.stubGlobal('cancelAnimationFrame', (): void => {})
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      scheduled.delete(id)
+    })
     vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
   })
 
@@ -73,15 +98,19 @@ describe('MatchView (Task 3.3): reloj corriendo y Board derivado del GameState',
     vi.restoreAllMocks()
   })
 
-  // Dispara un frame de rAF avanzando el reloj `deltaMs` milisegundos. El hook
-  // re-agenda un único callback por frame; tomamos el último pendiente.
+  // Dispara un frame de rAF avanzando el reloj `deltaMs` ms. Fiel al navegador:
+  // toma una INSTANTÁNEA de los callbacks en cola, VACÍA la cola (los que se
+  // re-encolen durante el frame quedan para el siguiente) y ejecuta cada uno con
+  // el MISMO timestamp, todo dentro de un único `act(...)`. Si la cola está
+  // vacía (p. ej. en pausa, cuando el cleanup ya canceló el frame del Game_Loop)
+  // es un no-op: no avanza `nowMs` ni ejecuta nada.
   function fireFrame(deltaMs: number): void {
-    const cb = rafCallbacks.pop()
-    rafCallbacks = []
-    if (cb === undefined) return
+    if (scheduled.size === 0) return
+    const batch = Array.from(scheduled.values())
+    scheduled.clear()
     nowMs += deltaMs
     act(() => {
-      cb(nowMs)
+      for (const cb of batch) cb(nowMs)
     })
   }
 
@@ -151,25 +180,24 @@ describe('MatchView (Task 3.3): reloj corriendo y Board derivado del GameState',
 // =============================================================================
 // Task 4.3 — HUD cableado: pausa/reanudación, reinicio y velocidad x2.
 //
-// Reutiliza EXACTAMENTE el patrón de rAF controlado del bloque anterior
-// (captura de callbacks + `performance.now` fijado). El avance del
-// Tiempo_de_Juego es determinista; mantenemos los bucles de frames PEQUEÑOS.
+// Reutiliza EXACTAMENTE el mismo arnés de rAF del bloque anterior: cola por id,
+// `fireFrame` que ejecuta TODOS los callbacks en cola al inicio del frame (los
+// dos bucles: Game_Loop y Buses) con el mismo timestamp, y
+// `cancelAnimationFrame(id)` que retira por id. El avance del Tiempo_de_Juego es
+// determinista; mantenemos los bucles de frames PEQUEÑOS.
 //
 // Detalle clave de `useGameLoop` que estas pruebas explotan: cuando
-// `running=false` el efecto de rAF NO agenda frames, así que al pausar los
-// callbacks pendientes dejan de reencolarse. `fireFrame` toma el ÚLTIMO
-// callback pendiente y, si no hay ninguno (estado pausado), NO avanza el reloj
-// simulado ni ejecuta nada. Así "disparar un frame" en pausa es un no-op, que es
-// justo lo que queremos verificar.
+// `running=false` el efecto de rAF se limpia y llama a `cancelAnimationFrame`
+// sobre su frame agendado, de modo que el `tick` del Game_Loop deja de
+// re-encolarse. En pausa, aunque el bucle de Buses siga re-encolando su propio
+// `tick`, el Reloj NO avanza porque el callback del Game_Loop ya no está en la
+// cola. Así "disparar frames" en pausa deja el Tiempo_de_Juego congelado, que es
+// justo lo que estas pruebas verifican.
 // =============================================================================
 describe('MatchView (Task 4.3): HUD cableado (pausa, reinicio, velocidad)', () => {
-  // Agenda de rAF por id: a diferencia del bloque anterior (que solo prueba el
-  // avance corriendo), aquí SÍ importa que `cancelAnimationFrame` retire el
-  // callback pendiente. Al pausar, el efecto de `useGameLoop` llama a
-  // `cancelAnimationFrame(frame)` en su cleanup; si ese cancel fuera un no-op, el
-  // `tick` ya encolado seguiría ejecutándose y el Reloj avanzaría en pausa. Por
-  // eso modelamos una agenda realista: cada frame tiene un id y cancelarlo lo
-  // elimina, de modo que en pausa no queda ningún callback que disparar.
+  // Misma agenda de rAF por id que el bloque anterior: `cancelAnimationFrame`
+  // retira el callback por id (clave para que la pausa congele el Reloj) y
+  // `fireFrame` drena TODOS los callbacks en cola por frame (los dos bucles).
   let scheduled: Map<number, FrameRequestCallback>
   let nextId: number
   let nowMs: number
@@ -194,19 +222,18 @@ describe('MatchView (Task 4.3): HUD cableado (pausa, reinicio, velocidad)', () =
     vi.restoreAllMocks()
   })
 
-  // Dispara el frame pendiente más reciente avanzando el reloj real `deltaMs` ms.
-  // Si NO hay ninguno pendiente (p. ej. tras pausar, cuando el cleanup ya canceló
-  // el frame encolado), es un no-op total: no avanza `nowMs` ni ejecuta nada, así
-  // que el Tiempo_de_Juego no cambia en pausa.
+  // Dispara un frame ejecutando TODOS los callbacks en cola al inicio del frame
+  // con el mismo timestamp; los que se re-encolen quedan para el siguiente. Si la
+  // cola está vacía (p. ej. en pausa, cuando el cleanup del Game_Loop ya canceló
+  // su frame y el bucle de Buses no tiene nada pendiente) es un no-op: no avanza
+  // `nowMs` ni ejecuta nada.
   function fireFrame(deltaMs: number): void {
     if (scheduled.size === 0) return
-    const ids = Array.from(scheduled.keys())
-    const id = ids[ids.length - 1]
-    const cb = scheduled.get(id)!
-    scheduled.delete(id)
+    const batch = Array.from(scheduled.values())
+    scheduled.clear()
     nowMs += deltaMs
     act(() => {
-      cb(nowMs)
+      for (const cb of batch) cb(nowMs)
     })
   }
 
