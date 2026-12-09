@@ -201,29 +201,49 @@ function sortedById(lines: readonly Line[]): Line[] {
 // empezando en `startIndex`. En CAMINO alterna Puntas: el i-ésimo Bus (1-based)
 // sale de la primera Estación si i es impar y de la última si i es par. En
 // CICLO todos salen de la primera Estación con `direction = +1`.
+//
+// Delega la construcción de CADA Bus en `makeBusForLine` (refactor aditivo del
+// bugfix `partida-buses-en-vivo`), que recibe el `ordinal` 0-based. El mapeo es
+// idéntico al histórico: antes el bucle era `i = 1..count` con `id = busId(.., i-1)`
+// y `globalIndex = startIndex + (i-1)`, y la paridad `fromFirst = i % 2 === 1`.
+// Con `ordinal = i - 1`, eso equivale a `globalIndex = startIndex + ordinal`,
+// `id = busId(.., ordinal)` y `fromFirst = ordinal % 2 === 0` (ver `makeBusForLine`).
 function createBusesForLine(line: Line, map: GameMap, startIndex: number): SimBus[] {
-  const n = line.stations.length;
-  const count = busesFor(n);
+  const count = busesFor(line.stations.length);
   const result: SimBus[] = [];
-
-  for (let i = 1; i <= count; i++) {
-    const globalIndex = startIndex + (i - 1);
-    const id = busId(line.id, i - 1);
-    let bus: SimBus;
-
-    if (line.closed) {
-      // CICLO: todos desde la primera Estación, sentido directo (+1) (Req 16.6).
-      bus = spawnBus(id, globalIndex, line, map, 0, 1);
-    } else {
-      // CAMINO: impar -> primera Estación (+1); par -> última Estación (-1) (Req 16.5).
-      const fromFirst = i % 2 === 1;
-      const startIdx = fromFirst ? 0 : n - 1;
-      const dir: 1 | -1 = fromFirst ? 1 : -1;
-      bus = spawnBus(id, globalIndex, line, map, startIdx, dir);
-    }
-    result.push(bus);
+  for (let ordinal = 0; ordinal < count; ordinal++) {
+    result.push(makeBusForLine(line, map, ordinal, startIndex + ordinal));
   }
   return result;
+}
+
+// Construye UN Bus de `line` dado su `ordinal` 0-based dentro de la Línea y su
+// `globalIndex` (orden de creación global, desempate determinista). Centraliza
+// la geometría CAMINO/CICLO y la alternancia de Puntas para que tanto la
+// creación inicial (`createBusesForLine`) como la reconciliación en vivo
+// (`reconcileBuses`) usen EXACTAMENTE la misma lógica e ids deterministas.
+//
+//   - CICLO: todos los Buses salen de la primera Estación (idx 0) con dir +1 (Req 16.6).
+//   - CAMINO: ordinal PAR (equivale al "impar" 1-based) sale de la primera
+//     Estación (idx 0, dir +1); ordinal IMPAR sale de la última (idx n-1, dir -1)
+//     (Req 16.5).
+//
+// El id es siempre `busId(line.id, ordinal)`, de modo que dos Buses con el mismo
+// ordinal nunca colisionan y la reconciliación puede crear solo los faltantes.
+function makeBusForLine(line: Line, map: GameMap, ordinal: number, globalIndex: number): SimBus {
+  const n = line.stations.length;
+  const id = busId(line.id, ordinal);
+
+  if (line.closed) {
+    // CICLO: todos desde la primera Estación, sentido directo (+1) (Req 16.6).
+    return spawnBus(id, globalIndex, line, map, 0, 1);
+  }
+  // CAMINO: ordinal par -> primera Estación (+1); impar -> última Estación (-1)
+  // (Req 16.5). Equivale al criterio 1-based `i % 2 === 1` con `i = ordinal + 1`.
+  const fromFirst = ordinal % 2 === 0;
+  const startIdx = fromFirst ? 0 : n - 1;
+  const dir: 1 | -1 = fromFirst ? 1 : -1;
+  return spawnBus(id, globalIndex, line, map, startIdx, dir);
 }
 
 // Id determinista de un Bus a partir de (lineId, ordinal dentro de la Línea).
@@ -258,6 +278,67 @@ function spawnBus(
     direction: step.direction,
     onboard: [],
   };
+}
+
+// =============================================================================
+// reconcileBuses — reconciliación de Buses tras ediciones en vivo (bugfix
+// `partida-buses-en-vivo`, paso 0.b de `subStep`).
+// =============================================================================
+//
+// PROBLEMA: los Buses solo nacían en `createGame`. Una Línea creada o extendida
+// EN VIVO (vía `queueEdit` -> `applyPendingEdits` -> `editLines`) reescribe
+// `state.lines` pero nunca toca `state.buses`, de modo que la Línea viva queda
+// con menos Buses que `busesFor(n)` (típicamente 0 en una partida arrancada sin
+// Líneas) y ningún Pasajero puede abordar.
+//
+// ARREGLO (puro y mínimo, SOLO crea Buses): para cada Línea VIVA (en
+// `state.lines`, EXCLUYENDO las ids en `state.retiring`), recorrida en orden
+// ASCENDENTE de id, garantiza que tenga `busesFor(n)` Buses creando únicamente
+// los faltantes con `makeBusForLine` (misma geometría e ids deterministas).
+//
+//   - `want = busesFor(line.stations.length)`; `have = nº de Buses con bus.line === line.id`.
+//   - Si `have < want`, crea los Buses de ordinal en `[have, want)` (ids
+//     `busId(line.id, ordinal)`, sin colisión con los existentes).
+//   - El `index` global de los Buses nuevos continúa de forma creciente a partir
+//     de `1 + max(index existente)` (o 0 si no hay ningún Bus), para preservar el
+//     orden determinista de `moveBuses`/`processArrivals`.
+//   - NO toca Buses existentes; NO crea Buses para Líneas en `retiring`; NO
+//     elimina Buses si `have > want` (eso lo gestiona la retirada u otro flujo).
+//
+// Si ninguna Línea necesita Buses nuevos, devuelve `state` SIN cambios (misma
+// referencia) para no perturbar la igualdad estructural que exige Preservation.
+export function reconcileBuses(state: GameState): GameState {
+  const retiringSet = new Set(state.retiring);
+
+  // Conteo de Buses por id de Línea (incluye activos y en retirada: el cupo de
+  // una Línea viva lo cubren sus Buses existentes de cualquier status).
+  const haveByLine = new Map<number, number>();
+  // Índice global siguiente: 1 + max(index existente), o 0 si no hay Buses.
+  let maxIndex = -1;
+  for (const bus of state.buses) {
+    haveByLine.set(bus.line, (haveByLine.get(bus.line) ?? 0) + 1);
+    if (bus.index > maxIndex) maxIndex = bus.index;
+  }
+  let nextIndex = maxIndex + 1;
+
+  // Líneas vivas (no en retirada) en orden ascendente de id (determinista).
+  const liveLines = sortedById(state.lines.filter((l) => !retiringSet.has(l.id)));
+
+  const created: SimBus[] = [];
+  for (const line of liveLines) {
+    const want = busesFor(line.stations.length);
+    const have = haveByLine.get(line.id) ?? 0;
+    // Crea solo los Buses faltantes para los ordinales en [have, want).
+    for (let ordinal = have; ordinal < want; ordinal++) {
+      created.push(makeBusForLine(line, state.map, ordinal, nextIndex));
+      nextIndex += 1;
+    }
+  }
+
+  // Nada que crear: identidad (misma referencia) para Preservation.
+  if (created.length === 0) return state;
+
+  return { ...state, buses: [...state.buses, ...created] };
 }
 
 // =============================================================================
@@ -364,20 +445,29 @@ function subStep(state: GameState, subdt: number): GameState {
   //    (sin las Líneas_en_Retirada ni los Tramos_Eliminados) en el paso 6.
   const edited = applyPendingEdits(state);
 
-  const time = edited.time + subdt;
+  // 0.b) Reconciliación de Buses (bugfix `partida-buses-en-vivo`). Tras aplicar
+  //      las ediciones, cada Línea VIVA (no en retirada) debe tener `busesFor(n)`
+  //      Buses: `reconcileBuses` crea SOLO los faltantes de las Líneas nuevas o
+  //      extendidas en vivo, antes de revelar Etapas, mover y procesar abordajes,
+  //      para que los Pasajeros puedan subir en este mismo subpaso. Es identidad
+  //      si no falta ningún Bus (no perturba inputs no afectados). El resto del
+  //      subpaso parte de `reconciled` en lugar de `edited`.
+  const reconciled = reconcileBuses(edited);
+
+  const time = reconciled.time + subdt;
 
   // 1) Revelado de Etapas (Req 16.3).
-  const stage = revealStages(edited.map, time);
+  const stage = revealStages(reconciled.map, time);
 
   // 2) Apariciones de Pasajeros (Req 16.4).
-  const { passengers, pending } = spawnPassengers(edited.passengers, edited.pending, time);
+  const { passengers, pending } = spawnPassengers(reconciled.passengers, reconciled.pending, time);
 
   // 3) Movimiento de Buses (Req 16.10-16.13, 16.23). Devuelve los Buses movidos y,
   //    por Bus, la secuencia de Estaciones a las que llegó en este subpaso.
-  const { buses, arrivals } = moveBuses(edited.buses, edited.lines, edited.map, subdt);
+  const { buses, arrivals } = moveBuses(reconciled.buses, reconciled.lines, reconciled.map, subdt);
 
   let next: GameState = {
-    ...edited,
+    ...reconciled,
     time,
     stage,
     passengers,
