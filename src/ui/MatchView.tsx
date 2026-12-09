@@ -1,32 +1,36 @@
 // ui/MatchView.tsx — Pantalla de partida en vivo del Modo_Partida (Fase 1).
 //
-// Feature: transmigraph-partida. Task 3.1 (esqueleto con reloj corriendo y Board).
+// Feature: transmigraph-partida. Task 3.1 (esqueleto con reloj corriendo y
+// Board) + Task 4.2 (HUD real con velocidad/pausa/reinicio cableados).
 //
 // MatchView es el componente CONTENEDOR del Modo_Partida (Decisión D1 del
 // diseño): orquesta el Game_Loop (`useGameLoop`) sobre un estado inicial creado
 // con `createGame` y la Semilla fija, y DERIVA del `GameState` todo lo que el
-// `Board` dibuja. NO contiene lógica de juego: el avance del estado pasa
-// EXCLUSIVAMENTE por `step` a través del hook (Req 9.1, 9.4). MatchView solo lee
-// `state` y lo traduce a props del `Board`.
+// `Board` y el `MatchHUD` muestran. NO contiene lógica de juego: el avance del
+// estado pasa EXCLUSIVAMENTE por `step` a través del hook (Req 9.1, 9.4).
+// MatchView solo lee `state` y lo traduce a props del `Board`/`MatchHUD`, y
+// cablea los callbacks del HUD a los controles del hook.
 //
-// Alcance de Task 3.1 (esqueleto):
-//   - Estado inicial con `createGame(MATCH_SEED, map, [])` (sin Líneas al empezar).
-//   - `useGameLoop(initial, true)` → arranca corriendo: el Reloj avanza solo.
-//   - Board con `stage` (revelado progresivo automático al avanzar la Etapa),
-//     `lines` y los Símbolos de los Pasajeros en estado 'waiting'.
-//   - Reloj mínimo (`formatClock`) y botón «Menú» (`onExit`).
+// Alcance de Task 4.2 (HUD cableado):
+//   - Estado local de Velocidad_de_Partida (`speed` x1/x2) pasado a `useGameLoop`
+//     (Req 8.2, 8.3).
+//   - `MatchHUD` reemplaza al header mínimo: Reloj, control de velocidad, botón
+//     Pausar/Reanudar (Req 8.4, 8.5), botón Reiniciar con la misma Semilla fija
+//     (Req 8.6, reproducible) y botón «Menú».
+//   - Indicador_de_Mayor_Espera: mayor ω entre los Pasajeros en espera, vía el
+//     helper puro `maxOmega` de `./matchFormat` (Req 7.3, 7.4).
 //
-// Fuera de alcance aquí (tareas posteriores): HUD con velocidad/pausa/reinicio
-// (Task 4), Buses interpolados (Task 5), trazado de Líneas en vivo (Task 7) y
-// adorno de espera por Pasajero (Task 6). Esta tarea NO integra la pantalla en
-// `GamePage` (Task 3.2) ni añade pruebas RTL (Task 3.3).
+// Fuera de alcance aquí (tareas posteriores / Fase 2): Buses interpolados
+// (Task 5), trazado de Líneas en vivo (Task 7), adorno de espera por Pasajero
+// (Task 6) y pantallas finales de derrota/victoria (Fase 2).
 
-import { useMemo, type JSX } from 'react'
+import { useMemo, useState, type JSX } from 'react'
 import type { GameMap } from '../core/map'
 import type { Passenger } from '../core/passengers'
 import { createGame } from '../core/sim/step'
 import { useGameLoop } from './useGameLoop'
-import { formatClock } from './matchFormat'
+import { maxOmega as maxWaitingOmega } from './matchFormat'
+import { MatchHUD } from './MatchHUD'
 import { Board } from './Board'
 
 /**
@@ -46,7 +50,8 @@ export interface MatchViewProps {
 
 /**
  * Pantalla de partida en vivo. Crea el estado inicial reproducible con la
- * Semilla fija, corre el Game_Loop y dibuja el `Board` a partir del `GameState`.
+ * Semilla fija, corre el Game_Loop a la Velocidad_de_Partida seleccionada y
+ * dibuja el `Board` y el `MatchHUD` a partir del `GameState`.
  *
  * Datos derivados del `state` (solo lectura, sin recálculo — Req 9.4):
  *   - `stage`   → `state.stage` (el Board dibuja exactamente V_k; el revelado
@@ -54,7 +59,7 @@ export interface MatchViewProps {
  *   - `lines`   → `state.lines`.
  *   - `passengers` → `state.passengers` filtrados a `status === 'waiting'`
  *                 (un Símbolo por Pasajero en espera, Req 4).
- *   - Reloj     → `formatClock(state.time)` (Req 2).
+ *   - Reloj / mayor ω → derivados por el HUD vía helpers puros (Req 2, 7).
  */
 export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // Estado inicial reproducible, sin Líneas al empezar (Req 1.3). `useMemo` lo
@@ -62,10 +67,14 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // partida.
   const initial = useMemo(() => createGame(MATCH_SEED, map, []), [map])
 
+  // Velocidad_de_Partida local (x1/x2, Req 8.1). Se pasa al hook, que escala el
+  // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).
+  const [speed, setSpeed] = useState<1 | 2>(1)
+
   // Arranca corriendo: el hook agenda frames de rAF y avanza con `step`
-  // (Req 1.4, 9.1). Task 3.1 solo lee `state`; los controles (pausa/velocidad/
-  // reinicio/edición) se cablean en tareas posteriores.
-  const { state } = useGameLoop(initial, true)
+  // (Req 1.4, 9.1). `running`/`setRunning` alternan Pausa (Req 8.4, 8.5) y
+  // `reset` reemplaza el estado para reiniciar (Req 8.6).
+  const { state, running, setRunning, reset } = useGameLoop(initial, true, speed)
 
   // Símbolos de Pasajero: solo los que están en espera (Req 4.2). Se proyectan
   // al tipo `Passenger` que el Board consume (id/origin/type/appearsAt); el
@@ -80,22 +89,22 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
       appearsAt: p.appearsAt ?? 0,
     }))
 
+  // Mayor ω entre los Pasajeros en espera (0 si no hay), Req 7.3/7.4. El helper
+  // puro recorre `state.passengers` e ignora los que no están 'waiting'.
+  const maxOmega = maxWaitingOmega(state.passengers)
+
   return (
     <div className="tg-play">
-      <header className="tg-play-bar">
-        <span className="tg-match-clock" data-testid="match-clock">
-          {formatClock(state.time)}
-        </span>
-        <span className="tg-spacer" style={{ flex: 1 }} />
-        <button
-          type="button"
-          className="tg-btn"
-          data-testid="match-exit"
-          onClick={onExit}
-        >
-          Menú
-        </button>
-      </header>
+      <MatchHUD
+        time={state.time}
+        speed={speed}
+        running={running}
+        maxOmega={maxOmega}
+        onSpeed={setSpeed}
+        onToggleRun={() => setRunning(!running)}
+        onReset={() => reset(createGame(MATCH_SEED, map, []))}
+        onExit={onExit}
+      />
 
       <div className="tg-play-map">
         <Board

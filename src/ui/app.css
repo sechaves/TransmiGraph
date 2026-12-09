@@ -802,3 +802,38 @@ body {
   border-top: 1px solid var(--tg-border);
   padding-top: 0.45rem;
 }
+
+/* ============================================================================
+   HUD de partida (Modo_Partida, Fase 1) — MatchHUD.tsx
+   Aditivo: reutiliza la barra `.tg-play-bar` y los controles existentes
+   (`.tg-btn`, `.tg-chip`) y solo añade espaciado/legibilidad para el Reloj,
+   el grupo de velocidad y el dato de mayor espera ω. No altera clases en uso.
+   ========================================================================= */
+.tg-match-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--tg-text);
+  min-width: 4.5rem;
+}
+.tg-match-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.tg-match-max-omega {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--tg-text-dim);
+}
+.tg-match-max-omega::before {
+  content: 'Mayor espera';
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tg-text-faint);
+}

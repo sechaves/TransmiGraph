@@ -18,7 +18,7 @@
 // con ello la Etapa pasa de 1 a 2 (se revelan más Estaciones) y hay varios
 // Pasajeros en espera visibles.
 
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMap, type GameMap } from '../core/map'
 import bogotaMap from '../data/bogota.json'
@@ -145,5 +145,169 @@ describe('MatchView (Task 3.3): reloj corriendo y Board derivado del GameState',
       expect(node.getAttribute('data-origin')).not.toBeNull()
       expect(Number(node.getAttribute('data-count'))).toBeGreaterThanOrEqual(1)
     }
+  })
+})
+
+// =============================================================================
+// Task 4.3 — HUD cableado: pausa/reanudación, reinicio y velocidad x2.
+//
+// Reutiliza EXACTAMENTE el patrón de rAF controlado del bloque anterior
+// (captura de callbacks + `performance.now` fijado). El avance del
+// Tiempo_de_Juego es determinista; mantenemos los bucles de frames PEQUEÑOS.
+//
+// Detalle clave de `useGameLoop` que estas pruebas explotan: cuando
+// `running=false` el efecto de rAF NO agenda frames, así que al pausar los
+// callbacks pendientes dejan de reencolarse. `fireFrame` toma el ÚLTIMO
+// callback pendiente y, si no hay ninguno (estado pausado), NO avanza el reloj
+// simulado ni ejecuta nada. Así "disparar un frame" en pausa es un no-op, que es
+// justo lo que queremos verificar.
+// =============================================================================
+describe('MatchView (Task 4.3): HUD cableado (pausa, reinicio, velocidad)', () => {
+  // Agenda de rAF por id: a diferencia del bloque anterior (que solo prueba el
+  // avance corriendo), aquí SÍ importa que `cancelAnimationFrame` retire el
+  // callback pendiente. Al pausar, el efecto de `useGameLoop` llama a
+  // `cancelAnimationFrame(frame)` en su cleanup; si ese cancel fuera un no-op, el
+  // `tick` ya encolado seguiría ejecutándose y el Reloj avanzaría en pausa. Por
+  // eso modelamos una agenda realista: cada frame tiene un id y cancelarlo lo
+  // elimina, de modo que en pausa no queda ningún callback que disparar.
+  let scheduled: Map<number, FrameRequestCallback>
+  let nextId: number
+  let nowMs: number
+
+  beforeEach(() => {
+    scheduled = new Map()
+    nextId = 0
+    nowMs = 0
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback): number => {
+      const id = ++nextId
+      scheduled.set(id, cb)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      scheduled.delete(id)
+    })
+    vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  // Dispara el frame pendiente más reciente avanzando el reloj real `deltaMs` ms.
+  // Si NO hay ninguno pendiente (p. ej. tras pausar, cuando el cleanup ya canceló
+  // el frame encolado), es un no-op total: no avanza `nowMs` ni ejecuta nada, así
+  // que el Tiempo_de_Juego no cambia en pausa.
+  function fireFrame(deltaMs: number): void {
+    if (scheduled.size === 0) return
+    const ids = Array.from(scheduled.keys())
+    const id = ids[ids.length - 1]
+    const cb = scheduled.get(id)!
+    scheduled.delete(id)
+    nowMs += deltaMs
+    act(() => {
+      cb(nowMs)
+    })
+  }
+
+  // Avanza `n` frames de 250 ms de reloj real (= MAX_FRAME_DT del hook).
+  function advanceFrames(n: number): void {
+    for (let i = 0; i < n; i++) fireFrame(250)
+  }
+
+  // Lee los segundos enteros del Reloj (mm:ss → total de segundos).
+  function clockSeconds(getByTestId: (id: string) => HTMLElement): number {
+    const text = getByTestId('match-clock').textContent ?? '00:00'
+    const [mm, ss] = text.split(':').map(Number)
+    return mm * 60 + ss
+  }
+
+  // Botón de una opción de velocidad (texto "x1"/"x2") dentro de `match-speed`.
+  function speedButton(getByTestId: (id: string) => HTMLElement, option: 1 | 2): HTMLElement {
+    return within(getByTestId('match-speed')).getByText(`x${option}`)
+  }
+
+  it('Pausar detiene el avance del Reloj y Reanudar lo reanuda', () => {
+    const map = loadBogotaMap()
+    const { getByTestId } = render(<MatchView map={map} onExit={() => {}} />)
+
+    // Avanza unos frames: el Reloj progresa.
+    advanceFrames(8)
+    const afterRun = clockSeconds(getByTestId)
+    expect(afterRun).toBeGreaterThan(0)
+
+    // Pausa: el botón pasa a "Reanudar". Al pausar, el hook deja de agendar
+    // frames; `fireFrame` en pausa es no-op y el Reloj no cambia.
+    const runBtn = getByTestId('match-run')
+    expect(runBtn.textContent).toBe('Pausar')
+    fireEvent.click(runBtn)
+    expect(getByTestId('match-run').textContent).toBe('Reanudar')
+
+    advanceFrames(8)
+    expect(clockSeconds(getByTestId)).toBe(afterRun)
+
+    // Reanuda: el botón vuelve a "Pausar" y el Reloj avanza de nuevo.
+    fireEvent.click(getByTestId('match-run'))
+    expect(getByTestId('match-run').textContent).toBe('Pausar')
+
+    advanceFrames(8)
+    expect(clockSeconds(getByTestId)).toBeGreaterThan(afterRun)
+  })
+
+  it('Reiniciar vuelve el Reloj a 00:00 (misma Semilla)', () => {
+    const map = loadBogotaMap()
+    const { getByTestId } = render(<MatchView map={map} onExit={() => {}} />)
+
+    advanceFrames(8)
+    expect(getByTestId('match-clock').textContent).not.toBe('00:00')
+
+    fireEvent.click(getByTestId('match-reset'))
+    expect(getByTestId('match-clock').textContent).toBe('00:00')
+  })
+
+  it('con velocidad x2 el Tiempo_de_Juego avanza ~el doble que con x1', () => {
+    const map = loadBogotaMap()
+
+    // Corrida de referencia a x1: mismo patrón de frames.
+    const x1 = render(<MatchView map={map} onExit={() => {}} />)
+    advanceFrames(12)
+    const timeX1 = clockSeconds(x1.getByTestId)
+    expect(timeX1).toBeGreaterThan(0)
+    cleanup()
+
+    // Corrida a x2: seleccionar x2 ANTES de avanzar, mismo patrón de timestamps.
+    // El cambio de velocidad no reinicia la partida (speed se lee de un ref).
+    scheduled.clear()
+    nextId = 0
+    nowMs = 0
+    const x2 = render(<MatchView map={map} onExit={() => {}} />)
+    fireEvent.click(speedButton(x2.getByTestId, 2))
+    expect(speedButton(x2.getByTestId, 2).getAttribute('aria-pressed')).toBe('true')
+
+    advanceFrames(12)
+    const timeX2 = clockSeconds(x2.getByTestId)
+
+    // El hook escala `dt` por speedRef, así que x2 avanza ~el doble. Comparamos
+    // en segundos enteros con un margen holgado frente al redondeo de formatClock.
+    expect(timeX2).toBeGreaterThanOrEqual(Math.ceil(timeX1 * 1.5))
+  })
+
+  it('en Fase 1 no aparece pantalla final: sigue el HUD/Board, sin puntuación', () => {
+    const map = loadBogotaMap()
+    const { getByTestId, queryByTestId, container } = render(
+      <MatchView map={map} onExit={() => {}} />,
+    )
+
+    advanceFrames(12)
+
+    // La partida sigue en vivo: HUD (Reloj) y Board visibles.
+    expect(getByTestId('match-clock')).toBeInTheDocument()
+    expect(container.querySelector('[data-layer="stations"]')).not.toBeNull()
+
+    // No hay pantalla final ni presentación de puntuación/estrellas (Fase 2).
+    expect(queryByTestId('match-score')).toBeNull()
+    expect(container.textContent).not.toMatch(/Victoria/i)
+    expect(container.textContent).not.toMatch(/Derrota/i)
+    expect(container.textContent).not.toMatch(/★/)
   })
 })
