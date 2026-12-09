@@ -25,14 +25,20 @@
 // de forma ADITIVA para que dibuje el adorno de espera (color/tamaño por ω). Es
 // SOLO visual: superar 60 s NO declara derrota en Fase 1 (Req 10.1).
 //
-// Fuera de alcance aquí (tareas posteriores / Fase 2): trazado de Líneas en
-// vivo (Task 7) y pantallas finales de derrota/victoria (Fase 2).
+// Task 7.2 (trazado de Líneas en vivo): el gesto de arrastre del hook
+// `useLineDraw` emite un `LineEdit` que se ENCOLA con `edit` del Game_Loop
+// (`queueEdit`); el próximo `step` lo aplica y el Core recalcula rutas, mientras
+// el Reloj sigue corriendo (Req 6.2, 6.3, 6.4, 9.3). MatchView no detiene el
+// bucle al editar: la edición es diferida, no bloqueante.
+//
+// Fuera de alcance aquí (Fase 2): pantallas finales de derrota/victoria.
 
 import { useMemo, useState, type JSX } from 'react'
 import type { GameMap } from '../core/map'
 import type { Passenger } from '../core/passengers'
 import { createGame } from '../core/sim/step'
 import { useGameLoop } from './useGameLoop'
+import { useLineDraw } from './useLineDraw'
 import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
 import { Board } from './Board'
@@ -79,7 +85,16 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // Arranca corriendo: el hook agenda frames de rAF y avanza con `step`
   // (Req 1.4, 9.1). `running`/`setRunning` alternan Pausa (Req 8.4, 8.5) y
   // `reset` reemplaza el estado para reiniciar (Req 8.6).
-  const { state, running, setRunning, reset } = useGameLoop(initial, true, speed)
+  const { state, running, setRunning, reset, edit } = useGameLoop(initial, true, speed)
+
+  // Trazado de Líneas en vivo (Task 7.2, Req 6.1–6.4, 9.3). El hook `useLineDraw`
+  // traduce el gesto de arrastre (Estación origen → Estación destino) en un
+  // `LineEdit` y lo emite por el callback que recibe. Le pasamos `edit` del
+  // Game_Loop: así la edición se ENCOLA con `queueEdit` y la aplica el próximo
+  // `step`, sin detener el Reloj (el bucle de rAF sigue corriendo). `handlers`
+  // se cablean al Board con las mismas firmas que ya acepta y `ghostSegment`
+  // dibuja el trazo en curso en la capa `data-layer="ghost"`.
+  const { ghostSegment, handlers } = useLineDraw(map, edit)
 
   // Buses interpolados (Req 5.1–5.4, 9.4). El hook corre su propio bucle de rAF,
   // lee `state.buses`/`map`/`state.lines` y devuelve `BusView[]` con la posición
@@ -141,6 +156,10 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           passengers={waiting}
           omegaByOrigin={omegaByOrigin}
           buses={busesView}
+          onStationPointerDown={handlers.onStationPointerDown}
+          onBoardPointerMove={handlers.onBoardPointerMove}
+          onBoardPointerUp={handlers.onBoardPointerUp}
+          ghostSegment={ghostSegment}
           ariaLabel="Mapa de la partida en vivo"
         />
       </div>

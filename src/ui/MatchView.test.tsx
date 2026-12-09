@@ -338,3 +338,97 @@ describe('MatchView (Task 4.3): HUD cableado (pausa, reinicio, velocidad)', () =
     expect(container.textContent).not.toMatch(/★/)
   })
 })
+
+// =============================================================================
+// Task 7.3 — Trazado de Líneas en vivo: el Reloj no se detiene al editar.
+//
+// Reutiliza EXACTAMENTE el mismo arnés de rAF de los bloques anteriores: cola
+// por id, `fireFrame` que drena TODOS los callbacks en cola al inicio del frame
+// (Game_Loop + Buses) con el mismo timestamp, y `cancelAnimationFrame(id)` que
+// retira por id. Los bucles de frames se mantienen PEQUEÑOS.
+//
+// El objetivo de estas pruebas es que trazar/encolar una edición durante la
+// partida NO congele el Game_Loop: el Reloj debe seguir avanzando durante y
+// después del gesto. La EMISIÓN del `LineEdit` por el gesto (el `edit` con el
+// par origen→destino) ya está cubierta a nivel unitario y determinista en
+// `useLineDraw.test.tsx`; aquí, con el SVG en jsdom (donde `getScreenCTM` y la
+// conversión de coordenadas no son fiables), nos centramos en que el bucle siga
+// corriendo: disparamos el gesto sobre dos Estaciones del Board y comprobamos
+// que, tras frames adicionales, el Reloj marca un tiempo MAYOR que antes.
+// =============================================================================
+describe('MatchView (Task 7.3): el Reloj no se detiene durante/después de editar', () => {
+  let scheduled: Map<number, FrameRequestCallback>
+  let nextId: number
+  let nowMs: number
+
+  beforeEach(() => {
+    scheduled = new Map()
+    nextId = 0
+    nowMs = 0
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback): number => {
+      const id = ++nextId
+      scheduled.set(id, cb)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      scheduled.delete(id)
+    })
+    vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function fireFrame(deltaMs: number): void {
+    if (scheduled.size === 0) return
+    const batch = Array.from(scheduled.values())
+    scheduled.clear()
+    nowMs += deltaMs
+    act(() => {
+      for (const cb of batch) cb(nowMs)
+    })
+  }
+
+  function advanceFrames(n: number): void {
+    for (let i = 0; i < n; i++) fireFrame(250)
+  }
+
+  // Lee los segundos enteros del Reloj (mm:ss → total de segundos).
+  function clockSeconds(getByTestId: (id: string) => HTMLElement): number {
+    const text = getByTestId('match-clock').textContent ?? '00:00'
+    const [mm, ss] = text.split(':').map(Number)
+    return mm * 60 + ss
+  }
+
+  it('tras un gesto de trazado sobre el Board el Reloj sigue avanzando', () => {
+    const map = loadBogotaMap()
+    const { getByTestId, container } = render(<MatchView map={map} onExit={() => {}} />)
+
+    // Avanza unos frames: el Reloj progresa y se revelan Estaciones.
+    advanceFrames(48)
+    const beforeEdit = clockSeconds(getByTestId)
+    expect(beforeEdit).toBeGreaterThan(0)
+
+    // Simula un gesto de trazado: pointerdown (ratón) sobre una Estación del
+    // Board y pointerup sobre otra. Si en jsdom la conversión de coordenadas del
+    // SVG no aplica el edit, no importa para este test: el punto es que encolar
+    // una edición (o incluso solo interactuar) no detiene el Game_Loop. La
+    // emisión del LineEdit ya está cubierta en useLineDraw.test.tsx.
+    const stationNodes = Array.from(
+      container.querySelectorAll('[data-layer="stations"] [data-station-id]'),
+    )
+    expect(stationNodes.length).toBeGreaterThanOrEqual(2)
+    act(() => {
+      fireEvent.pointerDown(stationNodes[0], { pointerType: 'mouse' })
+      fireEvent.pointerUp(stationNodes[1])
+    })
+
+    // El Reloj no se detuvo durante el gesto (sigue en el mismo bucle) ni
+    // después: tras frames adicionales marca un tiempo MAYOR que antes de editar.
+    advanceFrames(8)
+    const afterEdit = clockSeconds(getByTestId)
+    expect(afterEdit).toBeGreaterThan(beforeEdit)
+  })
+})
