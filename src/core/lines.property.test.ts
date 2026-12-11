@@ -1,7 +1,7 @@
 // core/lines.property.test.ts — Pruebas de propiedad del Line_Edit_Module (Task 10.4).
 //
 // **Property 19: Acortar un camino desde una Punta** — **Validates: Requirements 15.4**
-// **Property 27: Nunca más de 12 Líneas** — **Validates: Requirements 15.7, 16.22**
+// **Property 27: Nunca más de 10 Líneas** — **Validates: Requirements 15.7, 16.22**
 //
 // Property 19 (Req 15.4). Un `shorten` VÁLIDO desde una Punta de un camino con
 // n ≥ 3 Estaciones (no ciclo, n > 2, Modo_Evaluación sin Buses) debe:
@@ -13,13 +13,13 @@
 //   - conservar el orden y el contenido del resto de la Línea;
 //   - no mutar el estado original (función pura, Req 15 cabecera).
 //
-// Property 27 (Req 15.7, 16.22). `editLines` NUNCA deja el estado con más de 12
+// Property 27 (Req 15.7, 16.22). `editLines` NUNCA deja el estado con más de 10
 // Líneas contando las Líneas_en_Retirada:
-//   - partiendo de 12 ocupadas (activas + en retirada), un `create` se rechaza,
+//   - partiendo de 10 ocupadas (activas + en retirada), un `create` se rechaza,
 //     NO modifica `state.lines` y devuelve `MAX_LINES` (ninguna en retirada) o
 //     `MAX_LINES_RETIRING` (alguna en retirada);
-//   - partiendo de < 12 ocupadas, un `create` VÁLIDO sí agrega una Línea y el
-//     total (activas + retirada) nunca supera 12.
+//   - partiendo de < 10 ocupadas, un `create` VÁLIDO sí agrega una Línea y el
+//     total (activas + retirada) nunca supera 10.
 //
 // GENERACIÓN DE LÍNEAS VÁLIDAS. Igual que en `expanded.property.test.ts`: se
 // parte de un MapData de `arbitraryValidMap`, se carga con `loadMap` (siempre
@@ -152,7 +152,7 @@ describe('Property 19: Acortar un camino desde una Punta (Task 10.4) — Validat
 });
 
 // =====================================================================
-// Property 27: Nunca más de 12 Líneas (Validates: Req 15.7, 16.22)
+// Property 27: Nunca más de 10 Líneas (Validates: Req 15.7, 16.22)
 // =====================================================================
 
 // Materializa `count` caminos NO vacíos sobre el mapa. Cada camino usa su
@@ -170,15 +170,15 @@ function buildLines(
   return lines;
 }
 
-// Caso con EXACTAMENTE 12 ocupadas: `active` Líneas activas + `retiring` ids en
-// retirada, con active + retiring.length === 12. Para que el `create` sea por
+// Caso con EXACTAMENTE MAX_LINES ocupadas: `active` Líneas activas + `retiring` ids en
+// retirada, con active + retiring.length === MAX_LINES. Para que el `create` sea por
 // lo demás válido (y la única razón de rechazo sea el cupo), las Estaciones del
 // nuevo tramo se toman de una Avenida real del mapa.
 const fullCaseArb = arbitraryValidMap({ minStations: 4, maxStations: 14, maxStages: 3 }).chain(
   (data) => {
     const map = loadOrThrow(data);
     const stationIds = [...map.stations.keys()];
-    // Número de Líneas activas de las 12 ocupadas: 0..12. El resto van a
+    // Número de Líneas activas de las MAX_LINES ocupadas: 0..MAX_LINES. El resto van a
     // `retiring` como ids que NO chocan con los activos (usamos ids altos).
     return fc.record({
       data: fc.constant(data),
@@ -193,19 +193,19 @@ const fullCaseArb = arbitraryValidMap({ minStations: 4, maxStations: 14, maxStag
   },
 );
 
-describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requirements 15.7, 16.22', () => {
-  it('con 12 ocupadas, create se rechaza con MAX_LINES / MAX_LINES_RETIRING y no toca state.lines', () => {
+describe('Property 27: Nunca más de 10 Líneas (Task 10.4) — Validates: Requirements 15.7, 16.22', () => {
+  it('con MAX_LINES ocupadas, create se rechaza con MAX_LINES / MAX_LINES_RETIRING y no toca state.lines', () => {
     fc.assert(
       fc.property(fullCaseArb, ({ data, activeCount, startSeeds, stepSeedsList }) => {
         const map = loadOrThrow(data);
 
         const retiringCount = MAX_LINES - activeCount;
         const activeLines = buildLines(map, activeCount, startSeeds, stepSeedsList);
-        // ids en retirada: altos (1000+) para no colisionar con los activos 0..11.
+        // ids en retirada: altos (1000+) para no colisionar con los activos 0..9.
         const retiring: number[] = [];
         for (let i = 0; i < retiringCount; i++) retiring.push(1000 + i);
 
-        // Verifica el presupuesto: exactamente 12 ocupadas.
+        // Verifica el presupuesto: exactamente MAX_LINES ocupadas.
         expect(activeLines.length + retiring.length).toBe(MAX_LINES);
 
         // Grafo completo: cualquier par de estaciones distintas está conectado,
@@ -231,7 +231,7 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
         expect(result.state.lines).toEqual(linesBefore);
         expect(result.state.lines.length).toBe(activeCount);
 
-        // (3) El total ocupado sigue sin superar 12.
+        // (3) El total ocupado sigue sin superar MAX_LINES.
         const occupied = result.state.lines.length + (result.state.retiring ?? []).length;
         expect(occupied).toBeLessThanOrEqual(MAX_LINES);
       }),
@@ -239,12 +239,12 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
     );
   }, 30_000);
 
-  it('con < 12 ocupadas, un create válido agrega una Línea y nunca supera 12', () => {
+  it('con < MAX_LINES ocupadas, un create válido agrega una Línea y nunca supera MAX_LINES', () => {
     const underCaseArb = arbitraryValidMap({ minStations: 4, maxStations: 14, maxStages: 3 }).chain(
       (data) =>
         fc.record({
           data: fc.constant(data),
-          // 0..11 ocupadas (< 12), repartidas entre activas y retirada.
+          // 0..(MAX_LINES-1) ocupadas (< MAX_LINES), repartidas entre activas y retirada.
           activeCount: fc.integer({ min: 0, max: MAX_LINES - 1 }),
           retiringExtra: fc.nat({ max: MAX_LINES - 1 }),
           startSeeds: fc.array(fc.nat({ max: 10_000 }), { minLength: MAX_LINES, maxLength: MAX_LINES }),
@@ -260,8 +260,8 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
         const map = loadOrThrow(data);
 
         const activeLines = buildLines(map, activeCount, startSeeds, stepSeedsList);
-        // Nº en retirada tal que el total ocupado quede estrictamente < 12.
-        const maxRetiring = MAX_LINES - 1 - activeCount; // >= 0 porque activeCount <= 11
+        // Nº en retirada tal que el total ocupado quede estrictamente < MAX_LINES.
+        const maxRetiring = MAX_LINES - 1 - activeCount; // >= 0 porque activeCount <= MAX_LINES-1
         const retiringCount = maxRetiring <= 0 ? 0 : retiringExtra % (maxRetiring + 1);
         const retiring: number[] = [];
         for (let i = 0; i < retiringCount; i++) retiring.push(1000 + i);
@@ -282,7 +282,7 @@ describe('Property 27: Nunca más de 12 Líneas (Task 10.4) — Validates: Requi
         // (2) Se agregó exactamente una Línea.
         expect(result.state.lines.length).toBe(activeCount + 1);
 
-        // (3) El total ocupado (activas + retirada) subió en 1 y nunca pasa de 12.
+        // (3) El total ocupado (activas + retirada) subió en 1 y nunca pasa de MAX_LINES.
         const occupiedAfter = result.state.lines.length + (result.state.retiring ?? []).length;
         expect(occupiedAfter).toBe(occupiedBefore + 1);
         expect(occupiedAfter).toBeLessThanOrEqual(MAX_LINES);

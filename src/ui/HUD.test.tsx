@@ -1,4 +1,4 @@
-// ui/HUD.test.tsx — Prueba RTL del HUD del Modo_Partida (Task 13.1/13.4).
+﻿// ui/HUD.test.tsx — Prueba RTL del HUD del Modo_Partida (Task 13.1/13.4).
 //
 // Verifica lo que el HUD DEBE mostrar en partida (Req 18.1, 18.9) y lo que DEBE
 // ocultar (Req 18.2):
@@ -100,9 +100,9 @@ describe('HUD (Req 18.1, 18.9): muestra reloj, líneas, esperas y avisos', () =>
 
   it('las líneas restantes cuentan las Líneas_en_Retirada como usadas', () => {
     const { container } = render(<HUD state={buildState(map)} />)
-    // 1 activa + 2 en retirada = 3 usadas; 12 - 3 = 9 disponibles.
+    // 1 activa + 2 en retirada = 3 usadas; 10 - 3 = 7 disponibles.
     const remaining = container.querySelector('[data-lines-remaining]')
-    expect(remaining?.textContent).toBe('9')
+    expect(remaining?.textContent).toBe('7')
   })
 
   it('muestra el máximo ω de los pasajeros que esperan', () => {
@@ -167,18 +167,18 @@ describe('HUD (Req 18.1, 18.9): muestra reloj, líneas, esperas y avisos', () =>
 })
 
 // Robustez (Task 13.4, Req 18.1): el caso límite de "no quedan líneas". Con las
-// 12 Líneas ocupadas (contando las Líneas_en_Retirada) el HUD muestra 0
+// 10 Líneas ocupadas (contando las Líneas_en_Retirada) el HUD muestra 0
 // disponibles, nunca un negativo, y refleja cuántas están en retirada.
 describe('HUD (Req 18.1): límite de líneas y texto de retirada', () => {
   const map = loadTestMap()
 
-  it('con las 12 líneas ocupadas muestra 0 disponibles (sin negativos)', () => {
+  it('con las 10 líneas ocupadas muestra 0 disponibles (sin negativos)', () => {
     const state = buildState(map)
     const full: GameState = {
       ...state,
       lines: [makeLine(0, firstAvenueStations(map))],
-      // 11 en retirada + 1 activa = 12 usadas → 0 disponibles.
-      retiring: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      // 9 en retirada + 1 activa = 10 usadas → 0 disponibles.
+      retiring: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     }
     const { container } = render(<HUD state={full} />)
     const remaining = container.querySelector('[data-lines-remaining]')
@@ -186,8 +186,8 @@ describe('HUD (Req 18.1): límite de líneas y texto de retirada', () => {
 
     // El desglose de uso indica cuántas están en retirada.
     const used = container.querySelector('[data-lines-used]')
-    expect(used?.textContent).toContain('12 en uso')
-    expect(used?.textContent).toContain('11 en retirada')
+    expect(used?.textContent).toContain('10 en uso')
+    expect(used?.textContent).toContain('9 en retirada')
   })
 
   it('sin líneas en retirada no menciona "en retirada"', () => {

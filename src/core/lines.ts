@@ -69,8 +69,8 @@ export type NoticeCode =
   | 'NOT_FROM_END' // 15.5  acortar fuera de una Punta
   | 'SHORTEN_MIN' // 15.6  acortar camino con n = 2
   | 'CYCLE_NO_SHORTEN' // acortar/cerrar un ciclo inválido
-  | 'MAX_LINES' // 15.7  crear la 13.ª Línea
-  | 'MAX_LINES_RETIRING' // 16.22 13.ª contando Líneas_en_Retirada
+  | 'MAX_LINES' // 15.7  crear la 11.ª Línea
+  | 'MAX_LINES_RETIRING' // 16.22 11.ª contando Líneas_en_Retirada
   | 'BUS_ON_SEGMENT' // 16.20 acortar con un Bus en el tramo o sus extremos
   | 'RETIRING' // 16.21 editar una Línea_en_Retirada (máxima prioridad)
   | 'DELETE_DEFERRED'; // 16.19 borrar con Buses en tránsito
@@ -87,15 +87,17 @@ export const NOTICE_MESSAGES: Readonly<Record<NoticeCode, string>> = {
   NOT_FROM_END: 'Las líneas solo se acortan desde una punta; no se parten por el medio.',
   SHORTEN_MIN: 'No se puede acortar más: debe borrar la línea completa.',
   CYCLE_NO_SHORTEN: 'No se puede acortar un ciclo: debe borrar la línea completa.',
-  MAX_LINES: 'Máximo de 12 líneas.',
+  MAX_LINES: 'Máximo de 10 líneas.',
   MAX_LINES_RETIRING:
-    'Máximo de 12 líneas; el cupo se libera cuando los buses de la línea en retirada lleguen a la siguiente estación.',
+    'Máximo de 10 líneas; el cupo se libera cuando los buses de la línea en retirada lleguen a la siguiente estación.',
   BUS_ON_SEGMENT: 'No se puede acortar ahora: hay un bus en ese tramo. Inténtalo en unos segundos.',
   RETIRING: 'Esta línea se está retirando.',
   DELETE_DEFERRED: 'La línea se eliminará cuando sus buses lleguen a la siguiente estación.',
 };
 
-// Paleta fija de 12 colores distinguibles, uno por cupo de Línea (Req 15.7).
+// Paleta fija de 12 colores distinguibles (Req 15.7).
+// Paleta con más colores que cupos: los ids 0-9 de las 10 Líneas posibles usan
+// 10 colores distintos de los 12 disponibles.
 // El color de una Línea se deriva de su id: `LINE_COLORS[id % 12]`.
 export const LINE_COLORS: readonly string[] = [
   '#e6194b', // rojo
@@ -112,7 +114,7 @@ export const LINE_COLORS: readonly string[] = [
   '#808000', // oliva
 ];
 
-export const MAX_LINES = 12;
+export const MAX_LINES = 10;
 
 // Tipo mínimo que `editLines` necesita leer de un Bus (Req 16.20). `SimBus` de
 // `core/game.ts` lo satisface estructuralmente (tiene `line`, `from`, `to`,
@@ -184,7 +186,7 @@ function unchanged<S extends EditableState>(state: S, code?: NoticeCode): { stat
 //
 // Reglas en ORDEN DE PRIORIDAD (Req 15.1-15.7, 16.19-16.22):
 //   1. RETIRING           (extend/shorten/close sobre Línea_en_Retirada)
-//   2. MAX_LINES / MAX_LINES_RETIRING (create con 12 Líneas)
+//   2. MAX_LINES / MAX_LINES_RETIRING (create con 10 Líneas)
 //   3. NO_AVENUE          (create/extend por par sin Avenida)
 //   4. shorten            (NOT_FROM_END / SHORTEN_MIN / CYCLE_NO_SHORTEN / BUS_ON_SEGMENT)
 //   5. delete             (inmediato en Evaluación; diferido/retirada en Partida)
@@ -226,7 +228,7 @@ export function editLines<S extends EditableState>(state: S, edit: LineEdit): { 
 
 // --- create ---------------------------------------------------------------
 function applyCreate<S extends EditableState>(state: S, stations: number[]): { state: S; notice?: Notice } {
-  // Regla 2: cupo de 12 contando las Líneas_en_Retirada (Req 15.7, 16.22).
+  // Regla 2: cupo de 10 contando las Líneas_en_Retirada (Req 15.7, 16.22).
   const retiring = state.retiring ?? [];
   const occupied = state.lines.length + retiring.length;
   if (occupied >= MAX_LINES) {
