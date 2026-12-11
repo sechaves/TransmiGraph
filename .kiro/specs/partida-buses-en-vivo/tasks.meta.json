@@ -1,0 +1,119 @@
+{
+  "pbtResults": {
+    "1. Escribir prueba de exploración de la bug condition (property-based, fast-check)": {
+      "status": "passed",
+      "failingExample": "Caso A (create sin líneas): countBuses=0, esperado busesFor(2)=1. Mapa mínimo 3 estaciones etapa 1 {0:(0,0)circle,1:(3,0)square,2:(0,3)circle}, create [0,1]. Caso B (extend 4→5): countBuses=0, esperado busesFor(5)=2. Confirma que editLines nunca crea buses; falta reconcileBuses en subStep tras applyPendingEdits.",
+      "lastRunTimestamp": 1796848047306
+    },
+    "3.2 Verificar que la prueba de exploración ahora pasa": {
+      "status": "passed",
+      "lastRunTimestamp": 1796848783932
+    }
+  },
+  "executionHistory": {
+    "1. Escribir prueba de exploración de la bug condition (property-based, fast-check)": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847861382
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847868380
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848051287
+      }
+    ],
+    "2. Escribir pruebas de preservación (property-based, fast-check) ANTES de implementar el arreglo": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847861983
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848056113
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848323253
+      }
+    ],
+    "3.1 Implementar la reconciliación de Buses en el Core": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847862393
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848328167
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848724866
+      }
+    ],
+    "3.2 Verificar que la prueba de exploración ahora pasa": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847862949
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848729895
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848788317
+      }
+    ],
+    "3.3 Verificar que las pruebas de preservación siguen pasando": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847863398
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848792738
+      }
+    ],
+    "4. Checkpoint — asegurar que todas las pruebas pasan": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796847863682
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848798038
+      },
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796849165087
+      }
+    ],
+    "3. Arreglo: crear Buses para las Líneas dibujadas en vivo": [
+      {
+        "executionId": "5813e343-8ce1-421c-ab3c-54f29db99f89",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796848793211
+      }
+    ]
+  }
+}

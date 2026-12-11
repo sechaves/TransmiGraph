@@ -1,0 +1,57 @@
+{
+  "pbtResults": {
+    "11.3 Prueba de propiedad: quitar estación interior": {
+      "status": "passed",
+      "lastRunTimestamp": 1796660642461
+    }
+  },
+  "executionHistory": {
+    "11.2 Prueba de propiedad: insertar estación interior": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796660669960
+      }
+    ],
+    "11.3 Prueba de propiedad: quitar estación interior": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796660672770
+      }
+    ],
+    "11.1 Ampliar `editLines` con ramas interiores (aditivo)": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796660677027
+      }
+    ],
+    "11.4 Exponer insertar/quitar/reordenar en el LineEditor": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796660677915
+      },
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796661351736
+      }
+    ],
+    "11.5 Checkpoint": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796661638152
+      }
+    ],
+    "11. Editar estaciones dentro de una línea (menor prioridad, puede quedar parcial)": [
+      {
+        "executionId": "977f8814-9306-43f8-9d33-8e05bfeec6ba",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796661638953
+      }
+    ]
+  }
+}

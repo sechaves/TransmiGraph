@@ -1,0 +1,1391 @@
+{
+  "pbtResults": {
+    "2.4 Pruebas de propiedad de `map.ts` con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796141848532
+    },
+    "3.3 Prueba de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796142444611
+    },
+    "4.2 Pruebas de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796142859263
+    },
+    "4.3 Pruebas de propiedad temporales con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796143048147
+    },
+    "5.3 Pruebas de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796143471372
+    },
+    "6.3 Pruebas de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796143891382
+    },
+    "6.4 Pruebas de propiedad del teorema con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796144180916
+    },
+    "8.3 Pruebas de propiedad del reducer con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796145202621
+    },
+    "10.4 Pruebas de propiedad de `lines.ts` con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796146393418
+    },
+    "11.4 Pruebas de propiedad del movimiento con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796148257410
+    },
+    "11.5 Pruebas de propiedad de la retirada y la edición en partida con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796148741676
+    },
+    "12.4 Prueba de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796149412383
+    },
+    "12.5 Prueba de propiedad con fast-check (≥ 100 casos)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796151504002
+    }
+  },
+  "executionHistory": {
+    "1.1 Crear proyecto Vite `react-ts` con estructura `src/core`, `src/ui`, `src/data`, `docs/` y scripts npm `dev`, `build` (`tsc && vite build`), `lint` (`eslint src`), `test` (`vitest --run`, sin watch)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078277683
+      },
+      {
+        "executionId": "85c8ce6c-e1f5-438f-afcb-aac46e95b92e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078390530
+      },
+      {
+        "executionId": "85c8ce6c-e1f5-438f-afcb-aac46e95b92e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078985843
+      }
+    ],
+    "1.2 Configurar Vitest con proyectos `node` (para `src/core`, sin DOM) y `jsdom` (para `src/ui`) + React Testing Library + fast-check; ESLint sobre `src` sin errores; `.gitignore` con los dos PDF por nombre, `node_modules` y `dist`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078280016
+      },
+      {
+        "executionId": "85c8ce6c-e1f5-438f-afcb-aac46e95b92e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796079009888
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796140816841
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796140818755
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141166291
+      }
+    ],
+    "1.3 Añadir React Router con rutas `/` (juego) y `/editor` (Map_Editor) como placeholders y una prueba de humo RTL que monte ambas rutas": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078281964
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141169686
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141314404
+      }
+    ],
+    "1.4 Crear `.github/ISSUE_TEMPLATE/historia-usuario.md`, `docs/reparto.md`, `docs/uso-ia.md`, `docs/evidencias/` y redactar el texto de las HU de las Tasks 2–17": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078282469
+      },
+      {
+        "executionId": "85c8ce6c-e1f5-438f-afcb-aac46e95b92e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796079010646
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796140772429
+      }
+    ],
+    "1.5 (Sergio) El Asistente entrega la lista de clics para crear el GitHub Project (columnas Backlog → En progreso → En revisión → Hecho) con las tarjetas de HU y conectar el repositorio a Vercel": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078282831
+      },
+      {
+        "executionId": "85c8ce6c-e1f5-438f-afcb-aac46e95b92e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796079011284
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141164810
+      }
+    ],
+    "1.6 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078283222
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141318752
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141349526
+      }
+    ],
+    "2.1 Implementar `core/map.ts`: tipos `MapData`/`GameMap`, `loadMap` (Peso `round(dist euclídea)` entero ≥ 1, validaciones, `LoadResult` sin lanzar) y `serializeMap` (JSON sin Pesos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078283515
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141355845
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141498502
+      }
+    ],
+    "2.2 Crear `src/data/test-map.json` (Mapa_Prueba): ~10 Estaciones, exactamente 3 en Etapa 1 con ≥ 2 Tipos y `G[V_k]` conexo en toda Etapa": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078284110
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141357175
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141499757
+      }
+    ],
+    "2.3 Pruebas de ejemplo: una por error de validación verificando `code` y mensaje en español": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078284408
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141507989
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141632484
+      }
+    ],
+    "2.4 Pruebas de propiedad de `map.ts` con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078284850
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141637320
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141870121
+      }
+    ],
+    "2.5 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078285150
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141873644
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141908748
+      }
+    ],
+    "3.1 Implementar `core/dijkstra.ts`: `Graph<N>`, `dijkstra` con cola de prioridad y desempate por `key` menor, `distToType` (∞ si inalcanzable) y `pathTo`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078285424
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141916828
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142185224
+      }
+    ],
+    "3.2 Pruebas de ejemplo: resultados calculados a mano, nodo inalcanzable → ∞/`null` y Tipo más cercano en distancia distinto del más cercano en saltos": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078285697
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142188925
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142364036
+      }
+    ],
+    "3.3 Prueba de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078285965
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142365442
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142491834
+      }
+    ],
+    "3.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078286217
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142493006
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142525277
+      }
+    ],
+    "4.1 Implementar `core/passengers.ts`: `mulberry32`, `buildSchedule` (`revealTimes`, `T_k`) y `generatePassengers` (Poisson por Estación, media 20 s, origen/Tipo entre Estaciones_Visibles con `θ ≠ τ(s)`)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078286520
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142532551
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142687255
+      }
+    ],
+    "4.2 Pruebas de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078286918
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142689428
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142891553
+      }
+    ],
+    "4.3 Pruebas de propiedad temporales con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078287243
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142890699
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143111977
+      }
+    ],
+    "4.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078287585
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143112911
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143167327
+      }
+    ],
+    "5.1 Implementar `core/expanded.ts`: `Line`, `buildExpanded` (aristas de viaje por pares consecutivos, arista de cierre en ciclo, transbordo de Peso 0) y `playerDistToType` (`d_H`, ∞ si el origen no está en ninguna Línea)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078288592
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143175039
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143335358
+      }
+    ],
+    "5.2 Pruebas de ejemplo: transbordo obligatorio y de costo 0, origen sin Líneas → ∞ y una Línea en ciclo": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078289735
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143336788
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143546772
+      }
+    ],
+    "5.3 Pruebas de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078290711
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143341960
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143548273
+      }
+    ],
+    "5.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078291714
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143553094
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143597677
+      }
+    ],
+    "6.1 Implementar `core/evaluate.ts`: `Thresholds` (1.10/1.25/1.50), `d*_k` por Dijkstra en `G[V_k]`, `d_H` por `playerDistToType`, memoización por `(origin, type)`, `P = ∅ ⇒ r = 1` y `3★`, y algún `d_H = ∞ ⇒ 0★`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078292100
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143604307
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143786373
+      }
+    ],
+    "6.2 Pruebas de ejemplo: fronteras de umbral con igualdad, `∞ ⇒ 0★` y prueba de estrés con 4 000 Pasajeros": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078292899
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143787526
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144327279
+      }
+    ],
+    "6.3 Pruebas de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078293365
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143788863
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144329658
+      }
+    ],
+    "6.4 Pruebas de propiedad del teorema con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078293751
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143790319
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144330189
+      }
+    ],
+    "6.5 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078294724
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144337538
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144367236
+      }
+    ],
+    "7.1 Implementar `ui/Board.tsx`: dibuja `G[V_k]` en SVG, formas por Tipo (●■▲★◆), Avenidas gris claro, Líneas de color (punteadas en retirada) y Buses con el color de su Línea": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078294941
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144377347
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144564131
+      }
+    ],
+    "7.2 Añadir el control de Etapa `k` para que el Board muestre exactamente `V_k`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078295177
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144565804
+      }
+    ],
+    "7.3 Prueba RTL: por cada Etapa del Mapa_Prueba el Board renderiza exactamente las Estaciones de `V_k`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078296372
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144567289
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144706325
+      }
+    ],
+    "7.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078297450
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144707499
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144777168
+      }
+    ],
+    "8.1 Implementar `ui/editor/editorReducer.ts` puro: `ADD_STATION`/`MOVE_STATION` con snap a Cuadrito entero, `DELETE_STATION` (elimina la Estación y sus Avenidas), `SET_TYPE`, `SET_STAGE`, `ADD_EDGE`, `LOAD`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078297973
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144783371
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144924703
+      }
+    ],
+    "8.2 Implementar `ui/editor/MapEditor.tsx`: lienzo en `/editor`, validación en vivo con `loadMap`, import/export JSON, fondo OpenStreetMap con atribución y carga del JSON en el juego": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078298437
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144926542
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145315562
+      }
+    ],
+    "8.3 Pruebas de propiedad del reducer con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078298831
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144927781
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145317076
+      }
+    ],
+    "8.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078299279
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145317723
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145321828
+      }
+    ],
+    "9.1 (Sergio) Diseña el Mapa_Bogotá v1 (20–25 Estaciones) en el `/editor` y exporta a `src/data/bogota.json`; el Asistente deja el editor y las instrucciones listos": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078299703
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145329841
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145673221
+      }
+    ],
+    "9.2 Añadir pruebas de `loadMap` sobre `bogota.json` y un snapshot del mapa cargado": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078300141
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145671423
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145814237
+      }
+    ],
+    "9.3 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078300628
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145815442
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145874976
+      }
+    ],
+    "10.1 Implementar `core/lines.ts` (Line_Edit_Module): `editLines` puro con `create`, `extend`, `shorten` (desde una Punta), `close` (ciclo) y `delete`, máximo de 12 Líneas, solo sobre Avenidas y Avisos en español": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078301038
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145881307
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146110225
+      }
+    ],
+    "10.2 Implementar `ui/LineEditor.tsx`: trazar/extender/acortar/cerrar/borrar delegando en `editLines`, selector de Etapa, Semilla fija y despliegue de los Avisos": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078301454
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146108291
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146482619
+      }
+    ],
+    "10.3 Añadir el botón Evaluar que invoca `evaluate` y dibuja los Caminos_Óptimos, las Estrellas, `S*` y `S_H`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078301889
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146485992
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146792314
+      }
+    ],
+    "10.4 Pruebas de propiedad de `lines.ts` con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078302386
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146111555
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146484279
+      }
+    ],
+    "10.5 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078303520
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146793935
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146864059
+      }
+    ],
+    "11.1 Implementar `core/sim/step.ts`: `GameState`, `createGame` y `step` puro con subpasos ≤ 0,1 s y orden fijo; revelado cada 7 s; apariciones; Buses `1 + ⌊n/5⌋` que salen alternando Puntas, rebotan en caminos y conservan su Sentido_de_Marcha en ciclos a 1 Cuadrito/s": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078304261
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146875839
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796147172080
+      }
+    ],
+    "11.2 Implementar abordaje y permanencia según la Ruta en H, entregas, recálculo de Rutas e integración de `editLines` en partida (Línea_en_Retirada, Bus_en_Retirada, Descenso_Forzado, plazo 16.29, Avisos); la UI conecta `requestAnimationFrame` para llamar solo a `step`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078304642
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796147174151
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148072820
+      }
+    ],
+    "11.3 Pruebas de ejemplo con `dt` fijos: revelado, entrega, Transbordo, Descenso_Forzado, rebote en Punta, cierre de ciclo, Buses 4/5/12 → 1/2/3, ciclo recorrido hacia atrás y borrado de Línea en tránsito con su plazo": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078305175
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148075063
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148852495
+      }
+    ],
+    "11.4 Pruebas de propiedad del movimiento con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078305560
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148077083
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148854335
+      }
+    ],
+    "11.5 Pruebas de propiedad de la retirada y la edición en partida con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078305869
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148077591
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148855630
+      }
+    ],
+    "11.6 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078306163
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148860339
+      }
+    ],
+    "12.1 Implementar en `step` el contador de espera `ω`: avanza solo en Estación, congelado a bordo, se reinicia a 0 en toda bajada (Transbordo, falta de Ruta, Descenso_Forzado) y `ω > 60 s ⇒ derrota`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078306455
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148869401
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796149204993
+      }
+    ],
+    "12.2 Implementar la victoria a los 390 s y la evaluación final con la Etapa `k` vigente y `P` en `[0, t]` reutilizando `evaluate`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078306735
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796149205905
+      }
+    ],
+    "12.3 Pruebas de ejemplo: derrota a 61 s y no a 60 s": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078307386
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796149201035
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151608425
+      }
+    ],
+    "12.4 Prueba de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078307645
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796149207070
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151612957
+      }
+    ],
+    "12.5 Prueba de propiedad con fast-check (≥ 100 casos)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078307915
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796149202413
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151615808
+      }
+    ],
+    "12.6 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078308261
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151620913
+      }
+    ],
+    "13.1 Implementar `ui/HUD.tsx`: reloj, Líneas restantes (las Líneas_en_Retirada cuentan como usadas), contadores de espera y Avisos de `editLines`; oculta `S*`, `S_H`, `r` y Estrellas en partida": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078308555
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151627394
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151977792
+      }
+    ],
+    "13.2 Implementar la pantalla de victoria en `ui/FinalScreens.tsx`: Estrellas, `S*`, `S_H`, `r` y Entregados": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078308857
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151628724
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151979191
+      }
+    ],
+    "13.3 Implementar la pantalla de derrota: 0★, Caminos_Óptimos, `S_H` frente a `S*`, Entregados y botones de misma y otra Semilla": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078309335
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151630375
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151980633
+      }
+    ],
+    "13.4 Pruebas RTL del HUD y de las pantallas finales": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078309577
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151988208
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152275834
+      }
+    ],
+    "13.5 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078309854
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152276744
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152346956
+      }
+    ],
+    "14.1 (Sergio) Diseña el Mapa_Bogotá completo (~50 Estaciones, ~80 Avenidas) en el `/editor` y exporta a `src/data/bogota.json`; el Asistente deja el editor y las instrucciones listos": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078310185
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152354498
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152520391
+      }
+    ],
+    "14.2 (Equipo) Define jugando los valores de Tasa_de_Aparición, velocidad y umbrales; el Asistente los aplica en las constantes del Core y los registra en `docs/`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078310439
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152523133
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152698148
+      }
+    ],
+    "14.3 Añadir pruebas de `loadMap` sobre `bogota.json` en todas las Etapas": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078310681
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152523581
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152699108
+      }
+    ],
+    "14.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078310981
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152700535
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152705672
+      }
+    ],
+    "15.1 Redactar `docs/matematica.md` (2–3 págs): definiciones, reglas como propiedades, demostraciones de tres propiedades clave (cota inferior `S_H ≥ S*`, monotonía, transbordo sin costo) y limitaciones (sin capacidad, `S*` con Líneas ilimitadas, NP-difícil)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078311259
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152711490
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152919289
+      }
+    ],
+    "15.2 Añadir la tabla definición → archivo, la declaración de uso de IA y las referencias (Johnsonbaugh, Levin)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078311724
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152713817
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152921315
+      }
+    ],
+    "15.3 (Equipo) Revisa el documento matemático; el Asistente incorpora las correcciones": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078311995
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152921790
+      }
+    ],
+    "15.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078312273
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152928571
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153005709
+      }
+    ],
+    "16.1 Redactar el guion del Video por partes (Kevin 0:00–0:30, Mariana 0:30–1:30, Sergio 1:30–2:30, Cristian 2:30–3:30, todos 3:30–4:00)": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078312731
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153012447
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153302764
+      }
+    ],
+    "16.2 (Equipo) Graba el Video según el guion; el Asistente deja el guion y el checklist listos": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078313794
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153305573
+      }
+    ],
+    "16.3 Actualizar el `README.md` con los enlaces (URL de Vercel, Video), completar `docs/reparto.md` y cerrar las HU con evidencia en `docs/evidencias/`": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078314815
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153013583
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153306163
+      }
+    ],
+    "16.4 Checkpoint: correr npm test, lint y build; detenerse y esperar el visto bueno de Sergio": [
+      {
+        "executionId": "aa9478df-96ed-44b0-92d8-fc15ada99622",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796078315059
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153310646
+      },
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153396747
+      }
+    ],
+    "1. Scaffold y organización del repositorio": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141349990
+      }
+    ],
+    "2. Modelo del mapa y validación": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796141909206
+      }
+    ],
+    "3. Dijkstra genérico": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796142525891
+      }
+    ],
+    "4. Generación de Pasajeros": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143167699
+      }
+    ],
+    "5. Grafo expandido H": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796143598260
+      }
+    ],
+    "6. Evaluación y teorema en código": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144367671
+      }
+    ],
+    "7. Board (SVG)": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796144777926
+      }
+    ],
+    "8. Editor de mapas (/editor)": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145322086
+      }
+    ],
+    "9. Mapa de Bogotá v1": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796145875576
+      }
+    ],
+    "10. Line_Editor y botón Evaluar": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796146864545
+      }
+    ],
+    "11. Motor de simulación": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796148860620
+      }
+    ],
+    "12. Espera y condiciones de fin de partida": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796151621218
+      }
+    ],
+    "13. HUD y pantallas finales": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152347200
+      }
+    ],
+    "14. Mapa de Bogotá completo y balance": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796152706022
+      }
+    ],
+    "15. Documento matemático": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153006034
+      }
+    ],
+    "16. Video y cierre": [
+      {
+        "executionId": "ac4b618c-5acc-4d1e-8ecb-1412c6e6e36e",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1796153397606
+      }
+    ]
+  }
+}

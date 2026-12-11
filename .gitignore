@@ -1,4 +1,4 @@
-# Logs
+﻿# Logs
 logs
 *.log
 npm-debug.log*
@@ -12,12 +12,13 @@ dist
 dist-ssr
 *.local
 
-# Archivos internos de Kiro (specs, steering, settings)
-.kiro/
+# Configuracion personal de Kiro (NO subir; las specs SI van al repo)
+.kiro/settings/
+.kiro/steering/
 
 # Documentos de propuesta que no se versionan
 PROPUESTA.pdf
-Proyecto final_ la matemática como motor del juego.pdf
+Proyecto final_ la matemÃ¡tica como motor del juego.pdf
 
 # Editor directories and files
 .vscode/*
