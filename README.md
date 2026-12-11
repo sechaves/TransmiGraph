@@ -2,105 +2,164 @@
 
 Juego web tipo *Mini Metro* sobre un mapa inspirado en **Bogotá y TransMilenio**. El jugador
 traza Líneas de buses sobre un grafo de Estaciones y Avenidas para llevar Pasajeros a su
-destino, y la partida se puntúa comparando **su** red con el **óptimo** calculado con el
-algoritmo de **Dijkstra**. El eje del proyecto es la **teoría de grafos**.
-
-## Enlaces
+destino; la partida se puntúa comparando **su** red con el **óptimo** calculado con
+**Dijkstra**. El eje del proyecto es la **teoría de grafos**.
 
 - **Demo (Vercel):** https://transmigraph.vercel.app/
-- **Video (3–4 min):** [URL del Video: pendiente]
 - **Documento matemático:** [`docs/matematica.md`](docs/matematica.md)
 
-> La demo ya est� desplegada en Vercel. Falta pegar la **URL del Video** tras **grabar** el
-> [`docs/configuracion-github-vercel.md`](docs/configuracion-github-vercel.md)) y **grabar** el
-> Video (guion en [`docs/guion-video.md`](docs/guion-video.md)).
+---
 
 ## Qué es el juego
 
-- El mapa es un **grafo ponderado no dirigido** `G = (V, E, w)`: las Estaciones son vértices,
-  las Avenidas aristas y el Peso es la distancia euclídea redondeada (entero ≥ 1).
-- Cada Estación tiene un **Tipo** (una de cinco formas: ● ■ ▲ ★ ◆) y cada **Pasajero** quiere
-  llegar a alguna Estación de un Tipo **distinto** del de su origen.
-- El mapa se **revela por Etapas**: empieza con 3 Estaciones y crece cada 7 s.
-- El jugador traza hasta **12 Líneas**; los **Buses** recorren esas Líneas (una Línea con `n`
-  Estaciones tiene `1 + ⌊n/5⌋` Buses) y los transbordos entre Líneas no cuestan.
-- Al **Evaluar** o al terminar la partida, la nota son **Estrellas** (0 a 3) según la razón
-  `r = S_H / S*` entre el costo de la red del jugador y el óptimo. Se demuestra que `r ≥ 1`
-  (ver el documento matemático).
+- El mapa es un **grafo ponderado no dirigido** `G = (V, E, w)`: Estaciones = vértices,
+  Avenidas = aristas, Peso = distancia euclídea redondeada (entero ≥ 1).
+- Cada Estación tiene un **Tipo** (● ■ ▲ ★ ◆); cada **Pasajero** quiere llegar a una
+  Estación de un Tipo distinto al de su origen.
+- El mapa se **revela por Etapas**: arranca con 3 Estaciones y crece cada ~7 s.
+- El jugador traza hasta **10 Líneas**; una Línea de `n` Estaciones tiene `1 + ⌊n/5⌋` Buses.
+- La puntuación son **Estrellas (0–3)** según la razón `r = S_H / S*` entre la red del
+  jugador y el óptimo. Se demuestra que `r ≥ 1` (ver el documento matemático).
+
+---
 
 ## Stack
 
-- **Vite** + **React 19** + **TypeScript** (SPA, sin backend ni base de datos).
-- **React Router** para las rutas `/` y `/editor`.
-- **Vitest** + **React Testing Library** + **fast-check** (pruebas de ejemplo y de propiedad).
-- **ESLint** para el *linting* de `src`.
-- SVG para dibujar el mapa, las Líneas y los Buses.
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19 + TypeScript + Vite (SPA, sin backend) |
+| Enrutamiento | React Router (`/` juego, `/editor` editor de mapas) |
+| Gráficos | SVG (mapa, líneas, buses, pasajeros) |
+| Pruebas | Vitest + React Testing Library + fast-check |
+| Linting | ESLint |
+| Deploy | Vercel (auto-deploy desde `main`) |
 
-## Cómo correr
+---
 
-Requiere **Node.js** (18+ recomendado) y npm.
+## Cómo correr localmente
+
+Requiere **Node.js 18+** y npm.
 
 ```bash
-npm install     # instalar dependencias
-npm run dev     # servidor de desarrollo (Vite) en http://localhost:5173
-npm test        # ejecutar todas las pruebas (vitest --run, sin watch)
-npm run lint    # ESLint sobre src
-npm run build   # type-check (tsc -b) + build de producción en dist/
-npm run preview # previsualizar el build de producción
+git clone https://github.com/sechaves/TransmiGraph.git
+cd TransmiGraph
+npm install
+npm run dev        # servidor en http://localhost:5173
 ```
 
-## Rutas
+Otros comandos:
 
-- **`/`** — el **juego**: Board (SVG), editor de Líneas, botón **Evaluar**, HUD y pantallas
-  finales.
-- **`/editor`** — el **Map_Editor**: crear/editar mapas con *snap* a la cuadrícula, validación
-  en vivo e import/export JSON, con fondo de OpenStreetMap.
+```bash
+npm test           # todas las pruebas (vitest --run, sin watch)
+npm run lint       # ESLint sobre src/
+npm run build      # type-check + build de producción en dist/
+npm run preview    # previsualizar el build de producción
+```
+
+---
 
 ## Estructura del proyecto
 
 ```
 src/
-  core/      Lógica pura (sin DOM), probada con Vitest en entorno Node:
-             map.ts · dijkstra.ts · expanded.ts · passengers.ts ·
-             evaluate.ts · lines.ts · sim/step.ts  (+ sus *.test.ts)
-  ui/        Interfaz React + SVG: Board, LineEditor, HUD, FinalScreens,
-             editor/ (Map_Editor) y el bucle de juego (useGameLoop)
-  data/      Mapas en JSON: test-map.json y bogota.json
-docs/        Documentación (ver abajo)
+  core/      Lógica pura (sin DOM), probada en Node:
+               map.ts          grafo completo, carga y validación del mapa
+               dijkstra.ts     distancias mínimas en G[V_k]
+               expanded.ts     grafo expandido H (transbordos)
+               passengers.ts   generación determinista de pasajeros
+               evaluate.ts     puntuación S_H / S*
+               lines.ts        edición de líneas (create/extend/insert/…)
+               sim/step.ts     motor de simulación (buses, abordajes, ω)
+  ui/        Interfaz React + SVG:
+               Board.tsx       mapa SVG con estaciones, líneas y buses
+               MatchView.tsx   pantalla de partida en vivo
+               MatchHUD.tsx    HUD (reloj, velocidad, mayor espera)
+               useGameLoop.ts  bucle rAF que avanza step()
+               editor/         Map_Editor (ruta /editor)
+  data/
+    bogota.json   62 estaciones del Mapa Bogotá con etapas asignadas
 ```
 
-El Core concentra toda la matemática y se prueba **sin navegador**; la UI solo dibuja e invoca
-`step(state, dt)` durante la partida. Esta separación (Req 4) permite repartir el trabajo y
-probar el modelo de forma aislada.
+El Core concentra toda la matemática y se prueba **sin navegador**; la UI solo dibuja e
+invoca `step(state, dt)`. Esta separación permite desarrollar y probar el motor de forma
+aislada.
+
+---
+
+## Estado del desarrollo
+
+El proyecto se desarrolla con **Kiro** mediante specs versionadas en `.kiro/specs/`.
+Cada spec tiene `requirements.md`, `design.md` y `tasks.md`; el estado de las tareas
+(completadas / pendientes) se guarda en `tasks.meta.json`.
+
+### Specs completadas ✅
+
+| Spec | Qué implementa |
+|---|---|
+| `transmigraph` | Scaffold, Core (grafo, Dijkstra, pasajeros, evaluate, step), Board, LineEditor, Mapa Bogotá v1, documento matemático |
+| `transmigraph-ux` | Mapa real Bogotá (62 est.), trazado por arrastre, leyenda, símbolos de pasajero, offsets de líneas, deshacer/rehacer, modo comparación |
+| `transmigraph-partida` | Fase 1 del modo partida: reloj, revelado de estaciones/pasajeros, buses interpolados, HUD (x1/x2, pausar, reiniciar), indicador de espera ω, trazado en vivo |
+| `partida-buses-en-vivo` | Bugfix: `reconcileBuses` — las líneas dibujadas en vivo ahora generan buses (antes no se creaban al editar durante la partida) |
+
+### Specs en curso ⏳
+
+| Spec | Estado | Qué implementa |
+|---|---|---|
+| `partida-ajustes` | **2 de 4 tareas completadas** | Buses x15 ✅ · Máx 10 troncales ✅ · Zoom gradual (500 ms) ⏳ · Revelado ~1 est/7 s ⏳ |
+
+### Specs pendientes (en este orden) 🔜
+
+| Spec | Qué implementa |
+|---|---|
+| `partida-abordaje` | Bugfix: pasajeros que nunca abordan los buses (exploración de causa raíz → arreglo) |
+| `partida-trazado` | Trazado mejorado: insertar estación en tramo A→X→B, encadenar varias en un gesto, fantasma de polilínea, animación de confirmación |
+
+---
+
+## Para colaboradores
+
+Si ya eres colaborador del repo:
+
+```bash
+git clone https://github.com/sechaves/TransmiGraph.git
+cd TransmiGraph
+npm install
+```
+
+Abre la carpeta en **VS Code con Kiro instalado**. Las specs aparecen automáticamente en el
+panel de Kiro. Para retomar la ejecución desde donde está el proyecto, escribe en el chat
+de Kiro:
+
+> Continúa ejecutando las specs pendientes en este orden:
+> 1. `partida-ajustes` — faltan tareas 3 (zoom gradual) y 4 (revelado 1 est/7 s)
+> 2. `partida-abordaje` — bugfix pasajeros
+> 3. `partida-trazado` — trazado mejorado
+>
+> Ejecuta tarea por tarea, con checkpoint y commit+push después de cada tarea de
+> nivel superior. El estado actual está en los `tasks.meta.json` de cada spec.
+
+Para que el push funcione necesitas autenticarte con `gh`:
+
+```bash
+gh auth login
+```
+
+---
 
 ## Documentación (`docs/`)
 
-- [`docs/matematica.md`](docs/matematica.md) — documento matemático: definiciones, reglas como
-  propiedades, demostraciones (`S_H ≥ S*`, monotonía de las Estrellas, transbordo sin costo) y
-  limitaciones.
-- [`docs/guion-video.md`](docs/guion-video.md) — guion del Video por tramos y checklist de
-  grabación.
-- [`docs/reparto.md`](docs/reparto.md) — reparto del trabajo entre los integrantes.
-- [`docs/uso-ia.md`](docs/uso-ia.md) — declaración de uso de IA.
-- [`docs/balance.md`](docs/balance.md) — parámetros de balance del juego (Tasa de Aparición,
-  velocidad de Buses, umbrales de Estrellas).
-- [`docs/instrucciones-mapa-bogota.md`](docs/instrucciones-mapa-bogota.md) — cómo diseñar el
-  Mapa de Bogotá en el editor y exportarlo a `src/data/bogota.json`.
-- [`docs/configuracion-github-vercel.md`](docs/configuracion-github-vercel.md) — pasos para el
-  primer *push*, crear los Issues y el GitHub Project, y desplegar en Vercel.
-- [`docs/historias-usuario/`](docs/historias-usuario/) — las historias de usuario (una por Task).
-- [`docs/evidencias/`](docs/evidencias/) — evidencia de cierre de cada HU.
+| Archivo | Contenido |
+|---|---|
+| [`docs/matematica.md`](docs/matematica.md) | Documento matemático: definiciones, propiedades, demostraciones |
+| [`docs/balance.md`](docs/balance.md) | Parámetros de balance (tasa de aparición, velocidad de buses, umbrales) |
+| [`docs/reparto.md`](docs/reparto.md) | Reparto del trabajo entre integrantes |
+| [`docs/uso-ia.md`](docs/uso-ia.md) | Declaración de uso de IA (Kiro) |
+| [`docs/guion-video.md`](docs/guion-video.md) | Guion del video de presentación |
 
-## Organización del trabajo
-
-El trabajo se organiza en **historias de usuario** (una por Task del plan), gestionadas en un
-**GitHub Project** con las columnas **Backlog → En progreso → En revisión → Hecho**. Cada HU se
-cierra con un Pull Request que incluye `Closes #N` y su evidencia en `docs/evidencias/HU-XX/`.
-Los detalles del flujo están en
-[`docs/configuracion-github-vercel.md`](docs/configuracion-github-vercel.md).
+---
 
 ## Uso de IA
 
-Parte del proyecto se desarrolló con el asistente de IA **Kiro** (especificación, código,
-pruebas y borradores de documentación) bajo la dirección del Equipo. El detalle está en
-[`docs/uso-ia.md`](docs/uso-ia.md) y en el documento matemático.
+Este proyecto se desarrolla con el asistente **Kiro** (especificación, código, pruebas y
+documentación) bajo la dirección del equipo. El detalle está en
+[`docs/uso-ia.md`](docs/uso-ia.md).
