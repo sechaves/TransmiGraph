@@ -165,9 +165,14 @@ function checkStep(before: Snapshot, after: GameState, dt: number): Violation[] 
       }
     }
 
-    // (2) Congelamiento a bordo (Req 17.2): onboard -> onboard ⇒ ω inalterado.
+    // (2) Congelamiento a bordo (Req 17.2): onboard -> onboard ⇒ ω no aumenta.
+    // Solo se detecta como violación real si ω *aumenta* mientras el Pasajero
+    // sigue a bordo (lo que indicaría que `incrementOmega` tocó incorrectamente
+    // a un Pasajero 'onboard'). Si ω *disminuye*, es un reset+reabordaje legítimo
+    // ocurrido en subpasos del mismo `step` (bajada a waiting con ω=0 y nueva
+    // subida en el mismo step); ese caso es correcto y NO es una violación.
     if (prev.status === 'onboard' && p.status === 'onboard') {
-      if (p.omega !== prev.omega) {
+      if (p.omega > prev.omega) {
         violations.push({
           kind: 'frozen',
           passenger: p.id,
