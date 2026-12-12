@@ -44,6 +44,8 @@ import { MatchHUD } from './MatchHUD'
 import { Board } from './Board'
 import { useBusInterpolation } from './useBusInterpolation'
 import { buildRevealTimes, revealedStationIds } from './revealSchedule'
+import { computeViewBox } from './viewBox'
+import { useAnimatedViewBox } from './useAnimatedViewBox'
 
 /**
  * Semilla fija de la partida (Req 1.3). Coincide con `DEFAULT_EVALUATION_SEED`
@@ -148,6 +150,17 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     [revealTimes, state.time],
   )
 
+  // Encuadre con alejamiento gradual del zoom (Task 3.7, Req 2.1, 2.4). El
+  // objetivo se deriva de V_k COMPLETO de la Etapa vigente, igual que hoy
+  // (no toca el modelo); `useAnimatedViewBox` lo interpola de forma suave por
+  // frame y el resultado se pasa al Board por la prop aditiva `viewBoxOverride`.
+  // Es SOLO visual: no cambia qué Estaciones se dibujan ni el GameState.
+  const targetViewBox = useMemo(
+    () => computeViewBox(map.visibleAt(state.stage)),
+    [map, state.stage],
+  )
+  const viewBox = useAnimatedViewBox(targetViewBox)
+
   return (
     <div className="tg-play">
       <MatchHUD
@@ -174,6 +187,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           onBoardPointerMove={handlers.onBoardPointerMove}
           onBoardPointerUp={handlers.onBoardPointerUp}
           ghostSegment={ghostSegment}
+          viewBoxOverride={viewBox}
           ariaLabel="Mapa de la partida en vivo"
         />
       </div>

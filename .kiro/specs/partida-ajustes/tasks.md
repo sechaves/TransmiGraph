@@ -98,13 +98,13 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar que la
       suite sigue verde; detenerse y esperar el visto bueno de Sergio.
 
-- [ ] 3. Encuadre con alejamiento gradual del zoom (solo UI)
-  - [ ] 3.1 Extraer `computeViewBox` a `src/ui/viewBox.ts` (refactor puro)
+- [x] 3. Encuadre con alejamiento gradual del zoom (solo UI)
+  - [x] 3.1 Extraer `computeViewBox` a `src/ui/viewBox.ts` (refactor puro)
     - Mover `computeViewBox` desde `Board.tsx` a `src/ui/viewBox.ts` sin cambiar su
       comportamiento (incluido el fallback `'0 0 100 100'` sin Estaciones visibles).
     - Actualizar el import en `Board.tsx` para que use el helper compartido.
     - _Requirements: 2.4_
-  - [ ] 3.2 Crear el hook `useAnimatedViewBox` en `src/ui/useAnimatedViewBox.ts`
+  - [x] 3.2 Crear el hook `useAnimatedViewBox` en `src/ui/useAnimatedViewBox.ts`
     - Firma `export function useAnimatedViewBox(target: string): string`.
     - Mantener en estado los 4 componentes mostrados `[minX, minY, w, h]`.
     - Primer render: inicializar directamente con `target`, sin interpolar (Req 2.6).
@@ -116,7 +116,7 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - Limpiar el rAF en el `cleanup` del `useEffect`. Es SOLO visual: no toca
       `GameState` ni el conjunto revelado (Req 2.5).
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
-  - [ ]* 3.3 Property test de monotonía del viewBox interpolado
+  - [x]* 3.3 Property test de monotonía del viewBox interpolado
     - **Property 1: Monotonía del viewBox interpolado** — *Para cualquier* par
       origen→objetivo y cualquier progreso `α ∈ (0,1]`, cada componente del viewBox
       interpolado es monótono (no sobrepasa el objetivo ni oscila) y permanece
@@ -124,28 +124,28 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - **Validates: Requirements 2.2**
     - fast-check ≥100 casos; etiqueta `Feature: partida-ajustes, Property 1`;
       archivo `useAnimatedViewBox.monotono.property.test.ts`.
-  - [ ]* 3.4 Pruebas RTL/humo de `useAnimatedViewBox`
+  - [x]* 3.4 Pruebas RTL/humo de `useAnimatedViewBox`
     - Primer render devuelve exactamente el objetivo; tras cambiar el objetivo (rAF
       simulado) los valores intermedios están entre origen y objetivo y convergen al
       objetivo exacto; sin rAF fija el objetivo de inmediato.
     - _Requirements: 2.1, 2.3, 2.6_
-  - [ ] 3.5 Añadir la prop aditiva `viewBoxOverride?` a `Board.tsx`
+  - [x] 3.5 Añadir la prop aditiva `viewBoxOverride?` a `Board.tsx`
     - Añadir `viewBoxOverride?: string` a `BoardProps` con comentario de que es
       aditiva y solo visual.
     - Usar `viewBox={viewBoxOverride ?? computeViewBox(stageStations)}`; sin la prop,
       comportamiento idéntico al actual. No cambia qué Estaciones se dibujan.
     - _Requirements: 2.1, 2.4, 2.5_
-  - [ ]* 3.6 Pruebas RTL de `Board` con y sin override
+  - [x]* 3.6 Pruebas RTL de `Board` con y sin override
     - Con `viewBoxOverride` presente, el SVG usa esa cadena como atributo `viewBox`;
       sin la prop, usa `computeViewBox(stageStations)` (no regresión de la API).
     - _Requirements: 2.1, 2.4_
-  - [ ] 3.7 Cablear el encuadre animado en `MatchView.tsx`
+  - [x] 3.7 Cablear el encuadre animado en `MatchView.tsx`
     - Derivar el objetivo con
       `useMemo(() => computeViewBox(map.visibleAt(state.stage)), [map, state.stage])`.
     - Animar con `const viewBox = useAnimatedViewBox(targetViewBox)` y pasar
       `viewBoxOverride={viewBox}` al `Board`; el resto de MatchView no cambia.
     - _Requirements: 2.1, 2.4_
-  - [ ] 3.8 Checkpoint
+  - [x] 3.8 Checkpoint
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar que la
       suite sigue verde; detenerse y esperar el visto bueno de Sergio.
 

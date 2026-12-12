@@ -23,6 +23,7 @@ import { StationShape } from './shapes'
 import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
 import { waitLevel, waitRadius } from './matchFormat'
+import { computeViewBox } from './viewBox'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -151,6 +152,14 @@ export interface BoardProps {
    * MAPA. Si es `null`/ausente, la capa `data-layer="ghost"` queda vacía.
    */
   ghostSegment?: { from: { x: number; y: number }; to: { x: number; y: number } } | null
+  /**
+   * Encuadre ya interpolado por la UI (Modo_Partida, Task 3.5). ADITIVA y SOLO
+   * VISUAL: si se pasa, Board usa esta cadena como atributo `viewBox` del SVG en
+   * lugar de `computeViewBox(stageStations)`; si no, calcula el encuadre de V_k
+   * completo como hoy (API y comportamiento previos intactos). No cambia qué
+   * Estaciones se dibujan (eso sigue dependiendo de `stage`/`revealedStationIds`).
+   */
+  viewBoxOverride?: string
 }
 
 /** Línea con la marca opcional de retirada en el propio objeto. */
@@ -182,7 +191,6 @@ const STATION_STROKE_WIDTH = 2
 // para sugerir el sentido de marcha sobre la Avenida.
 const BUS_WIDTH = 11
 const BUS_HEIGHT = 7
-const MARGIN = STATION_RADIUS * 3
 // Símbolos_de_Pasajero (Req 5.1): forma pequeña junto a la Estación origen.
 const PASSENGER_RADIUS = 6 // radio pequeño para no tapar la Estación
 const PASSENGER_OFFSET_X = STATION_RADIUS + PASSENGER_RADIUS + 2 // separación del centro
@@ -208,29 +216,6 @@ function isRetiring(
 ): boolean {
   if (line.retiring === true) return true
   return retiringLineIds?.includes(line.id) ?? false
-}
-
-/**
- * viewBox a partir de las coordenadas de las Estaciones visibles, con margen.
- * Si no hay Estaciones visibles, usa un lienzo pequeño por defecto.
- */
-function computeViewBox(visible: readonly StationData[]): string {
-  if (visible.length === 0) return '0 0 100 100'
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const s of visible) {
-    if (s.x < minX) minX = s.x
-    if (s.y < minY) minY = s.y
-    if (s.x > maxX) maxX = s.x
-    if (s.y > maxY) maxY = s.y
-  }
-  const x = minX - MARGIN
-  const y = minY - MARGIN
-  const width = maxX - minX + 2 * MARGIN
-  const height = maxY - minY + 2 * MARGIN
-  return `${x} ${y} ${width} ${height}`
 }
 
 /**
@@ -304,6 +289,7 @@ export function Board({
   onBoardPointerMove,
   onBoardPointerUp,
   ghostSegment,
+  viewBoxOverride,
 }: BoardProps): JSX.Element {
   // V_k COMPLETO de la etapa (Req 12.2, 12.6). Se usa para el `viewBox` (encuadre
   // estable que no salta mientras aparecen las Estaciones).
@@ -353,7 +339,7 @@ export function Board({
     <svg
       role="img"
       aria-label={ariaLabel}
-      viewBox={computeViewBox(stageStations)}
+      viewBox={viewBoxOverride ?? computeViewBox(stageStations)}
       preserveAspectRatio="xMidYMid meet"
       width="100%"
       height="100%"
