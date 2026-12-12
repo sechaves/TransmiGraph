@@ -1,85 +1,354 @@
-// ui/useLineDraw.ts — Gesto de trazado de Líneas para el Modo_Partida (Req 6.1).
+// ui/useLineDraw.ts — Gesto de trazado RICO de Líneas del Modo_Partida
+// (feature partida-trazado, Req 1–6, 9).
 //
-// Hook PURO de interacción: traduce un gesto de arrastre con el ratón
-// (presionar sobre una Estación → soltar sobre otra) en un único `LineEdit` de
-// tipo `create`, que emite por el callback `onEdit`. El hook NO muta Líneas, NO
-// valida Avenidas ni cupos y NO aplica la edición: de eso se encarga el Core
-// (`editLines`/`step`) cuando MatchView encole el edit (Task 7.2).
+// Hook PURO de interacción: traduce un gesto de arrastre con el ratón sobre el
+// Board en uno o varios `LineEdit` (`create`/`extend`/`insert`) que emite por el
+// callback `onEdit`. El hook NO muta Líneas, NO valida Avenidas ni cupos y NO
+// aplica la edición: de eso se encarga el Core (`editLines`/`step`) cuando
+// MatchView encole cada edit con `queueEdit` (Req 9, 10).
 //
-// Es una versión MÍNIMA del gesto que ya implementa el `LineEditor` del
-// Modo_Evaluación —que NO se toca—: para la Fase 1 basta con `create` de un par
-// origen→destino. No hay encadenado/extend ni estado de "línea en construcción".
+// Capacidades sobre el gesto mínimo anterior (que solo creaba una Línea de dos
+// Estaciones):
+//   1. Inserción por arrastre sobre una Línea existente: agarrar una Punta →
+//      `extend`; agarrar un Tramo interior o Estación interior → `insert` en el
+//      punto correcto (A—X—B) (Req 1, 2, 3).
+//   2. Encadenado en un solo gesto: pasar por varias Estaciones en un único
+//      arrastre continuo (Req 4).
+//   3. Enganche tolerante a Estaciones cercanas (Radio_de_Enganche) y fantasma
+//      de polilínea (Req 5, 6).
 //
-// Expone `ghostSegment` y `handlers` con exactamente las firmas que el `Board`
-// ya acepta (coordenadas del MAPA; el Board convierte de pantalla a SVG).
+// La resolución "Punto_de_Agarre + chain → LineEdit(s)" se extrae a FUNCIONES
+// PURAS (`classifyGrab`, `resolveEdits`, `nearestVisibleStation`) para poder
+// probarlas sin DOM. El Modo_Evaluación (`LineEditor.tsx`) NO se toca.
 
 import { useMemo, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap } from '../core/map'
+import type { Line } from '../core/expanded'
 import type { LineEdit } from '../core/lines'
+
+/** Estación enganchable: id y centro en coordenadas del MAPA (V_k revelada). */
+export interface VisibleStation {
+  id: number
+  x: number
+  y: number
+}
+
+/**
+ * Punto_de_Agarre resuelto en el `pointerdown` (Req 3):
+ *   - `loose`: Estación que no pertenece a ninguna Línea → `create`.
+ *   - `endpoint`: Punta (head o tail) de una Línea → `extend`.
+ *   - `interior-station`: Estación interior de una Línea → `insert` con `index`
+ *      = posición de la Estación agarrada (inserta A—X—agarrada).
+ *   - `segment`: Tramo interior de una Línea → `insert` con `index` = posición
+ *      del extremo derecho del Tramo (A—X—B).
+ */
+export type GrabPoint =
+  | { kind: 'loose'; station: number }
+  | { kind: 'endpoint'; line: number; station: number }
+  | { kind: 'interior-station'; line: number; station: number; index: number }
+  | { kind: 'segment'; line: number; a: number; b: number; index: number }
+
+/**
+ * Agarre de un Tramo que el Board reporta desde la capa `line-hit` (Req 2, D6).
+ * `index` es la posición de `b` en `line.stations` (extremo derecho del Tramo),
+ * que es justo el `index` del `insert` A—X—B (Decisión D1).
+ */
+export interface LineSegmentGrab {
+  lineId: number
+  index: number
+  a: number
+  b: number
+}
+
+/** Fantasma de polilínea: ≥ 2 puntos (agarre → enganchadas → cursor), Req 5. */
+export interface GhostPolyline {
+  points: { x: number; y: number }[]
+}
 
 export interface LineDrawHandlers {
   onStationPointerDown: (id: number, e: ReactPointerEvent) => void
+  onLineSegmentPointerDown: (grab: LineSegmentGrab, e: ReactPointerEvent) => void
   onBoardPointerMove: (p: { x: number; y: number }, e: ReactPointerEvent) => void
   onBoardPointerUp: (hit: { stationId: number | null }, e: ReactPointerEvent) => void
 }
 
 export interface UseLineDraw {
-  ghostSegment: { from: { x: number; y: number }; to: { x: number; y: number } } | null
+  /** Fantasma a dibujar durante el gesto, o `null` si no hay gesto activo. */
+  ghostPolyline: GhostPolyline | null
+  /** Estación_Candidata a resaltar bajo el cursor, o `null`. */
+  candidateStationId: number | null
   handlers: LineDrawHandlers
 }
 
-// Estado interno del Arrastre en curso: la Estación de origen y la posición
-// actual del cursor en coordenadas del MAPA. `null` cuando no hay gesto activo.
-interface DragState {
-  originStation: number
-  cursor: { x: number; y: number }
+/**
+ * Radio_de_Enganche por defecto, en coordenadas del MAPA (Req 6, D8). ~2.5× el
+ * radio visual de Estación (10): el cursor engancha sin apuntar al centro.
+ */
+export const RADIO_ENGANCHE = 28
+
+// ---------------------------------------------------------------------------
+// Funciones PURAS de resolución (sin DOM; testeables con ejemplos).
+// ---------------------------------------------------------------------------
+
+/**
+ * Enganche tolerante (Req 6.1, 6.4, 6.5): devuelve el id de la Estación visible
+ * más cercana al cursor si su distancia ≤ `radio`, o `null` si ninguna entra en
+ * el Radio. Desempate determinista: a igual distancia gana el menor `id`. Solo
+ * considera las Estaciones pasadas (V_k reveladas), nunca todo el mapa.
+ */
+export function nearestVisibleStation(
+  cursor: { x: number; y: number },
+  visibleStations: readonly VisibleStation[],
+  radio: number = RADIO_ENGANCHE,
+): number | null {
+  let bestId: number | null = null
+  let bestDist = Infinity
+  for (const s of visibleStations) {
+    const dx = s.x - cursor.x
+    const dy = s.y - cursor.y
+    const dist = Math.hypot(dx, dy)
+    if (dist > radio) continue
+    // Desempate determinista: menor distancia, y a igualdad el menor id.
+    if (dist < bestDist || (dist === bestDist && (bestId === null || s.id < bestId))) {
+      bestDist = dist
+      bestId = s.id
+    }
+  }
+  return bestId
 }
 
-export function useLineDraw(map: GameMap, onEdit: (edit: LineEdit) => void): UseLineDraw {
+/** ¿`station` pertenece a `line`? */
+function lineContains(line: Line, station: number): boolean {
+  return line.stations.includes(station)
+}
+
+/**
+ * Clasifica el Punto_de_Agarre a partir del id de una Estación y las Líneas
+ * vigentes (Req 3). Si la Estación es Punta o interior de VARIAS Líneas, se
+ * elige de forma determinista la de menor `line.id`. Si no pertenece a ninguna
+ * Línea → `loose`.
+ */
+export function classifyGrab(stationId: number, lines: readonly Line[]): GrabPoint {
+  // Orden determinista por id para desempatar ante varias Líneas.
+  const ordered = [...lines].sort((a, b) => a.id - b.id)
+  for (const line of ordered) {
+    const seq = line.stations
+    const idx = seq.indexOf(stationId)
+    if (idx === -1) continue
+    const isHead = idx === 0
+    const isTail = idx === seq.length - 1
+    if (isHead || isTail) {
+      return { kind: 'endpoint', line: line.id, station: stationId }
+    }
+    // Interior estricto: `insert` con index = posición de la Estación agarrada
+    // (inserta la nueva ANTES de la agarrada: A—X—agarrada), index interior.
+    return { kind: 'interior-station', line: line.id, station: stationId, index: idx }
+  }
+  return { kind: 'loose', station: stationId }
+}
+
+/**
+ * Resuelve la secuencia de `LineEdit` al soltar, según el Punto_de_Agarre y el
+ * `chain` de Estaciones_Candidatas enganchadas (Req 1–4, D7). Devuelve `[]`
+ * (sin emitir nada) en las cancelaciones: chain vacío, mínimo no alcanzado o
+ * destino que ya pertenece a la Línea.
+ *
+ *   - `loose`      → UN `create { stations: [agarre, ...chain] }` si hay ≥ 2.
+ *   - `endpoint`   → una secuencia ordenada de `extend` (uno por Estación del
+ *                     chain), omitiendo las ya presentes en la Línea.
+ *   - `interior-station`/`segment` → UN `insert { line, index, station: chain[0] }`
+ *                     con la PRIMERA candidata; las extra se ignoran (D7).
+ */
+export function resolveEdits(
+  grab: GrabPoint,
+  chain: readonly number[],
+  lines: readonly Line[],
+): LineEdit[] {
+  if (grab.kind === 'loose') {
+    const stations = [grab.station, ...chain]
+    if (stations.length < 2) return []
+    return [{ type: 'create', stations }]
+  }
+
+  if (grab.kind === 'endpoint') {
+    const line = lines.find((l) => l.id === grab.line)
+    if (line === undefined) return []
+    const edits: LineEdit[] = []
+    // Estaciones ya presentes en la Línea (incluye las que el propio chain va
+    // añadiendo): no se duplican (Req 2.5, 4.3/4.4).
+    const present = new Set<number>(line.stations)
+    for (const station of chain) {
+      if (present.has(station)) continue
+      edits.push({ type: 'extend', line: grab.line, station })
+      present.add(station)
+    }
+    return edits
+  }
+
+  // interior-station / segment → un único `insert` con la primera candidata.
+  const line = lines.find((l) => l.id === grab.line)
+  if (line === undefined) return []
+  if (chain.length === 0) return []
+  const station = chain[0]
+  // Destino ya en la Línea → sin edit (Req 2.5).
+  if (lineContains(line, station)) return []
+  return [{ type: 'insert', line: grab.line, index: grab.index, station }]
+}
+
+// ---------------------------------------------------------------------------
+// Estado interno del gesto.
+// ---------------------------------------------------------------------------
+
+interface DragState {
+  grab: GrabPoint
+  cursor: { x: number; y: number } // coords del MAPA
+  chain: number[] // Estaciones_Candidatas enganchadas tras el agarre (sin duplicar la última)
+}
+
+/** Estación de origen del agarre (para `segment` se usa el extremo derecho b). */
+function grabStation(grab: GrabPoint): number {
+  switch (grab.kind) {
+    case 'loose':
+      return grab.station
+    case 'endpoint':
+      return grab.station
+    case 'interior-station':
+      return grab.station
+    case 'segment':
+      return grab.b
+  }
+}
+
+/**
+ * Centro del Punto_de_Agarre para el fantasma: centro de la Estación agarrada
+ * (loose/endpoint/interior-station) o punto medio del Tramo (segment).
+ */
+function grabAnchor(
+  grab: GrabPoint,
+  stationCenter: (id: number) => { x: number; y: number } | null,
+): { x: number; y: number } | null {
+  if (grab.kind === 'segment') {
+    const a = stationCenter(grab.a)
+    const b = stationCenter(grab.b)
+    if (a === null || b === null) return null
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+  return stationCenter(grab.station)
+}
+
+/**
+ * Hook del Gesto_de_Trazado del Modo_Partida.
+ *
+ * @param map              Mapa para resolver centros de Estación (fantasma).
+ * @param lines            Líneas vigentes (clasificación del agarre).
+ * @param visibleStations  Estaciones enganchables (V_k reveladas), para el
+ *                         enganche tolerante (Req 6.5).
+ * @param onEdit           Callback al que se emite cada `LineEdit` resuelto.
+ */
+export function useLineDraw(
+  map: GameMap,
+  lines: readonly Line[],
+  visibleStations: readonly VisibleStation[],
+  onEdit: (edit: LineEdit) => void,
+): UseLineDraw {
   const [drag, setDrag] = useState<DragState | null>(null)
 
-  // Presionar sobre una Estación inicia el Arrastre. Solo ratón: en táctil/lápiz
-  // no se traza (el gesto se reserva para desplazar/zoom del lienzo).
+  // Presionar sobre una Estación clasifica el agarre e inicia el gesto. Solo
+  // ratón (Req D10): en táctil/lápiz no se traza (se reserva desplazar/zoom).
   const onStationPointerDown = (id: number, e: ReactPointerEvent): void => {
     if (e.pointerType !== 'mouse') return
-    const origin = map.stations.get(id)
-    if (origin === undefined) return
-    setDrag({ originStation: id, cursor: { x: origin.x, y: origin.y } })
+    const station = map.stations.get(id)
+    if (station === undefined) return
+    const grab = classifyGrab(id, lines)
+    setDrag({ grab, cursor: { x: station.x, y: station.y }, chain: [] })
   }
 
-  // Mover el puntero sobre el Board actualiza el cursor del fantasma. `p` ya
-  // viene en coordenadas del MAPA desde el Board.
+  // Presionar sobre un Tramo (capa `line-hit`) inicia un gesto de `insert`.
+  const onLineSegmentPointerDown = (grab: LineSegmentGrab, e: ReactPointerEvent): void => {
+    if (e.pointerType !== 'mouse') return
+    const a = map.stations.get(grab.a)
+    const b = map.stations.get(grab.b)
+    if (a === undefined || b === undefined) return
+    setDrag({
+      grab: { kind: 'segment', line: grab.lineId, a: grab.a, b: grab.b, index: grab.index },
+      cursor: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      chain: [],
+    })
+  }
+
+  // Mover el puntero actualiza el cursor, recalcula la Estación_Candidata con
+  // enganche tolerante y, si cambia respecto a la última enganchada, la añade al
+  // chain sin duplicar la última (Req 4.4, 6.1).
   const onBoardPointerMove = (p: { x: number; y: number }): void => {
     if (drag === null) return
-    setDrag({ ...drag, cursor: p })
+    const candidate = nearestVisibleStation(p, visibleStations)
+    setDrag((prev) => {
+      if (prev === null) return prev
+      let chain = prev.chain
+      if (candidate !== null) {
+        const last = chain.length > 0 ? chain[chain.length - 1] : grabStation(prev.grab)
+        // No duplicar la última enganchada ni volver a enganchar el propio agarre.
+        if (candidate !== last && candidate !== grabStation(prev.grab)) {
+          chain = [...chain, candidate]
+        }
+      }
+      return { ...prev, cursor: p, chain }
+    })
   }
 
-  // Soltar sobre una Estación distinta del origen emite un `create` con el par
-  // origen→destino. Soltar fuera de toda Estación o sobre el propio origen
-  // CANCELA el gesto sin emitir nada.
+  // Soltar: ancla el destino a la Estación_Candidata bajo el cursor (o al
+  // `stationId` que el Board resolvió) y resuelve los edits. Si no hay nada que
+  // emitir, el gesto se cancela sin cambios (Req 1.3, 2.5, 4.6).
   const onBoardPointerUp = (hit: { stationId: number | null }): void => {
     if (drag === null) return
-    const dest = hit.stationId
-    if (dest === null || dest === drag.originStation) {
-      setDrag(null)
-      return
+    // Candidata anclada al soltar: la más cercana al cursor dentro del Radio;
+    // si no hay, se usa la Estación que el Board reporta bajo el cursor.
+    const anchored = nearestVisibleStation(drag.cursor, visibleStations) ?? hit.stationId
+    let chain = drag.chain
+    const origin = grabStation(drag.grab)
+    if (anchored !== null && anchored !== origin) {
+      const last = chain.length > 0 ? chain[chain.length - 1] : null
+      if (anchored !== last) chain = [...chain, anchored]
     }
-    onEdit({ type: 'create', stations: [drag.originStation, dest] })
+    const edits = resolveEdits(drag.grab, chain, lines)
+    for (const edit of edits) onEdit(edit)
     setDrag(null)
   }
 
-  // Segmento fantasma: del centro de la Estación de origen al cursor actual.
-  // `null` si no hay gesto o si la Estación de origen ya no existe en el mapa.
-  const ghostSegment = useMemo(() => {
+  // Estación_Candidata a resaltar en cada render (Req 6.2, 6.3): la más cercana
+  // al cursor dentro del Radio, o `null` si no hay gesto o ninguna entra.
+  const candidateStationId = useMemo(() => {
     if (drag === null) return null
-    const origin = map.stations.get(drag.originStation)
-    if (origin === undefined) return null
-    return { from: { x: origin.x, y: origin.y }, to: drag.cursor }
+    return nearestVisibleStation(drag.cursor, visibleStations)
+  }, [drag, visibleStations])
+
+  // Fantasma de polilínea: [puntoAgarre, ...centros(chain), cursor] (Req 5).
+  const ghostPolyline = useMemo<GhostPolyline | null>(() => {
+    if (drag === null) return null
+    const center = (id: number): { x: number; y: number } | null => {
+      const s = map.stations.get(id)
+      return s === undefined ? null : { x: s.x, y: s.y }
+    }
+    const anchor = grabAnchor(drag.grab, center)
+    if (anchor === null) return null
+    const points: { x: number; y: number }[] = [anchor]
+    for (const id of drag.chain) {
+      const c = center(id)
+      if (c !== null) points.push(c)
+    }
+    points.push(drag.cursor)
+    return { points }
   }, [drag, map])
 
   return {
-    ghostSegment,
-    handlers: { onStationPointerDown, onBoardPointerMove, onBoardPointerUp },
+    ghostPolyline,
+    candidateStationId,
+    handlers: {
+      onStationPointerDown,
+      onLineSegmentPointerDown,
+      onBoardPointerMove,
+      onBoardPointerUp,
+    },
   }
 }

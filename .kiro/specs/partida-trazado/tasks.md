@@ -34,8 +34,8 @@ Se respeta estrictamente el diseño aprobado:
 
 ## Tasks
 
-- [ ] 1. Lógica pura del gesto en `useLineDraw.ts`
-  - [ ] 1.1 Definir tipos y la resolución pura "agarre + chain → LineEdit(s)"
+- [x] 1. Lógica pura del gesto en `useLineDraw.ts`
+  - [x] 1.1 Definir tipos y la resolución pura "agarre + chain → LineEdit(s)"
     - Declarar `GrabPoint` (`loose` | `endpoint` | `interior-station` | `segment`),
       `LineSegmentGrab`, `GhostPolyline`, `LineDrawHandlers` y `UseLineDraw` en
       `src/ui/useLineDraw.ts`, con comentarios en español.
@@ -53,7 +53,7 @@ Se respeta estrictamente el diseño aprobado:
       las cancelaciones: chain vacío, destino ya perteneciente a la Línea, o mínimo no
       alcanzado → no emitir nada.
     - _Requirements: 1.1, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 4.4, 9.1_
-  - [ ] 1.2 Implementar el enganche tolerante y ampliar la firma del hook
+  - [x] 1.2 Implementar el enganche tolerante y ampliar la firma del hook
     - Implementar `nearestVisibleStation(cursor, visibleStations, radio)` que devuelve
       la Estación visible más cercana si la distancia ≤ `RADIO_ENGANCHE` (constante del
       hook, por defecto 28 en coords del MAPA) o `null`, con desempate determinista.
@@ -65,7 +65,7 @@ Se respeta estrictamente el diseño aprobado:
       y anclar el destino a `candidateStationId` al soltar. Ignorar `pointerType`
       distinto de `'mouse'`.
     - _Requirements: 5.1, 5.2, 6.1, 6.4, 6.5, 9.1_
-  - [ ]* 1.3 Pruebas example-based de la resolución pura y del enganche
+  - [x]* 1.3 Pruebas example-based de la resolución pura y del enganche
     - Resolución: `loose`+`[B]`→`create[A,B]`; `loose`+`[B,C,D]`→un `create[A,B,C,D]`;
       `endpoint`+`[B,C]`→`extend B` luego `extend C`; `segment{a,b,index:i}`+`[X]`→
       `insert{index:i,station:X}` con `0<i<n`; `interior-station`+`[X]`→`insert`;
@@ -74,7 +74,7 @@ Se respeta estrictamente el diseño aprobado:
     - Enganche: dentro del Radio engancha la más cercana; fuera → `null`; desempate
       determinista; solo Estaciones visibles de la Etapa.
     - _Requirements: 1.3, 2.5, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 4.4, 4.6, 6.1, 6.4, 6.5_
-  - [ ] 1.4 Checkpoint
+  - [x] 1.4 Checkpoint
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar la suite
       en verde; detenerse y esperar el visto bueno de Sergio.
 

@@ -90,14 +90,26 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // `reset` reemplaza el estado para reiniciar (Req 8.6).
   const { state, running, setRunning, reset, edit } = useGameLoop(initial, true, speed)
 
-  // Trazado de Líneas en vivo (Task 7.2, Req 6.1–6.4, 9.3). El hook `useLineDraw`
-  // traduce el gesto de arrastre (Estación origen → Estación destino) en un
-  // `LineEdit` y lo emite por el callback que recibe. Le pasamos `edit` del
-  // Game_Loop: así la edición se ENCOLA con `queueEdit` y la aplica el próximo
-  // `step`, sin detener el Reloj (el bucle de rAF sigue corriendo). `handlers`
-  // se cablean al Board con las mismas firmas que ya acepta y `ghostSegment`
-  // dibuja el trazo en curso en la capa `data-layer="ghost"`.
-  const { ghostSegment, handlers } = useLineDraw(map, edit)
+  // Trazado de Líneas en vivo (feature partida-trazado, Req 1–6, 9). El hook
+  // `useLineDraw` traduce el Gesto_de_Trazado (agarre de Estación/Tramo →
+  // encadenado → soltar) en uno o varios `LineEdit` y los emite por el callback
+  // que recibe. Le pasamos `edit` del Game_Loop: así cada edición se ENCOLA con
+  // `queueEdit` y la aplica el próximo `step`, sin detener el Reloj (el bucle de
+  // rAF sigue corriendo). `visibleStations` (ver más abajo, Task 3.1) alimenta
+  // el enganche tolerante; `handlers`, `ghostPolyline` y `candidateStationId`
+  // se cablean al Board en Task 3.1.
+  //
+  // Nota: la lista de Estaciones enganchables se deriva de `state.stage` y del
+  // revelado progresivo más abajo; aquí se declara el hook con una proyección
+  // temporal que Task 3.1 reemplaza por la lista revelada.
+  const visibleStations = useMemo(
+    () =>
+      map
+        .visibleAt(state.stage)
+        .map((s) => ({ id: s.id, x: s.x, y: s.y })),
+    [map, state.stage],
+  )
+  const { handlers } = useLineDraw(map, state.lines, visibleStations, edit)
 
   // Buses interpolados (Req 5.1–5.4, 9.4). El hook corre su propio bucle de rAF,
   // lee `state.buses`/`map`/`state.lines` y devuelve `BusView[]` con la posición
@@ -186,7 +198,6 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           onStationPointerDown={handlers.onStationPointerDown}
           onBoardPointerMove={handlers.onBoardPointerMove}
           onBoardPointerUp={handlers.onBoardPointerUp}
-          ghostSegment={ghostSegment}
           viewBoxOverride={viewBox}
           ariaLabel="Mapa de la partida en vivo"
         />
