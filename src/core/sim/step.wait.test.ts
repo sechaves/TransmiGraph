@@ -161,15 +161,28 @@ describe('ω por encima de 60 s pierde (Req 17.8)', () => {
 // =============================================================================
 describe('ω congelado a bordo (Req 17.2)', () => {
   it('un Pasajero que sube a un Bus mantiene su ω mientras viaja', () => {
-    // Mapa recto 0-1-2 con la Estación 2 de Tipo 'square' (destino alcanzable).
-    // El Pasajero nace en 0 con θ = 'square'. El 1.er Bus de la Línea de 3
-    // Estaciones (n = 3 -> 1 Bus) sale de 0 en t = 0, rebota en 2 (t = 2) y
-    // vuelve a 0 (t = 4), donde recoge al Pasajero. Mientras el Pasajero espera,
-    // ω crece; en cuanto sube ('onboard'), ω queda congelado (Req 17.2).
+    // CAMBIO DE CONTRATO (bugfix `partida-abordaje`, causa raíz H1): antes este
+    // escenario ponía al Pasajero en la Estación 0, la MISMA en la que nace el
+    // 1.er Bus de la Línea-camino. Con el bug, el Bus "ya había salido" de la 0 y
+    // no recogía al Pasajero posado allí hasta completar la ida y vuelta (~4 s),
+    // de modo que `ω al abordar` era > 0 SOLO por culpa de esa espera bugueada.
+    // El arreglo hace que un Bus activo POSADO en una Estación recoja de inmediato
+    // a los Pasajeros elegibles (abordaje independiente de la ida y vuelta), así
+    // que un Pasajero en la Estación 0 subiría en t = 0 con ω = 0.
+    //
+    // Para CONSERVAR la cobertura (ω > 0 real al abordar y, sobre todo, el
+    // congelamiento de ω a bordo del Req 17.2), se REUBICA al Pasajero LEJOS del
+    // Bus: nace en la Estación 2, donde el Bus NO está posado en t = 0. El Bus
+    // sale de la 0, recorre 0→1→2 y recién al CRUZAR la Estación 2 (rebote hacia
+    // la 1) recoge al Pasajero, que para entonces ya acumuló ω > 0 genuino. θ del
+    // Pasajero = 'circle' (destino: Estación 0), alcanzable por la misma Línea en
+    // el sentido de regreso. Las Avenidas tienen Peso 15 (coordenadas a distancia
+    // 15), de modo que el Bus tarda 30/BUS_SPEED = 2 s en llegar a la Estación 2:
+    // ω al abordar ≈ 2 s, estable y claramente positivo con BUS_SPEED = 15.
     const stations: StationData[] = [
-      { id: 0, x: 0, y: 0, type: 'circle', stage: 1 },
-      { id: 1, x: 1, y: 0, type: 'triangle', stage: 1 },
-      { id: 2, x: 2, y: 0, type: 'square', stage: 1 },
+      { id: 0, x: 0, y: 0, type: 'circle', stage: 1 }, // destino del Pasajero
+      { id: 1, x: 15, y: 0, type: 'triangle', stage: 1 },
+      { id: 2, x: 30, y: 0, type: 'square', stage: 1 }, // origen del Pasajero
     ];
     const edges: EdgeData[] = [
       { u: 0, v: 1 },
@@ -186,10 +199,10 @@ describe('ω congelado a bordo (Req 17.2)', () => {
       passengers: [
         {
           id: 999,
-          origin: 0,
-          type: 'square', // destino: Estación 2 (alcanzable)
+          origin: 2,
+          type: 'circle', // destino: Estación 0 (alcanzable en el sentido de regreso)
           status: 'waiting',
-          at: 0,
+          at: 2,
           bus: null,
           omega: 0,
           route: null,
@@ -197,7 +210,8 @@ describe('ω congelado a bordo (Req 17.2)', () => {
       ],
     };
 
-    // Avanza hasta que el Pasajero esté 'onboard' (el Bus vuelve a 0 en ~4 s).
+    // Avanza hasta que el Pasajero esté 'onboard' (el Bus llega a la Estación 2
+    // en ~2 s y lo recoge al rebotar hacia la 1).
     let s = state;
     let omegaAtBoarding: number | null = null;
     for (let i = 0; i < 100 && omegaAtBoarding === null; i++) {
@@ -206,7 +220,8 @@ describe('ω congelado a bordo (Req 17.2)', () => {
       if (p && p.status === 'onboard') omegaAtBoarding = p.omega;
     }
     expect(omegaAtBoarding).not.toBeNull();
-    // Acumuló algo de espera antes de subir (el Bus tardó en volver a 0).
+    // Acumuló una espera REAL antes de subir (~2 s): el Bus tardó en llegar a la
+    // Estación 2 del Pasajero. Esta ω > 0 es genuina (no depende del bug).
     expect(omegaAtBoarding as number).toBeGreaterThan(0);
 
     // Deja correr mientras sigue a bordo: ω NO debe crecer (congelado, Req 17.2).
@@ -218,9 +233,9 @@ describe('ω congelado a bordo (Req 17.2)', () => {
     //
     // La verificación comienza en el estado actual (donde ya detectamos que el
     // Pasajero estaba 'onboard') y avanza hasta 50 pasos de 0.1 s. Con
-    // BUS_SPEED=15 el viaje 0→2 dura ~0.133 s (1-2 pasos), tras lo cual el
-    // Pasajero puede entregarse; `sawOnboard = true` se satisface con solo
-    // verificar el estado ya capturado en el primer bucle antes de avanzar.
+    // BUS_SPEED=15 el regreso 2→0 dura 30/15 = 2 s (~20 pasos), tras lo cual el
+    // Pasajero se entrega en la Estación 0 (su Tipo); `sawOnboard = true` se
+    // satisface con el estado ya capturado en el primer bucle antes de avanzar.
     let sawOnboard = false;
     // El estado actual `s` ya tiene al Pasajero 'onboard' (lo detectamos arriba).
     const pNow = s.passengers.find((x) => x.id === 999);
