@@ -1,0 +1,167 @@
+// ui/useLineDraw.resolve.test.ts — Pruebas example-based de la resolución pura
+// del gesto y del enganche tolerante (Task 1.3, feature partida-trazado).
+//
+// `classifyGrab`, `resolveEdits` y `nearestVisibleStation` son funciones puras,
+// deterministas y sin DOM. Aquí se fija su contrato con ejemplos concretos
+// (no PBT: es interacción de UI, no una propiedad universal — ver design.md).
+
+import { describe, expect, it } from 'vitest'
+import type { Line } from '../core/expanded'
+import {
+  classifyGrab,
+  nearestVisibleStation,
+  resolveEdits,
+  RADIO_ENGANCHE,
+  type GrabPoint,
+  type VisibleStation,
+} from './useLineDraw'
+
+// Línea de prueba A(1)—B(2)—C(3)—D(4): 1 y 4 son Puntas; 2 y 3 interiores.
+const line: Line = { id: 0, color: '#000', stations: [1, 2, 3, 4], closed: false }
+
+describe('classifyGrab (Req 3)', () => {
+  it('Estación suelta (no pertenece a ninguna Línea) → loose', () => {
+    expect(classifyGrab(99, [line])).toEqual({ kind: 'loose', station: 99 })
+    expect(classifyGrab(1, [])).toEqual({ kind: 'loose', station: 1 })
+  })
+
+  it('Punta head o tail → endpoint', () => {
+    expect(classifyGrab(1, [line])).toEqual({ kind: 'endpoint', line: 0, station: 1 })
+    expect(classifyGrab(4, [line])).toEqual({ kind: 'endpoint', line: 0, station: 4 })
+  })
+
+  it('Estación interior → interior-station con su index', () => {
+    expect(classifyGrab(2, [line])).toEqual({
+      kind: 'interior-station',
+      line: 0,
+      station: 2,
+      index: 1,
+    })
+    expect(classifyGrab(3, [line])).toEqual({
+      kind: 'interior-station',
+      line: 0,
+      station: 3,
+      index: 2,
+    })
+  })
+
+  it('ante varias Líneas con la Estación, desempata por menor line.id', () => {
+    const l5: Line = { id: 5, color: '#111', stations: [2, 9], closed: false }
+    const l1: Line = { id: 1, color: '#222', stations: [8, 2], closed: false }
+    // La Estación 2 es Punta (tail) en l5 y Punta (tail) en l1 → gana line.id 1.
+    expect(classifyGrab(2, [l5, l1])).toEqual({ kind: 'endpoint', line: 1, station: 2 })
+  })
+})
+
+describe('resolveEdits — loose → create (Req 3.3, 4.1, 4.2)', () => {
+  it('loose + [B] → un único create [A,B]', () => {
+    const grab: GrabPoint = { kind: 'loose', station: 1 }
+    expect(resolveEdits(grab, [2], [])).toEqual([{ type: 'create', stations: [1, 2] }])
+  })
+
+  it('loose + [B,C,D] → un único create [A,B,C,D] (encadenado)', () => {
+    const grab: GrabPoint = { kind: 'loose', station: 1 }
+    expect(resolveEdits(grab, [2, 3, 4], [])).toEqual([
+      { type: 'create', stations: [1, 2, 3, 4] },
+    ])
+  })
+
+  it('loose con chain vacío → sin edit (cancelación, mínimo no alcanzado)', () => {
+    const grab: GrabPoint = { kind: 'loose', station: 1 }
+    expect(resolveEdits(grab, [], [])).toEqual([])
+  })
+})
+
+describe('resolveEdits — endpoint → extend en orden (Req 1.1, 4.3)', () => {
+  it('endpoint + [E,F] → extend E luego extend F, en orden', () => {
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+    expect(resolveEdits(grab, [5, 6], [line])).toEqual([
+      { type: 'extend', line: 0, station: 5 },
+      { type: 'extend', line: 0, station: 6 },
+    ])
+  })
+
+  it('no duplica Estaciones ya presentes en la Línea (Req 2.5, 4.4)', () => {
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+    // 3 ya está en la Línea; 5 es nueva → solo extend 5.
+    expect(resolveEdits(grab, [3, 5], [line])).toEqual([
+      { type: 'extend', line: 0, station: 5 },
+    ])
+  })
+
+  it('chain vacío → sin edit (cancelación)', () => {
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+    expect(resolveEdits(grab, [], [line])).toEqual([])
+  })
+})
+
+describe('resolveEdits — segment / interior-station → un insert (Req 2.1-2.3, D1)', () => {
+  it('segment {a,b,index:i} + [X] → insert { index:i, station:X } con 0<i<n', () => {
+    // Tramo B(idx1)—C(idx2): index del extremo derecho = 2.
+    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    const edits = resolveEdits(grab, [7], [line])
+    expect(edits).toEqual([{ type: 'insert', line: 0, index: 2, station: 7 }])
+    const insert = edits[0] as { index: number }
+    expect(insert.index).toBeGreaterThan(0)
+    expect(insert.index).toBeLessThan(line.stations.length)
+  })
+
+  it('interior-station {index:i} + [X] → insert con ese index', () => {
+    const grab: GrabPoint = { kind: 'interior-station', line: 0, station: 2, index: 1 }
+    expect(resolveEdits(grab, [7], [line])).toEqual([
+      { type: 'insert', line: 0, index: 1, station: 7 },
+    ])
+  })
+
+  it('solo usa la PRIMERA candidata del chain (las extra se ignoran, D7)', () => {
+    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    expect(resolveEdits(grab, [7, 8, 9], [line])).toEqual([
+      { type: 'insert', line: 0, index: 2, station: 7 },
+    ])
+  })
+
+  it('destino ya en la Línea → sin edit (Req 2.5)', () => {
+    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    expect(resolveEdits(grab, [3], [line])).toEqual([])
+  })
+
+  it('chain vacío → sin edit (cancelación, Req 2.5, 4.6)', () => {
+    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    expect(resolveEdits(grab, [], [line])).toEqual([])
+  })
+})
+
+describe('nearestVisibleStation — enganche tolerante (Req 6.1, 6.4, 6.5)', () => {
+  const stations: VisibleStation[] = [
+    { id: 1, x: 0, y: 0 },
+    { id: 2, x: 100, y: 0 },
+    { id: 3, x: 200, y: 0 },
+  ]
+
+  it('dentro del Radio engancha la Estación más cercana', () => {
+    expect(nearestVisibleStation({ x: 5, y: 0 }, stations)).toBe(1)
+    expect(nearestVisibleStation({ x: 90, y: 0 }, stations)).toBe(2)
+  })
+
+  it('fuera del Radio de toda Estación → null', () => {
+    expect(nearestVisibleStation({ x: 50, y: 0 }, stations)).toBeNull()
+    expect(nearestVisibleStation({ x: 0, y: RADIO_ENGANCHE + 1 }, stations)).toBeNull()
+  })
+
+  it('justo en el borde del Radio engancha (≤ radio)', () => {
+    expect(nearestVisibleStation({ x: RADIO_ENGANCHE, y: 0 }, stations)).toBe(1)
+  })
+
+  it('a igual distancia, desempate determinista por menor id', () => {
+    const tie: VisibleStation[] = [
+      { id: 7, x: -10, y: 0 },
+      { id: 3, x: 10, y: 0 },
+    ]
+    // El cursor (0,0) equidista de ambas → gana el menor id (3).
+    expect(nearestVisibleStation({ x: 0, y: 0 }, tie)).toBe(3)
+  })
+
+  it('solo considera las Estaciones visibles pasadas (lista vacía → null)', () => {
+    expect(nearestVisibleStation({ x: 0, y: 0 }, [])).toBeNull()
+  })
+})

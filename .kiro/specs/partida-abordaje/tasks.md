@@ -1,6 +1,6 @@
 # Implementation Plan
 
-- [ ] 1. Escribir la prueba de exploración de la condición del bug (property-based, fast-check ≥100 casos)
+- [x] 1. Escribir la prueba de exploración de la condición del bug (property-based, fast-check ≥100 casos)
   - **Property 1: Bug Condition** - Abordaje en el cruce del Bus
   - **CRITICAL**: Esta prueba DEBE FALLAR sobre el código SIN arreglar — la falla confirma que el bug existe
   - **DO NOT attempt to fix the test or the code when it fails**
@@ -16,7 +16,7 @@
   - Documentar el contraejemplo de fast-check (seed, mapa mínimo, estado esperado vs obtenido) y la causa raíz confirmada, en comentarios al pie del archivo (como en `step.livebuses.property.test.ts`)
   - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 2. Escribir las pruebas de preservación (property-based, ANTES de implementar el arreglo)
+- [x] 2. Escribir las pruebas de preservación (property-based, ANTES de implementar el arreglo)
   - **Property 2: Preservation** - Comportamiento fuera de la condición del bug
   - **IMPORTANT**: Seguir la metodología observación-primero (observar sobre el código SIN arreglar y capturar ese comportamiento)
   - Crear `src/core/sim/step.boarding.preservation.property.test.ts` (UTF-8 sin BOM; comentarios en español)
@@ -30,9 +30,9 @@
   - **EXPECTED OUTCOME**: las pruebas PASAN (confirma la línea base a preservar)
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 3. Arreglo del abordaje de Pasajeros en el Modo_Partida
+- [x] 3. Arreglo del abordaje de Pasajeros en el Modo_Partida
 
-  - [ ] 3.1 Implementar el arreglo según la causa raíz confirmada en la Task 1
+  - [x] 3.1 Implementar el arreglo según la causa raíz confirmada en la Task 1
     - Precisar el alcance a partir del resultado de la exploración (ver "Fix Implementation" del diseño):
       - Si H1 (temporización/velocidad): asegurar que `processArrivals`/`boardAtStation` procesan correctamente TODOS los cruces de `arrivals` en un subpaso; la entrega principal es la prueba que fuerza el cruce con subpasos suficientes y verifica el abordaje con independencia de `BUS_SPEED`; coordinar con `partida-ajustes` sin modificar `BUS_SPEED` salvo que la exploración lo exija
       - Si H2 (dirección en camino): corregir en `boardAtStation` el emparejamiento de sentido (`route.hint.nextStation` ↔ `bus.to`, incluido el Bus recién nacido en la Estación de origen)
@@ -45,21 +45,21 @@
     - _Preservation: Preservation Requirements del diseño_
     - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 3.4_
 
-  - [ ] 3.2 Verificar que la prueba de exploración ahora pasa
+  - [x] 3.2 Verificar que la prueba de exploración ahora pasa
     - **Property 1: Expected Behavior** - Abordaje en el cruce del Bus
     - **IMPORTANT**: Re-ejecutar la MISMA prueba de la Task 1 — NO escribir una prueba nueva
     - Ejecutar `npx vitest --run src/core/sim/step.boarding.property.test.ts`
     - **EXPECTED OUTCOME**: la prueba PASA (confirma que el abordaje se corrigió)
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 3.3 Verificar que las pruebas de preservación siguen pasando
+  - [x] 3.3 Verificar que las pruebas de preservación siguen pasando
     - **Property 2: Preservation** - Comportamiento fuera de la condición del bug
     - **IMPORTANT**: Re-ejecutar las MISMAS pruebas de la Task 2 — NO escribir pruebas nuevas
     - Ejecutar `npx vitest --run src/core/sim/step.boarding.preservation.property.test.ts`
     - **EXPECTED OUTCOME**: las pruebas PASAN (confirma que no hay regresiones)
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 4. Checkpoint — asegurar que toda la suite pasa
+- [x] 4. Checkpoint — asegurar que toda la suite pasa
   - Ejecutar la suite completa (`npx vitest --run`) y confirmar que las ≈302 pruebas quedan verdes
   - Ajustar de forma DOCUMENTADA (comentario en español explicando el cambio de contrato) cualquier prueba existente cuyo contrato cambie por el arreglo
   - Si surgen dudas sobre el alcance o un contrato a cambiar, preguntar al usuario antes de modificar

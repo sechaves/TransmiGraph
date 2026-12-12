@@ -34,25 +34,28 @@ describe('revealSchedule', () => {
     expect(revealed.has(4)).toBe(false)
   })
 
-  it('las Estaciones de la Etapa 2 aparecen de a una dentro de su ventana', () => {
+  it('las Estaciones siguientes aparecen de a una por orden global (stage, id)', () => {
     const times = buildRevealTimes(testMap())
-    const windowStart = (2 - 1) * STAGE_INTERVAL // 7
-    // 2 estaciones nuevas → fracciones 1/3 y 2/3 de la ventana.
-    const t3 = times.get(3)!
-    const t4 = times.get(4)!
-    expect(t3).toBeGreaterThan(windowStart)
-    expect(t4).toBeGreaterThan(t3) // aparecen en instantes distintos (de a una)
-    expect(t4).toBeLessThan(windowStart + STAGE_INTERVAL) // ambas antes de la Etapa 3
+    // Orden global: g=0,1,2 (Etapa 1) y g=3 (id 3), g=4 (id 4) en Etapa 2.
+    // revealTime = max((k-1)*STAGE_INTERVAL, (g-2)*INTERVALO_REVELADO).
+    // g=3 → max(7, 1*7) = 7 ; g=4 → max(7, 2*7) = 14.
+    expect(times.get(3)).toBe(7)
+    expect(times.get(4)).toBe(14)
 
-    // Justo después de la primera, solo esa está revelada (además de la Etapa 1).
-    const afterFirst = revealedStationIds(times, t3)
+    // Ninguna Estación de la Etapa k aparece antes de (k-1)*STAGE_INTERVAL.
+    const stageFloor = (2 - 1) * STAGE_INTERVAL // 7
+    expect(times.get(3)!).toBeGreaterThanOrEqual(stageFloor)
+    expect(times.get(4)!).toBeGreaterThanOrEqual(stageFloor)
+
+    // Justo después de la primera (g=3), solo esa está revelada (además de Etapa 1).
+    const afterFirst = revealedStationIds(times, 7)
     expect(afterFirst.has(3)).toBe(true)
     expect(afterFirst.has(4)).toBe(false)
 
-    // Al terminar la ventana de la Etapa 2, ambas están reveladas.
-    const afterWindow = revealedStationIds(times, windowStart + STAGE_INTERVAL)
-    expect(afterWindow.has(3)).toBe(true)
-    expect(afterWindow.has(4)).toBe(true)
+    // En t = 14 ambas están reveladas.
+    const afterSecond = revealedStationIds(times, 14)
+    expect(afterSecond.has(3)).toBe(true)
+    expect(afterSecond.has(4)).toBe(true)
   })
 
   it('el conjunto revelado es monótono no decreciente en el tiempo', () => {

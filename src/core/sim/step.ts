@@ -462,16 +462,34 @@ function subStep(state: GameState, subdt: number): GameState {
   // 2) Apariciones de Pasajeros (Req 16.4).
   const { passengers, pending } = spawnPassengers(reconciled.passengers, reconciled.pending, time);
 
-  // 3) Movimiento de Buses (Req 16.10-16.13, 16.23). Devuelve los Buses movidos y,
-  //    por Bus, la secuencia de Estaciones a las que llegó en este subpaso.
-  const { buses, arrivals } = moveBuses(reconciled.buses, reconciled.lines, reconciled.map, subdt);
-
-  let next: GameState = {
+  // 2.b) Abordaje de los Buses POSADOS en una Estación (bugfix `partida-abordaje`,
+  //      causa raíz H1). El abordaje de `processArrivals` es "disparado-por-llegada":
+  //      solo corre para las Estaciones que un Bus CRUZA (registradas en `arrivals`
+  //      por `moveBuses`). Un Bus activo recién nacido en la primera Estación de su
+  //      Línea-camino (o cualquier Bus posado con `progress === 0`) NUNCA registra
+  //      una llegada a esa Estación —ya "salió"— de modo que el Pasajero que espera
+  //      allí no sube hasta que el Bus REBOTA y REGRESA (`2*w/BUS_SPEED` s), lo que
+  //      con Pesos reales supera el límite de espera y el Pasajero pierde 'waiting'.
+  //      `boardRestingBuses` sube a los Pasajeros elegibles de la Estación en la que
+  //      un Bus activo está posado, ANTES de moverlo, de modo que el abordaje no
+  //      dependa de la velocidad del Bus. Es identidad si ningún Bus activo está
+  //      posado o ningún Pasajero elegible espera (no perturba inputs no afectados).
+  const boarded = boardRestingBuses({
     ...reconciled,
     time,
     stage,
     passengers,
     pending,
+  });
+
+  // 3) Movimiento de Buses (Req 16.10-16.13, 16.23). Devuelve los Buses movidos y,
+  //    por Bus, la secuencia de Estaciones a las que llegó en este subpaso.
+  const { buses, arrivals } = moveBuses(boarded.buses, boarded.lines, boarded.map, subdt);
+
+  let next: GameState = {
+    ...boarded,
+    time,
+    stage,
     buses,
   };
 
@@ -957,6 +975,76 @@ function processArrivals(state: GameState, arrivals: Map<number, number[]>): Gam
   const next: GameState = { ...state, passengers, buses, delivered };
   // Una Línea_en_Retirada que se quedó sin Buses libera cupo y color (Req 16.28).
   return pruneEmptyRetiring(next);
+}
+
+// =============================================================================
+// Paso 2.b — abordaje de los Buses POSADOS en una Estación (bugfix
+// `partida-abordaje`, causa raíz H1).
+// =============================================================================
+//
+// `processArrivals` solo sube Pasajeros cuando un Bus CRUZA (llega a) una
+// Estación. Un Bus activo posado en una Estación (`progress === 0`, caso típico
+// del Bus recién nacido en la primera Estación de su Línea-camino, o de un Bus
+// que inicia el subpaso justo en una Estación) nunca produce esa llegada a su
+// Estación actual, de modo que el Pasajero que espera allí no sube hasta que el
+// Bus da la vuelta. Este paso sube, ANTES de mover, a los Pasajeros elegibles de
+// la Estación `from` de cada Bus ACTIVO posado (`progress === 0`, `from !== to`),
+// reutilizando EXACTAMENTE la misma condición de abordaje de `boardAtStation`
+// (Ruta por la Línea del Bus; en camino, `route.hint.nextStation === bus.to`; en
+// ciclo, cualquier sentido), sin límite de capacidad.
+//
+// Es PURO (no muta `state`) y DETERMINISTA: recorre los Buses en orden de index
+// y los Pasajeros por id ascendente (igual que `processArrivals`). Devuelve
+// `state` SIN cambios (misma referencia) si ningún Bus activo posado recoge a
+// nadie, para no perturbar la igualdad estructural que exige Preservation.
+//
+// NO sube a Buses_en_Retirada (igual que `processArrivals`: `if (!retiring)`),
+// NO procesa entregas ni descensos (un Bus posado no ha cruzado una Estación de
+// entrega), y NO toca el resto del estado.
+function boardRestingBuses(state: GameState): GameState {
+  // Buses activos posados en una Estación (con Siguiente_Parada distinta).
+  const resting = state.buses.filter(
+    (b) => b.status === 'active' && b.progress === 0 && b.from !== b.to,
+  );
+  if (resting.length === 0) return state;
+
+  // ¿Hay algún Pasajero 'waiting' en la Estación de algún Bus posado? Si no,
+  // identidad (no construye H ni copia nada).
+  const restingStations = new Set(resting.map((b) => b.from));
+  const anyWaiting = state.passengers.some(
+    (p) => p.status === 'waiting' && p.at !== null && restingStations.has(p.at),
+  );
+  if (!anyWaiting) return state;
+
+  const graph = buildExpanded(state.lines, state.map);
+  const lineById = new Map<number, Line>();
+  for (const line of state.lines) lineById.set(line.id, line);
+
+  // Copias mutables locales (la pureza se preserva: `state` no se toca).
+  const passengers = state.passengers.map((p) => ({ ...p }));
+  const byId = new Map<number, SimPassenger>();
+  for (const p of passengers) byId.set(p.id, p);
+  const buses = state.buses.map((b) => ({ ...b, onboard: [...b.onboard] }));
+  const busById = new Map<number, SimBus>();
+  for (const b of buses) busById.set(b.id, b);
+
+  // Orden determinista por index de creación del Bus (igual que processArrivals).
+  const orderedResting = resting
+    .map((b) => busById.get(b.id))
+    .filter((b): b is SimBus => b !== undefined)
+    .sort((a, b) => a.index - b.index);
+
+  let boardedAny = false;
+  for (const bus of orderedResting) {
+    const before = bus.onboard.length;
+    boardAtStation(bus, bus.from, passengers, byId, graph, state.lines, state.map, lineById);
+    if (bus.onboard.length !== before) boardedAny = true;
+  }
+
+  // Nadie subió: identidad para no perturbar inputs no afectados (Preservation).
+  if (!boardedAny) return state;
+
+  return { ...state, passengers, buses };
 }
 
 // Baja a un Pasajero a esperar en `station`: 'waiting', ω = 0, Ruta recalculada

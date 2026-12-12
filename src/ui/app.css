@@ -837,3 +837,24 @@ body {
   letter-spacing: 0.06em;
   color: var(--tg-text-faint);
 }
+
+/* Animación de confirmación de trazo (feature partida-trazado, Req 7.1-7.3).
+   Cuando el Core aplica un LineEdit del Gesto_de_Trazado, MatchView marca el
+   grupo data-line-id de esa Línea con la clase `tg-line-confirming` durante
+   ≤400ms. La animación es un breve "latido" (escala + opacidad) que NO bloquea
+   el render ni el Reloj: es puramente decorativa sobre el grupo SVG. */
+@keyframes tg-line-confirm {
+  0% {
+    opacity: 0.35;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.tg-line-confirming {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tg-line-confirm 400ms ease-out;
+}
