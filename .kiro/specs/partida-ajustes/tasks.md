@@ -149,8 +149,8 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar que la
       suite sigue verde; detenerse y esperar el visto bueno de Sergio.
 
-- [ ] 4. Revelado pausado de Estaciones (~1 cada 7 s, solo UI)
-  - [ ] 4.1 Nueva fórmula global en `buildRevealTimes` (`src/ui/revealSchedule.ts`)
+- [x] 4. Revelado pausado de Estaciones (~1 cada 7 s, solo UI)
+  - [x] 4.1 Nueva fórmula global en `buildRevealTimes` (`src/ui/revealSchedule.ts`)
     - Añadir `export const INTERVALO_REVELADO = 7` y el parámetro aditivo opcional
       `intervalo: number = INTERVALO_REVELADO` a `buildRevealTimes`, conservando la
       firma pública y la de `revealedStationIds`.
@@ -162,13 +162,13 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - Actualizar el comentario de cabecera del archivo a la nueva regla (Etapa 1
       junta en t=0; de ahí 1 cada ~7 s). `revealedStationIds` no cambia su contrato.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
-  - [ ] 4.2 Ajustar `revealSchedule.test.ts` al nuevo contrato
+  - [x] 4.2 Ajustar `revealSchedule.test.ts` al nuevo contrato
     - Reescribir las aserciones de la fórmula vieja `(i+1)/(c+1)`: las 3 Estaciones
       de la Etapa 1 aparecen todas en `t = 0`; g=3 → 7 s, g=4 → 14 s por orden
       global `(stage, id)`; ninguna Estación de Etapa k aparece antes de
       `(k-1) * STAGE_INTERVAL`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  - [ ]* 4.3 Property test de monotonía y orden del calendario de revelado
+  - [x]* 4.3 Property test de monotonía y orden del calendario de revelado
     - **Property 2: Monotonía y orden del calendario de revelado** — *Para
       cualquier* mapa generado, `revealedStationIds(buildRevealTimes(map), t)` es
       monótono no decreciente en `t`, y los instantes respetan el orden
@@ -176,7 +176,7 @@ verificable y cierra con un checkpoint que mantiene la suite verde.
     - **Validates: Requirements 3.2, 3.3, 3.4**
     - fast-check ≥100 casos; etiqueta `Feature: partida-ajustes, Property 2`;
       archivo `revealSchedule.monotono.property.test.ts`.
-  - [ ] 4.4 Checkpoint
+  - [x] 4.4 Checkpoint
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar que la
       suite sigue verde; detenerse y esperar el visto bueno de Sergio.
 
