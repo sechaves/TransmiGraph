@@ -78,8 +78,8 @@ Se respeta estrictamente el diseño aprobado:
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar la suite
       en verde; detenerse y esperar el visto bueno de Sergio.
 
-- [ ] 2. Props aditivas en `Board.tsx`
-  - [ ] 2.1 Dibujar el Fantasma como polilínea y resaltar la Estación_Candidata
+- [x] 2. Props aditivas en `Board.tsx`
+  - [x] 2.1 Dibujar el Fantasma como polilínea y resaltar la Estación_Candidata
     - Añadir las props opcionales `ghostPolyline?` y `candidateStationId?`.
     - En `data-layer="ghost"` dibujar un `<polyline>` (fill none, trazo discontinuo)
       cuando llega `ghostPolyline`; mantener intacto el `ghostSegment` simple del
@@ -88,7 +88,7 @@ Se respeta estrictamente el diseño aprobado:
       visualmente distinto del halo de `highlightStationIds`; si es `null`/ausente, no
       resaltar nada.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.2, 6.3_
-  - [ ] 2.2 Añadir la capa de hitboxes de Tramo y la clase de confirmación
+  - [x] 2.2 Añadir la capa de hitboxes de Tramo y la clase de confirmación
     - Añadir las props opcionales `onLineSegmentPointerDown?` y `confirmingLineId?`.
     - Cuando llega `onLineSegmentPointerDown`, dibujar `data-layer="line-hit"`:
       `<line>` transparentes y anchas por cada Tramo cuyos dos extremos sean Estaciones
@@ -99,19 +99,19 @@ Se respeta estrictamente el diseño aprobado:
     - Cuando llega `confirmingLineId`, aplicar al grupo `data-line-id` correspondiente
       la clase/atributo que dispara la transición CSS de confirmación.
     - _Requirements: 2.1, 7.1_
-  - [ ]* 2.3 Pruebas RTL de las capas nuevas
+  - [x]* 2.3 Pruebas RTL de las capas nuevas
     - `data-layer="ghost"` contiene `<polyline>` solo cuando llega `ghostPolyline`;
       `data-layer="candidate"` resalta solo con `candidateStationId`;
       `data-layer="line-hit"` existe solo con `onLineSegmentPointerDown` y dispara el
       callback con `{lineId,index,a,b}`; `confirmingLineId` marca el grupo correcto.
     - _Requirements: 2.1, 5.2, 5.4, 6.2, 6.3, 7.1_
-  - [ ] 2.4 Prueba de no-regresión del Board (API sin cambios)
+  - [x] 2.4 Prueba de no-regresión del Board (API sin cambios)
     - Verificar que el Board renderizado solo con las props existentes (sin ninguna de
       las nuevas) produce una salida idéntica: capas `ghost`/`candidate`/`line-hit`
       vacías o ausentes y ninguna clase de confirmación. Confirmar que el
       Modo_Evaluación y sus pruebas existentes siguen en verde.
     - _Requirements: 11.2, 11.5_
-  - [ ] 2.5 Checkpoint
+  - [x] 2.5 Checkpoint
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar la suite
       en verde; detenerse y esperar el visto bueno de Sergio.
 

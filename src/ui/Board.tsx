@@ -19,6 +19,7 @@ import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap, StationData } from '../core/map'
 import type { Line } from '../core/expanded'
 import type { Passenger } from '../core/passengers'
+import type { LineSegmentGrab } from './useLineDraw'
 import { StationShape } from './shapes'
 import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
@@ -153,6 +154,40 @@ export interface BoardProps {
    */
   ghostSegment?: { from: { x: number; y: number }; to: { x: number; y: number } } | null
   /**
+   * Fantasma del Gesto_de_Trazado del Modo_Partida como POLILÍNEA (feature
+   * partida-trazado, Req 5.2). Coordenadas del MAPA. ADITIVA: si se pasa, la
+   * capa `data-layer="ghost"` dibuja un `<polyline>` (fill none, trazo
+   * discontinuo) por estos puntos; si no, la capa usa el `ghostSegment` simple
+   * del Modo_Evaluación (ambas rutas coexisten sin interferir). Si ambas son
+   * nulas/ausentes, la capa queda vacía.
+   */
+  ghostPolyline?: { points: { x: number; y: number }[] } | null
+  /**
+   * Estación_Candidata a resaltar bajo el cursor durante el Gesto_de_Trazado
+   * (Req 6.2). ADITIVA: si se pasa, la capa `data-layer="candidate"` dibuja un
+   * halo propio sobre esa Estación, VISUALMENTE DISTINTO del halo ámbar de
+   * `highlightStationIds` (azul con menor opacidad). Si es `null`/ausente, no se
+   * resalta nada.
+   */
+  candidateStationId?: number | null
+  /**
+   * Agarre de un Tramo (Req 2, D6). ADITIVA: si se pasa, el Board dibuja la capa
+   * `data-layer="line-hit"` con un `<line>` TRANSPARENTE y ancho por cada Tramo
+   * de cada Línea cuyos dos extremos sean Estaciones visibles, con
+   * `data-line-id`/`data-seg-index`, situada DEBAJO de `data-layer="stations"` y
+   * por encima de `data-layer="lines"`, y llama a este callback con
+   * `{ lineId, index, a, b }` en `onPointerDown` (con `stopPropagation`, para que
+   * el vértice tenga prioridad). Si no se pasa, la capa NO se dibuja.
+   */
+  onLineSegmentPointerDown?: (grab: LineSegmentGrab, e: ReactPointerEvent) => void
+  /**
+   * Id de la Línea en animación de confirmación de trazo (Req 7.1). ADITIVA: si
+   * se pasa, el grupo `data-line-id` correspondiente recibe la clase
+   * `tg-line-confirming` y `data-confirming="true"` para disparar la transición
+   * CSS (≤400ms). Si es `null`/ausente, ningún grupo lleva la marca.
+   */
+  confirmingLineId?: number | null
+  /**
    * Encuadre ya interpolado por la UI (Modo_Partida, Task 3.5). ADITIVA y SOLO
    * VISUAL: si se pasa, Board usa esta cadena como atributo `viewBox` del SVG en
    * lugar de `computeViewBox(stageStations)`; si no, calcula el encuadre de V_k
@@ -170,6 +205,15 @@ const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
 const GHOST_COLOR = '#9aa0a6' // gris tenue para el trazo fantasma del Arrastre
 const GHOST_WIDTH = 4
 const GHOST_DASH = '8 6' // discontinuo para distinguirlo de las Líneas
+// Estación_Candidata del Gesto_de_Trazado (Req 6.2): halo AZUL semitransparente,
+// distinto del ámbar de `highlightStationIds` (trazo pendiente del Modo_Evaluación).
+const CANDIDATE_COLOR = '#1565c0'
+const CANDIDATE_HALO_EXTRA = 8 // radio del halo = STATION_RADIUS + extra
+const CANDIDATE_HALO_WIDTH = 3
+const CANDIDATE_OPACITY = 0.7
+// Hitbox de Tramo (Req 2, D6): línea transparente y ancha, solo para capturar
+// el `pointerdown` sobre un Tramo sin alterar el aspecto de la Línea.
+const SEGMENT_HIT_WIDTH = 16
 const OPTIMAL_COLOR = '#ff8800' // naranja destacado para los Caminos_Óptimos
 const OPTIMAL_WIDTH = 3
 const OPTIMAL_DASH = '4 4' // punteado para diferenciarlos de las Líneas
@@ -289,6 +333,10 @@ export function Board({
   onBoardPointerMove,
   onBoardPointerUp,
   ghostSegment,
+  ghostPolyline,
+  candidateStationId,
+  onLineSegmentPointerDown,
+  confirmingLineId,
   viewBoxOverride,
 }: BoardProps): JSX.Element {
   // V_k COMPLETO de la etapa (Req 12.2, 12.6). Se usa para el `viewBox` (encuadre
@@ -455,11 +503,17 @@ export function Board({
             strokeDasharray: dash,
           }
 
+          // Animación de confirmación de trazo (Req 7.1): el grupo de la Línea
+          // que acaba de cambiar recibe la clase/atributo que dispara la
+          // transición CSS (≤400ms). ADITIVO: sin `confirmingLineId`, nada cambia.
+          const confirming = confirmingLineId != null && confirmingLineId === line.id
           return (
             <g
               key={`line-${line.id}`}
               data-line-id={line.id}
               data-retiring={retiring ? 'true' : 'false'}
+              data-confirming={confirming ? 'true' : undefined}
+              className={confirming ? 'tg-line-confirming' : undefined}
             >
               {!hasOffset
                 ? centers.length > 0 && (
@@ -494,24 +548,124 @@ export function Board({
         })}
       </g>
 
-      {/* Trazo fantasma del Arrastre (Task 3.1, Req 2.2). Capa por encima de las
-          Líneas y por debajo de las Estaciones, para que el origen/destino bajo
-          el cursor queden visibles. Si no hay `ghostSegment`, la capa va vacía. */}
+      {/* Hitboxes de Tramo (feature partida-trazado, Req 2, D6). Capa ADITIVA:
+          solo se dibuja si llega `onLineSegmentPointerDown`. Va DEBAJO de
+          `data-layer="stations"` y POR ENCIMA de `data-layer="lines"`, para que
+          un `pointerdown` cerca de un vértice agarre la Estación (su capa usa
+          stopPropagation) y no el Tramo. Cada `<line>` es transparente y ancha,
+          lleva `data-line-id`/`data-seg-index` y, en `onPointerDown` (solo
+          ratón), llama al callback con `{ lineId, index, a, b }` deteniendo la
+          propagación. Solo se generan Tramos cuyos dos extremos sean Estaciones
+          visibles; `index` es la posición del extremo derecho `b` (contrato de
+          `insert` A—X—B). Los ciclos NO generan hitbox de cierre (el cierre no
+          es un Tramo interior insertable). */}
+      {onLineSegmentPointerDown !== undefined && (
+        <g data-layer="line-hit">
+          {(lines ?? []).flatMap((line) => {
+            const seq = line.stations
+            const hits: JSX.Element[] = []
+            for (let i = 0; i + 1 < seq.length; i++) {
+              const aId = seq[i]
+              const bId = seq[i + 1]
+              // Solo Tramos con ambos extremos visibles (Req 2, 6.5).
+              if (!visibleIds.has(aId) || !visibleIds.has(bId)) continue
+              const a = pos(aId)
+              const b = pos(bId)
+              if (a === undefined || b === undefined) continue
+              const index = i + 1 // posición de `b` en line.stations (extremo derecho)
+              hits.push(
+                <line
+                  key={`hit-${line.id}-${i}`}
+                  data-line-id={line.id}
+                  data-seg-index={index}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  stroke="transparent"
+                  strokeWidth={SEGMENT_HIT_WIDTH}
+                  strokeLinecap="round"
+                  style={{ cursor: 'pointer' }}
+                  onPointerDown={(ev) => {
+                    if (ev.pointerType !== 'mouse') return
+                    ev.stopPropagation()
+                    onLineSegmentPointerDown(
+                      { lineId: line.id, index, a: aId, b: bId },
+                      ev,
+                    )
+                  }}
+                />,
+              )
+            }
+            return hits
+          })}
+        </g>
+      )}
+
+      {/* Trazo fantasma del Arrastre. Capa por encima de las Líneas y por debajo
+          de las Estaciones, para que el origen/destino bajo el cursor queden
+          visibles. Dos rutas MUTUAMENTE EXCLUYENTES que coexisten sin interferir:
+            - Modo_Partida (feature partida-trazado, Req 5.2): si llega
+              `ghostPolyline` con ≥2 puntos, se dibuja un `<polyline>` por sus
+              puntos (fill none, trazo discontinuo gris).
+            - Modo_Evaluación (Task 3.1, Req 2.2): si en cambio llega
+              `ghostSegment`, se dibuja la línea simple de siempre.
+          Si ambas son nulas/ausentes, la capa va vacía. */}
       <g data-layer="ghost">
-        {ghostSegment != null && (
-          <line
-            data-ghost-segment="true"
-            x1={ghostSegment.from.x}
-            y1={ghostSegment.from.y}
-            x2={ghostSegment.to.x}
-            y2={ghostSegment.to.y}
+        {ghostPolyline != null && ghostPolyline.points.length >= 2 ? (
+          <polyline
+            data-ghost-polyline="true"
+            points={ghostPolyline.points.map((p) => `${p.x},${p.y}`).join(' ')}
+            fill="none"
             stroke={GHOST_COLOR}
             strokeWidth={GHOST_WIDTH}
             strokeLinecap="round"
+            strokeLinejoin="round"
             strokeDasharray={GHOST_DASH}
             opacity={0.7}
           />
+        ) : (
+          ghostSegment != null && (
+            <line
+              data-ghost-segment="true"
+              x1={ghostSegment.from.x}
+              y1={ghostSegment.from.y}
+              x2={ghostSegment.to.x}
+              y2={ghostSegment.to.y}
+              stroke={GHOST_COLOR}
+              strokeWidth={GHOST_WIDTH}
+              strokeLinecap="round"
+              strokeDasharray={GHOST_DASH}
+              opacity={0.7}
+            />
+          )
         )}
+      </g>
+
+      {/* Resalte de la Estación_Candidata (feature partida-trazado, Req 6.2).
+          Capa ADITIVA por encima del fantasma y por debajo de las Estaciones: un
+          halo AZUL semitransparente sobre la Estación bajo el cursor, distinto
+          del ámbar de `highlightStationIds`. Si `candidateStationId` es
+          null/ausente o la Estación no es visible, la capa queda vacía. */}
+      <g data-layer="candidate">
+        {(() => {
+          if (candidateStationId == null) return null
+          if (!visibleIds.has(candidateStationId)) return null
+          const s = pos(candidateStationId)
+          if (s === undefined) return null
+          return (
+            <circle
+              data-candidate-station={candidateStationId}
+              cx={s.x}
+              cy={s.y}
+              r={STATION_RADIUS + CANDIDATE_HALO_EXTRA}
+              fill="none"
+              stroke={CANDIDATE_COLOR}
+              strokeWidth={CANDIDATE_HALO_WIDTH}
+              opacity={CANDIDATE_OPACITY}
+            />
+          )
+        })()}
       </g>
 
       {/* Estaciones de V_k con forma por Tipo — Req 12.3 */}
