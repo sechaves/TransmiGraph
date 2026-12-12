@@ -33,9 +33,10 @@
 //
 // Fuera de alcance aquí (Fase 2): pantallas finales de derrota/victoria.
 
-import { useMemo, useState, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import type { GameMap } from '../core/map'
 import type { Passenger } from '../core/passengers'
+import type { LineEdit } from '../core/lines'
 import { createGame } from '../core/sim/step'
 import { useGameLoop } from './useGameLoop'
 import { useLineDraw } from './useLineDraw'
@@ -93,23 +94,53 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // Trazado de Líneas en vivo (feature partida-trazado, Req 1–6, 9). El hook
   // `useLineDraw` traduce el Gesto_de_Trazado (agarre de Estación/Tramo →
   // encadenado → soltar) en uno o varios `LineEdit` y los emite por el callback
-  // que recibe. Le pasamos `edit` del Game_Loop: así cada edición se ENCOLA con
-  // `queueEdit` y la aplica el próximo `step`, sin detener el Reloj (el bucle de
-  // rAF sigue corriendo). `visibleStations` (ver más abajo, Task 3.1) alimenta
-  // el enganche tolerante; `handlers`, `ghostPolyline` y `candidateStationId`
-  // se cablean al Board en Task 3.1.
-  //
-  // Nota: la lista de Estaciones enganchables se deriva de `state.stage` y del
-  // revelado progresivo más abajo; aquí se declara el hook con una proyección
-  // temporal que Task 3.1 reemplaza por la lista revelada.
-  const visibleStations = useMemo(
-    () =>
-      map
-        .visibleAt(state.stage)
-        .map((s) => ({ id: s.id, x: s.x, y: s.y })),
-    [map, state.stage],
+  // que recibe. Le pasamos `queueEdit` (ver abajo): cada edición se ENCOLA con
+  // `edit` del Game_Loop y la aplica el próximo `step`, sin detener el Reloj (el
+  // bucle de rAF sigue corriendo). El hook se declara más abajo, tras derivar
+  // `visibleStations` del revelado progresivo (Task 3.1).
+
+  // Animación de confirmación de trazo (Task 3.2, Req 7.1-7.3). `confirmingLineId`
+  // es un estado EFÍMERO que marca durante ≤400ms el grupo de la Línea que
+  // acaba de cambiar por un edit propio. No pausa el loop de rAF: es solo una
+  // clase CSS en el Board. El temporizador se limpia en el desmontaje.
+  const [confirmingLineId, setConfirmingLineId] = useState<number | null>(null)
+  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Firma de las Líneas antes del próximo edit propio, para detectar qué Línea
+  // cambió (o cuál es la nueva de un `create`) cuando `state.lines` se actualice.
+  const pendingConfirm = useRef<{ before: Set<number>; target: number | null } | null>(null)
+
+  const markConfirming = useCallback((lineId: number): void => {
+    if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
+    setConfirmingLineId(lineId)
+    confirmTimer.current = setTimeout(() => {
+      setConfirmingLineId(null)
+      confirmTimer.current = null
+    }, 400)
+  }, [])
+
+  // Limpieza del temporizador al desmontar (Req 7: no fugar timers).
+  useEffect(() => {
+    return () => {
+      if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
+    }
+  }, [])
+
+  // `queueEdit` reenvía cada `LineEdit` del hook a `edit` del Game_Loop
+  // (`queueEdit`) y deja constancia del estado de Líneas PREVIO para la
+  // animación de confirmación. El hook ya emite los `extend` del encadenado EN
+  // ORDEN (uno por estación, origen = Punta), invocando este callback una vez
+  // por edit; aquí solo se reenvía y se registra el objetivo a confirmar. Para
+  // `create` el id lo asigna el Core: se detecta como la Línea nueva al observar
+  // `state.lines`.
+  const queueEdit = useCallback(
+    (e: LineEdit): void => {
+      const before = new Set(state.lines.map((l) => l.id))
+      const target = e.type === 'create' ? null : e.line
+      pendingConfirm.current = { before, target }
+      edit(e)
+    },
+    [edit, state.lines],
   )
-  const { handlers } = useLineDraw(map, state.lines, visibleStations, edit)
 
   // Buses interpolados (Req 5.1–5.4, 9.4). El hook corre su propio bucle de rAF,
   // lee `state.buses`/`map`/`state.lines` y devuelve `BusView[]` con la posición
@@ -162,6 +193,51 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     [revealTimes, state.time],
   )
 
+  // Estaciones enganchables del Gesto_de_Trazado (Task 3.1, Req 6.5): V_k de la
+  // Etapa vigente INTERSECADO con el revelado progresivo, proyectadas a
+  // `{id,x,y}` con `map.stations`. Solo las Estaciones ya visibles enganchan.
+  const visibleStations = useMemo(
+    () =>
+      map
+        .visibleAt(state.stage)
+        .filter((s) => revealed.has(s.id))
+        .map((s) => ({ id: s.id, x: s.x, y: s.y })),
+    [map, state.stage, revealed],
+  )
+
+  // Trazado en vivo: el hook traduce el gesto en `LineEdit`(s) que `queueEdit`
+  // encola en orden. `ghostPolyline` y `candidateStationId` se dibujan en el
+  // Board durante el gesto; se retiran al soltar (el hook devuelve `null`).
+  const { ghostPolyline, candidateStationId, handlers } = useLineDraw(
+    map,
+    state.lines,
+    visibleStations,
+    queueEdit,
+  )
+
+  // Observa cambios en `state.lines` tras un edit propio para disparar la
+  // animación de confirmación (Task 3.2, Req 7.1). Para `create` la Línea a
+  // confirmar es la NUEVA (presente ahora y no antes); para `extend`/`insert`
+  // es la propia Línea editada. Si no hubo cambio real (el Core rechazó el edit
+  // con un Aviso), no se anima nada y se descarta el pendiente.
+  useEffect(() => {
+    const pending = pendingConfirm.current
+    if (pending === null) return
+    const current = state.lines.map((l) => l.id)
+    const currentSet = new Set(current)
+    let lineId: number | null = pending.target
+    if (lineId === null) {
+      // `create`: la Línea nueva es el id presente ahora y ausente antes.
+      const added = current.find((id) => !pending.before.has(id))
+      lineId = added ?? null
+    } else if (!currentSet.has(lineId)) {
+      // El Core rechazó la edición (p. ej. RETIRING): la Línea no está → no animar.
+      lineId = null
+    }
+    pendingConfirm.current = null
+    if (lineId !== null) markConfirming(lineId)
+  }, [state.lines, markConfirming])
+
   // Encuadre con alejamiento gradual del zoom (Task 3.7, Req 2.1, 2.4). El
   // objetivo se deriva de V_k COMPLETO de la Etapa vigente, igual que hoy
   // (no toca el modelo); `useAnimatedViewBox` lo interpola de forma suave por
@@ -196,8 +272,12 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           omegaByOrigin={omegaByOrigin}
           buses={busesView}
           onStationPointerDown={handlers.onStationPointerDown}
+          onLineSegmentPointerDown={handlers.onLineSegmentPointerDown}
           onBoardPointerMove={handlers.onBoardPointerMove}
           onBoardPointerUp={handlers.onBoardPointerUp}
+          ghostPolyline={ghostPolyline}
+          candidateStationId={candidateStationId}
+          confirmingLineId={confirmingLineId}
           viewBoxOverride={viewBox}
           ariaLabel="Mapa de la partida en vivo"
         />

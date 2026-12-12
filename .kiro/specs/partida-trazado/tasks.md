@@ -115,34 +115,34 @@ Se respeta estrictamente el diseño aprobado:
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar la suite
       en verde; detenerse y esperar el visto bueno de Sergio.
 
-- [ ] 3. Cableado en `MatchView.tsx`
-  - [ ] 3.1 Conectar el hook y las props del Board
+- [x] 3. Cableado en `MatchView.tsx`
+  - [x] 3.1 Conectar el hook y las props del Board
     - Derivar `visibleStations` de `state.stage` y las Estaciones reveladas, proyectadas
       a `{id,x,y}` con `map.stations`, y llamar a
       `useLineDraw(map, state.lines, visibleStations, edit)`.
     - Pasar al Board `ghostPolyline`, `candidateStationId`, `onLineSegmentPointerDown`
       (de `handlers`) y `confirmingLineId`, sin tocar las props ya existentes.
     - _Requirements: 6.5, 9.1, 9.3_
-  - [ ] 3.2 Encolar el encadenado y disparar la animación de confirmación
+  - [x] 3.2 Encolar el encadenado y disparar la animación de confirmación
     - Reenviar cada `LineEdit` del hook a `queueEdit`; cuando el origen es una Punta,
       encolar los `extend` del encadenado EN ORDEN.
     - Observar cambios en `state.lines` tras un edit propio y marcar `confirmingLineId`
       durante ≤ 400 ms con un temporizador que se limpia en el desmontaje, sin pausar
       el loop de rAF.
     - _Requirements: 1.2, 2.4, 4.3, 4.5, 7.1, 7.2, 7.3, 9.3, 9.4, 10.1, 10.2_
-  - [ ]* 3.3 Pruebas RTL de integración
+  - [x]* 3.3 Pruebas RTL de integración
     - `pointerdown` sobre Estación suelta → move → `pointerup`: `queueEdit` recibe
       `create`; hitbox de Tramo → `pointerup` sobre X: `insert` con el índice del Tramo;
       `data-layer="ghost"` tiene `<polyline>` durante el gesto y queda vacía al soltar;
       la candidata se resalta; `pointerType` táctil no arranca gesto; el reloj del HUD
       sigue avanzando durante y después del gesto.
     - _Requirements: 1.2, 2.1, 5.1, 5.2, 5.3, 5.4, 6.2, 6.3, 7.3, 9.3_
-  - [ ]* 3.4 Pruebas de la animación de confirmación (timers controlados)
+  - [x]* 3.4 Pruebas de la animación de confirmación (timers controlados)
     - Con timers simulados, tras aplicar un edit MatchView marca `confirmingLineId` y lo
       limpia a ≤ 400 ms; el grupo `data-line-id` recibe el atributo/clase de animación;
       `state.time` avanza mientras la animación está activa.
     - _Requirements: 7.1, 7.2, 7.3_
-  - [ ] 3.5 Checkpoint final
+  - [x] 3.5 Checkpoint final
     - Correr `npm test -- --run`, `npm run lint` y `npm run build`; confirmar que la
       suite completa del proyecto queda en verde (incluidas las pruebas del
       Modo_Evaluación y la no-regresión del Board); detenerse y esperar el visto bueno
