@@ -73,14 +73,14 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Añadir estilos `.tg-github-link` y `.tg-start-footer` en `app.css`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4_
 
-- [-] 5. Checkpoint 1 — suite verde (tareas 1–4)
+- [x] 5. Checkpoint 1 — suite verde (tareas 1–4)
   - Ejecutar `npm test && npm run lint && npm run build`.
   - Corregir cualquier error de tipo, lint o test antes de continuar.
   - Actualizar snapshots rotos con `vitest --run --update-snapshots` si el cambio de paleta los rompe.
   - Preguntar al usuario si tiene dudas antes de seguir.
 
-- [ ] 6. Desvíos Bézier en Board para estaciones interferentes (S9)
-  - [~] 6.1 Crear módulo puro `src/ui/bezierDesvio.ts`
+- [x] 6. Desvíos Bézier en Board para estaciones interferentes (S9)
+  - [x] 6.1 Crear módulo puro `src/ui/bezierDesvio.ts`
     - Implementar `distPointSegment(px,py,ax,ay,bx,by): number` usando proyección paramétrica.
     - Implementar `bezierControlPoint(ax,ay,bx,by,sx,sy): {cx:number,cy:number}` que calcula el punto a 20 unidades perpendiculares al midpoint, en la dirección opuesta a S.
     - Implementar `bezierDesvio(ax,ay,bx,by,cx,cy): string` que retorna `M ax ay Q cx cy bx by`.
@@ -88,7 +88,7 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Manejar el caso degenerado A === B: `bezierDesvio` retorna `M ax ay L bx by`.
     - _Requirements: 9.1, 9.3, 9.4, 9.5_
 
-  - [ ]* 6.2 Property tests de `bezierDesvio`
+  - [x]* 6.2 Property tests de `bezierDesvio`
     - Crear `src/ui/bezierDesvio.property.test.ts`.
     - **Property 6: Interferencia detecta exactamente estaciones a < 25 unidades**
     - **Validates: Requirements 9.1**
@@ -101,18 +101,18 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Feature: mejoras-visual, Property 8: bezierDesvio retorna siempre un path SVG válido
     - _Requirements: 9.1, 9.3, 9.5_
 
-  - [~] 6.3 Integrar desvíos en `Board.tsx`
+  - [x] 6.3 Integrar desvíos en `Board.tsx`
     - En `src/ui/Board.tsx`, capa `data-layer="lines"`: para cada segmento A→B de cada línea, llamar a `nearestInterferingStation` con las estaciones del mapa que no pertenezcan a esa línea.
     - Si resultado es `null` → renderizar `<line x1 y1 x2 y2 />` con los atributos existentes.
     - Si resultado no es `null` → calcular `bezierControlPoint` y renderizar `<path d={bezierDesvio(...)} />` con los mismos atributos `stroke`, `strokeWidth`, `data-line-id`.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.6_
 
-  - [ ]* 6.4 Test de ejemplo en Board para segmento sin y con interferencia
+  - [x]* 6.4 Test de ejemplo en Board para segmento sin y con interferencia
     - En `src/ui/Board.test.tsx`: añadir un caso donde una estación ajena esté a < 25 unidades del segmento y verificar que el elemento renderizado es un `<path>` con un atributo `d` que empieza por "M" y contiene "Q".
     - Añadir un caso sin estaciones interferentes y verificar que se renderiza `<line>`.
     - _Requirements: 9.2, 9.3_
 
-- [~] 7. Checkpoint 2 — suite verde (tareas 1–6)
+- [-] 7. Checkpoint 2 — suite verde (tareas 1–6)
   - Ejecutar `npm test && npm run lint && npm run build`.
   - Corregir cualquier error de tipo, lint o test antes de continuar.
   - Preguntar al usuario si tiene dudas antes de seguir.

@@ -125,6 +125,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797134551151
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797136882283
       }
     ],
     "6.1 Crear módulo puro `src/ui/bezierDesvio.ts`": [
@@ -132,6 +137,16 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133365812
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797136919586
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137235271
       }
     ],
     "6.3 Integrar desvíos en `Board.tsx`": [
@@ -139,6 +154,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366017
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137237610
       }
     ],
     "7. Checkpoint 2 — suite verde (tareas 1–6)": [
@@ -146,6 +166,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366187
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137239811
       }
     ],
     "8.1 Crear componente `src/ui/LinePanel.tsx`": [
@@ -230,6 +255,27 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797134536748
+      }
+    ],
+    "6.2 Property tests de `bezierDesvio`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137236130
+      }
+    ],
+    "6. Desvíos Bézier en Board para estaciones interferentes (S9)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137237819
+      }
+    ],
+    "6.4 Test de ejemplo en Board para segmento sin y con interferencia": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137238999
       }
     ]
   }

@@ -25,6 +25,11 @@ import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
 import { waitLevel, waitRadius } from './matchFormat'
 import { computeViewBox } from './viewBox'
+import {
+  bezierControlPoint,
+  bezierDesvio,
+  nearestInterferingStation,
+} from './bezierDesvio'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -512,16 +517,37 @@ export function Board({
             .map((id) => ({ id, s: pos(id) }))
             .filter((e): e is { id: number; s: StationData } => e.s !== undefined)
 
-          // Tramos consecutivos con su offset perpendicular por tramo.
+          // Estaciones VISIBLES ajenas a esta Línea: candidatas a interferir con
+          // sus tramos (Req 9.1). Se excluyen las Estaciones que la propia Línea
+          // recorre para que una Línea nunca se desvíe de sus propias paradas.
+          const ownIds = new Set(line.stations)
+          const interferers = visible.filter((s) => !ownIds.has(s.id))
+
+          // Tramos consecutivos con su offset perpendicular por tramo y, para los
+          // extremos ya desplazados por el offset, la Estación ajena más cercana
+          // (si la hay a < 25 u.) que justifica un desvío Bézier (Req 9.1, 9.3).
           const segments = centers.slice(0, -1).map((from, i) => {
             const to = centers[i + 1]
-            return {
-              from,
-              to,
-              offset: lineOffsets.offsetFor(from.id, to.id, line.id),
-            }
+            const offset = lineOffsets.offsetFor(from.id, to.id, line.id)
+            // Extremos del tramo ya DESPLAZADOS por el offset perpendicular, para
+            // que el desvío se calcule sobre el trazo realmente dibujado (Req 9).
+            const dx = to.s.x - from.s.x
+            const dy = to.s.y - from.s.y
+            const len = Math.hypot(dx, dy)
+            const nx = len === 0 ? 0 : -dy / len
+            const ny = len === 0 ? 0 : dx / len
+            const ox = nx * offset
+            const oy = ny * offset
+            const a = { x: from.s.x + ox, y: from.s.y + oy }
+            const b = { x: to.s.x + ox, y: to.s.y + oy }
+            const interfering = nearestInterferingStation(
+              { ax: a.x, ay: a.y, bx: b.x, by: b.y },
+              interferers,
+            )
+            return { from, to, offset, a, b, interfering }
           })
           const hasOffset = segments.some((seg) => seg.offset !== 0)
+          const hasDesvio = segments.some((seg) => seg.interfering !== null)
 
           const commonStroke = {
             stroke: line.color,
@@ -543,8 +569,10 @@ export function Board({
               data-confirming={confirming ? 'true' : undefined}
               className={confirming ? 'tg-line-confirming' : undefined}
             >
-              {!hasOffset
+              {!hasOffset && !hasDesvio
                 ? centers.length > 0 && (
+                    // Camino rápido SIN offset NI desvío: un único <polyline> por
+                    // los centros, idéntico al comportamiento previo (Req 9.2).
                     <polyline
                       points={centers.map(({ s }) => `${s.x},${s.y}`).join(' ')}
                       fill="none"
@@ -552,21 +580,36 @@ export function Board({
                     />
                   )
                 : segments.map((seg) => {
-                    // Normal unitaria del segmento (b-a): perp = (-dy, dx).
-                    const dx = seg.to.s.x - seg.from.s.x
-                    const dy = seg.to.s.y - seg.from.s.y
-                    const len = Math.hypot(dx, dy)
-                    const nx = len === 0 ? 0 : -dy / len
-                    const ny = len === 0 ? 0 : dx / len
-                    const ox = nx * seg.offset
-                    const oy = ny * seg.offset
+                    // Extremos del tramo ya desplazados por el offset (seg.a/seg.b).
+                    if (seg.interfering !== null) {
+                      // Hay una Estación ajena a < 25 u.: curvar el tramo con una
+                      // Bézier cuadrática que la esquiva (Req 9.3). El control se
+                      // calcula sobre los extremos YA desplazados por el offset.
+                      const { cx, cy } = bezierControlPoint(
+                        seg.a.x,
+                        seg.a.y,
+                        seg.b.x,
+                        seg.b.y,
+                        seg.interfering.x,
+                        seg.interfering.y,
+                      )
+                      return (
+                        <path
+                          key={`seg-${seg.from.id}-${seg.to.id}`}
+                          d={bezierDesvio(seg.a.x, seg.a.y, seg.b.x, seg.b.y, cx, cy)}
+                          fill="none"
+                          {...commonStroke}
+                        />
+                      )
+                    }
+                    // Sin interferencia: tramo recto (desplazado por el offset si lo hay).
                     return (
                       <line
                         key={`seg-${seg.from.id}-${seg.to.id}`}
-                        x1={seg.from.s.x + ox}
-                        y1={seg.from.s.y + oy}
-                        x2={seg.to.s.x + ox}
-                        y2={seg.to.s.y + oy}
+                        x1={seg.a.x}
+                        y1={seg.a.y}
+                        x2={seg.b.x}
+                        y2={seg.b.y}
                         {...commonStroke}
                       />
                     )
