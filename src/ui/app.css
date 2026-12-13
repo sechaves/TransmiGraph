@@ -13,43 +13,41 @@
    ========================================================================= */
 
 :root {
-  /* --- Superficies: azul nocturno con leve matiz frío --- */
-  --tg-bg: #0d1322;          /* lienzo de la app */
-  --tg-bg-2: #111a2e;        /* fondo del mapa (protagonista) */
-  --tg-surface: #18223a;     /* tarjetas y barras */
-  --tg-surface-2: #212e4a;   /* tarjetas internas / controles */
-  --tg-surface-3: #2a3a5c;   /* hover de controles */
-  --tg-border: #31425f;      /* bordes sutiles */
-  --tg-border-strong: #43567a;
+  /* --- Paleta negro/blanco (Req 2.1) --- */
+  --tg-bg: #0a0a0a;          /* lienzo de la app (fondo más oscuro) */
+  --tg-surface: #141414;     /* tarjetas y barras */
+  --tg-elevated: #1e1e1e;    /* superficies elevadas (controles, hover) */
+  --tg-border: #2a2a2a;      /* bordes sutiles */
+  --tg-text: #ffffff;        /* texto principal */
+  --tg-text-muted: #888888;  /* texto secundario */
+  --tg-accent: #ffffff;      /* acento (blanco) */
 
-  /* --- Texto --- */
-  --tg-text: #eef3fb;
-  --tg-text-dim: #9fb2cf;
-  --tg-text-faint: #6c7d9c;
-
-  /* --- Acentos troncales (naranja/rojo TransMilenio) --- */
-  --tg-accent: #f5a623;      /* naranja estación */
-  --tg-accent-hi: #ffbd4a;   /* naranja claro (hover) */
-  --tg-accent-2: #d9541e;    /* rojo troncal */
-  --tg-accent-2-hi: #ef6a33;
-
-  /* --- Estado --- */
-  --tg-ok: #38b26b;
-  --tg-ok-hi: #49c67d;
-  --tg-warn-bg: #3a2a12;
-  --tg-warn-border: var(--tg-accent);
-  --tg-warn-text: #ffe3b0;
+  /* --- Alias de compatibilidad: tokens heredados del tema anterior
+     redirigidos a la nueva paleta negro/blanco para no romper selectores.
+     No introducen colores propios; todo apunta a las 7 variables canónicas. --- */
+  --tg-bg-2: var(--tg-bg);
+  --tg-surface-2: var(--tg-elevated);
+  --tg-surface-3: var(--tg-elevated);
+  --tg-border-strong: var(--tg-border);
+  --tg-text-dim: var(--tg-text-muted);
+  --tg-text-faint: var(--tg-text-muted);
+  --tg-accent-hi: var(--tg-accent);
+  --tg-accent-2: var(--tg-text-muted);
+  --tg-accent-2-hi: var(--tg-text);
+  --tg-ok: var(--tg-text);
+  --tg-ok-hi: var(--tg-text);
+  --tg-warn-bg: var(--tg-elevated);
+  --tg-warn-border: var(--tg-border);
+  --tg-warn-text: var(--tg-text);
+  --tg-avenue: var(--tg-border);
 
   /* --- Geometría / tipografía / sombra --- */
   --tg-radius: 10px;
   --tg-radius-lg: 14px;
-  --tg-font: 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --tg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
-  --tg-shadow-bar: 0 2px 10px rgba(0, 0, 0, 0.35);
-  --tg-focus: 0 0 0 3px rgba(245, 166, 35, 0.45);
-
-  /* Compatibilidad: token heredado usado en algún punto del mapa. */
-  --tg-avenue: #3a465c;
+  --tg-font: 'Inter', system-ui, sans-serif;
+  --tg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --tg-shadow-bar: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --tg-focus: 0 0 0 3px rgba(255, 255, 255, 0.45);
 
   color-scheme: dark;
 }
@@ -63,7 +61,7 @@ html, body, #root {
 }
 
 body {
-  font-family: var(--tg-font);
+  font-family: 'Inter', system-ui, sans-serif;
   background: var(--tg-bg);
   color: var(--tg-text);
   -webkit-font-smoothing: antialiased;
@@ -117,9 +115,9 @@ body {
 .tg-btn--primary {
   background: var(--tg-accent);
   border-color: var(--tg-accent);
-  color: #241704;
+  color: var(--tg-bg);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.25);
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.15);
 }
 .tg-btn--primary:hover:not(:disabled) {
   background: var(--tg-accent-hi);
@@ -138,10 +136,24 @@ body {
   color: var(--tg-text);
 }
 
+/* Botón ghost con contorno blanco (mejoras-visual, Req 3.1/3.2): fondo
+   transparente y borde del color de texto, para los controles del HUD. */
+.tg-btn--ghost-white {
+  background: transparent;
+  border: 1px solid var(--tg-text);
+  color: var(--tg-text);
+}
+.tg-btn--ghost-white:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--tg-text);
+  color: var(--tg-text);
+}
+
 /* ============================================================================
    Pantalla de inicio
    ========================================================================= */
 .tg-start {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -151,8 +163,8 @@ body {
   text-align: center;
   padding: 2rem;
   background:
-    radial-gradient(circle at 50% 22%, rgba(245, 166, 35, 0.10) 0%, transparent 45%),
-    radial-gradient(circle at 50% 38%, #1a2744 0%, var(--tg-bg) 70%);
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.05) 0%, transparent 45%),
+    radial-gradient(circle at 50% 38%, var(--tg-surface) 0%, var(--tg-bg) 70%);
 }
 .tg-start h1 {
   font-size: 3.2rem;
@@ -180,13 +192,52 @@ body {
 .tg-start .tg-editor-link a { color: var(--tg-accent); text-decoration: none; }
 .tg-start .tg-editor-link a:hover { text-decoration: underline; }
 
+/* Enlace a GitHub (Req 6.1, 6.4): discreto, anclado arriba a la derecha de la
+   pantalla de inicio. Texto muted que se aclara al pasar el cursor. */
+.tg-github-link {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--tg-text-muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--tg-border);
+  border-radius: 999px;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+.tg-github-link:hover {
+  color: var(--tg-text);
+  border-color: var(--tg-text);
+}
+.tg-github-link .tg-github-icon { display: block; }
+
+/* Footer de créditos (Req 6.2): texto muted pequeño, centrado al pie de la
+   pantalla de inicio. */
+.tg-start-footer {
+  position: absolute;
+  bottom: 1rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--tg-text-muted);
+  font-size: 0.75rem;
+  padding: 0 1rem;
+  border-top: 1px solid var(--tg-border);
+  padding-top: 0.75rem;
+  margin: 0 1.5rem;
+}
+
 /* ============================================================================
    Modal de instrucciones
    ========================================================================= */
 .tg-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 14, 0.74);
+  background: rgba(0, 0, 0, 0.74);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -211,7 +262,7 @@ body {
   width: 1.8rem; height: 1.8rem;
   border-radius: 50%;
   background: var(--tg-accent);
-  color: #241704;
+  color: var(--tg-bg);
   font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
@@ -225,7 +276,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.6rem 1rem;
-  background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
+  background: linear-gradient(180deg, var(--tg-surface) 0%, var(--tg-elevated) 100%);
   border-bottom: 1px solid var(--tg-border);
   box-shadow: var(--tg-shadow-bar);
   z-index: 10;
@@ -264,7 +315,7 @@ body {
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+    radial-gradient(circle at 50% 42%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
   padding: 1rem;
 }
 .tg-game-map svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
@@ -334,7 +385,7 @@ body {
 .tg-chip:hover { border-color: var(--tg-border-strong); background: var(--tg-surface-2); }
 .tg-chip[aria-pressed="true"], .tg-chip--active {
   background: var(--tg-accent);
-  color: #241704;
+  color: var(--tg-bg);
   border-color: var(--tg-accent);
   font-weight: 600;
 }
@@ -378,7 +429,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+  background: radial-gradient(circle at 50% 42%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
 }
 .tg-result-map svg { width: 100%; height: 100%; }
 .tg-result-panel {
@@ -397,7 +448,7 @@ body {
   letter-spacing: 0.2rem;
   color: var(--tg-accent);
   text-align: center;
-  text-shadow: 0 2px 12px rgba(245, 166, 35, 0.35);
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.25);
 }
 .tg-metrics { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .tg-metrics li {
@@ -443,7 +494,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.6rem 1rem;
-  background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
+  background: linear-gradient(180deg, var(--tg-surface) 0%, var(--tg-elevated) 100%);
   border-bottom: 1px solid var(--tg-border);
   box-shadow: var(--tg-shadow-bar);
 }
@@ -480,7 +531,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+  background: radial-gradient(circle at 50% 42%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
   border-radius: var(--tg-radius);
 }
 .tg-comparison-map svg { width: 100%; height: 100%; }
@@ -500,7 +551,7 @@ body {
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.9rem;
-  background: linear-gradient(180deg, var(--tg-surface) 0%, #141d33 100%);
+  background: linear-gradient(180deg, var(--tg-surface) 0%, var(--tg-elevated) 100%);
   border-bottom: 1px solid var(--tg-border);
   box-shadow: var(--tg-shadow-bar);
   /* Req 10.2: en anchos de laptop los controles (trazar/evaluar/semilla/etapa)
@@ -565,7 +616,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
-  background: radial-gradient(circle at 50% 44%, #16213a 0%, var(--tg-bg-2) 72%);
+  background: radial-gradient(circle at 50% 44%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
 }
 .tg-play-map svg {
   width: 100%;
@@ -578,7 +629,7 @@ body {
   left: 50%;
   bottom: 0.6rem;
   transform: translateX(-50%);
-  background: rgba(16, 24, 40, 0.92);
+  background: rgba(20, 20, 20, 0.92);
   border: 1px solid var(--tg-border);
   color: var(--tg-text-dim);
   padding: 0.35rem 0.8rem;
@@ -658,7 +709,7 @@ body {
   color: var(--tg-accent);
   font-size: 1.4rem;
   margin: 0;
-  text-shadow: 0 1px 8px rgba(245, 166, 35, 0.3);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.2);
 }
 .tg-play-result span { font-size: 0.9rem; color: var(--tg-text); font-variant-numeric: tabular-nums; }
 
@@ -683,14 +734,14 @@ body {
   font-size: 2.6rem;
   letter-spacing: 0.2rem;
   color: var(--tg-accent);
-  text-shadow: 0 2px 12px rgba(245, 166, 35, 0.35);
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.25);
 }
 .final-board {
   width: 100%;
   max-width: 720px;
   flex: 1;
   min-height: 0;
-  background: radial-gradient(circle at 50% 42%, #16213a 0%, var(--tg-bg-2) 72%);
+  background: radial-gradient(circle at 50% 42%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
   border: 1px solid var(--tg-border);
   border-radius: var(--tg-radius);
   box-shadow: var(--tg-shadow-card);
@@ -724,7 +775,7 @@ body {
   font: inherit;
   border: 1px solid var(--tg-accent);
   background: var(--tg-accent);
-  color: #241704;
+  color: var(--tg-bg);
   font-weight: 600;
   padding: 0.6rem 1.1rem;
   border-radius: var(--tg-radius);
@@ -762,7 +813,7 @@ body {
   top: 0.6rem;
   left: 0.6rem;
   z-index: 6;
-  background: rgba(24, 34, 58, 0.92);
+  background: rgba(20, 20, 20, 0.92);
   backdrop-filter: blur(2px);
 }
 .tg-legend-head {
@@ -809,6 +860,26 @@ body {
    (`.tg-btn`, `.tg-chip`) y solo añade espaciado/legibilidad para el Reloj,
    el grupo de velocidad y el dato de mayor espera ω. No altera clases en uso.
    ========================================================================= */
+/* HUD más delgado (mejoras-visual, Req 3.3): se compacta el padding de la
+   barra para que el mapa gane espacio vertical. Sobrescribe el padding que
+   `.tg-play-bar` aplica por defecto. */
+.tg-match-hud {
+  padding: 0.3rem 0.75rem;
+}
+
+/* Indicador semáforo de ω (mejoras-visual, Req 3.4): círculo pequeño cuyo
+   color depende de `data-level`, calculado por `omegaWaitLevel`. */
+.tg-omega-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.tg-omega-dot[data-level='green'] { background: #2e7d32; }
+.tg-omega-dot[data-level='amber'] { background: #f9a825; }
+.tg-omega-dot[data-level='red'] { background: #e4032e; }
+
 .tg-match-clock {
   font-variant-numeric: tabular-nums;
   font-size: 1.15rem;

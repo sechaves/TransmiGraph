@@ -133,3 +133,31 @@ describe('MatchHUD (Task 4.3): HUD presentacional puro', () => {
     expect(container.textContent).not.toMatch(/estrella/i)
   })
 })
+
+describe('MatchHUD (mejoras-visual, Task 3): ghost buttons + dot semáforo ω', () => {
+  it('los botones Pausar, Reiniciar y Menú usan la clase tg-btn--ghost-white', () => {
+    const { getByTestId } = render(<MatchHUD {...makeProps()} />)
+    expect(getByTestId('match-run').classList.contains('tg-btn--ghost-white')).toBe(true)
+    expect(getByTestId('match-reset').classList.contains('tg-btn--ghost-white')).toBe(true)
+    expect(getByTestId('match-exit').classList.contains('tg-btn--ghost-white')).toBe(true)
+  })
+
+  it('el indicador de ω contiene un .tg-omega-dot con data-level verde para omega = 0', () => {
+    const { getByTestId } = render(<MatchHUD {...makeProps({ maxOmega: 0 })} />)
+    const dot = getByTestId('match-max-omega').querySelector('.tg-omega-dot')
+    expect(dot).not.toBeNull()
+    expect(dot?.getAttribute('data-level')).toBe('green')
+  })
+
+  it('el .tg-omega-dot es ámbar para omega = 20', () => {
+    const { getByTestId } = render(<MatchHUD {...makeProps({ maxOmega: 20 })} />)
+    const dot = getByTestId('match-max-omega').querySelector('.tg-omega-dot')
+    expect(dot?.getAttribute('data-level')).toBe('amber')
+  })
+
+  it('el .tg-omega-dot es rojo para omega = 60', () => {
+    const { getByTestId } = render(<MatchHUD {...makeProps({ maxOmega: 60 })} />)
+    const dot = getByTestId('match-max-omega').querySelector('.tg-omega-dot')
+    expect(dot?.getAttribute('data-level')).toBe('red')
+  })
+})

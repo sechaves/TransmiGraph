@@ -2,10 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
-import { LineEditor, type EvaluationOutcome } from '../LineEditor'
 import MatchView from '../MatchView'
 import { InstructionsModal } from '../screens/InstructionsModal'
-import { ResultScreen } from '../screens/ResultScreen'
 import bogotaMap from '../../data/bogota.json'
 import '../app.css'
 
@@ -32,14 +30,35 @@ function loadDefaultMap(): GameMap | null {
   return result.ok ? result.map : null
 }
 
-type Screen = 'inicio' | 'jugando' | 'resultado' | 'partida'
+type Screen = 'inicio' | 'partida'
+
+/**
+ * Logo de GitHub como SVG inline original (octocat/mark estándar), sin
+ * depender de imágenes externas (Req 6.1). `viewBox` 0 0 24 24 y `fill`
+ * heredado (`currentColor`) para que tome el color del enlace contenedor.
+ */
+function GitHubIcon() {
+  return (
+    <svg
+      className="tg-github-icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.31-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.05.14 3 .4 2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.93.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58A12 12 0 0 0 24 12.5C24 5.87 18.63.5 12 .5Z" />
+    </svg>
+  )
+}
 
 /**
  * Página del juego (ruta `/`), rediseñada como una app a pantalla completa con
- * pantallas separadas: Inicio (menú) → Juego → Resultado. Las instrucciones son
- * un modal que se lee y se acepta. El cálculo de `evaluate` vive en el
- * LineEditor (Modo_Evaluación del AVANCE), que eleva el resultado vía
- * `onEvaluate` para la pantalla de resultado dedicada.
+ * un flujo simple de dos pantallas: Inicio (menú) → Partida (MatchView). Las
+ * instrucciones son un modal que se lee y se acepta (Req 1.4). El antiguo
+ * Modo_Evaluación (LineEditor + ResultScreen) se retiró de este flujo (Req 1.5,
+ * 1.6); el LineEditor sigue disponible para la ruta `/editor`.
  *
  * El encabezado "TransmiGraph" se conserva (prueba de humo de rutas).
  */
@@ -47,7 +66,6 @@ function GamePage() {
   const gameMap = useMemo(() => readGameMapFromStorage() ?? loadDefaultMap(), [])
   const [screen, setScreen] = useState<Screen>('inicio')
   const [showInstructions, setShowInstructions] = useState(false)
-  const [outcome, setOutcome] = useState<EvaluationOutcome | null>(null)
 
   if (gameMap === null) {
     return (
@@ -75,17 +93,10 @@ function GamePage() {
             líneas sobre las avenidas y compite contra la ruta óptima.
           </p>
           <div className="tg-actions">
+            {/* Modo_Partida (Req 1.3): «Iniciar partida» monta MatchView. */}
             <button
               type="button"
               className="tg-btn tg-btn--primary tg-btn--big"
-              onClick={() => setScreen('jugando')}
-            >
-              Jugar
-            </button>
-            {/* Modo_Partida (Req 1.1): convive con «Jugar», no lo reemplaza. */}
-            <button
-              type="button"
-              className="tg-btn tg-btn--big"
               onClick={() => setScreen('partida')}
             >
               Iniciar partida
@@ -102,53 +113,28 @@ function GamePage() {
             ¿Quieres diseñar tu propio mapa?{' '}
             <Link to="/editor">Abrir el Editor de mapas</Link>
           </p>
+          {/* Enlace discreto al repositorio (Req 6.1, 6.3): abre en pestaña
+              nueva con rel seguro; icono SVG inline + texto. */}
+          <a
+            href="https://github.com/sechaves/TransmiGraph"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tg-github-link"
+          >
+            <GitHubIcon />
+            Código abierto
+          </a>
+          {/* Créditos del equipo (Req 6.2): texto muted pequeño, centrado
+              abajo de la pantalla de inicio. */}
+          <footer className="tg-start-footer">
+            © Sergio Chaves · Lizeth Rubiano · Kevin Burgos · Cristian Hernández
+            {' · '}Matemáticas Discretas I
+          </footer>
         </main>
       )}
 
-      {(screen === 'jugando' || screen === 'resultado') && (
-        <>
-          <header className="tg-topbar">
-            <h1>TransmiGraph</h1>
-            <span className="tg-spacer" />
-            <button
-              type="button"
-              className="tg-btn tg-btn--ghost"
-              onClick={() => setShowInstructions(true)}
-            >
-              ? Instrucciones
-            </button>
-            <button
-              type="button"
-              className="tg-btn"
-              onClick={() => setScreen('inicio')}
-            >
-              Menú
-            </button>
-          </header>
-          {/* El juego se mantiene montado para no perder las líneas trazadas
-              al ver el resultado y volver a intentar. */}
-          <LineEditor
-            map={gameMap}
-            hideResultPanel
-            onEvaluate={(o) => {
-              setOutcome(o)
-              setScreen('resultado')
-            }}
-          />
-          {screen === 'resultado' && outcome !== null && (
-            <div className="tg-result-overlay">
-              <ResultScreen
-                outcome={outcome}
-                onRetry={() => setScreen('jugando')}
-                onMenu={() => setScreen('inicio')}
-              />
-            </div>
-          )}
-        </>
-      )}
-
       {/* Modo_Partida (Req 1.2): MatchView trae su propia barra con «Menú», por
-          eso NO se envuelve en el `tg-topbar` compartido. «Menú» vuelve a inicio. */}
+          eso NO se envuelve en un `tg-topbar` compartido. «Menú» vuelve a inicio. */}
       {screen === 'partida' && (
         <MatchView map={gameMap} onExit={() => setScreen('inicio')} />
       )}

@@ -46,6 +46,28 @@ export interface MatchHUDProps {
 const SPEED_OPTIONS: ReadonlyArray<1 | 2> = [1, 2]
 
 /**
+ * Clasifica la mayor espera ω en un nivel de semáforo para el
+ * Indicador_de_Mayor_Espera del HUD (Req 3.4). Función pura, sin estado.
+ *
+ * Umbrales (ω en segundos):
+ *   - `ω < 20`        → 'green'  (espera cómoda)
+ *   - `20 <= ω < 60`  → 'amber'  (espera creciente)
+ *   - `ω >= 60`       → 'red'    (espera crítica)
+ *
+ * Entradas negativas o no finitas (`NaN`, `±Infinity`) se tratan como 'green':
+ * representan la ausencia de espera o un dato inválido, nunca una alerta.
+ */
+// Helper puro co-ubicado con el componente que lo consume (Req 3.4). No es un
+// componente, así que se exime de la regla de React Fast Refresh que exige que
+// un módulo con componentes solo exporte componentes.
+// eslint-disable-next-line react-refresh/only-export-components
+export function omegaWaitLevel(omega: number): 'green' | 'amber' | 'red' {
+  if (!Number.isFinite(omega) || omega < 20) return 'green'
+  if (omega < 60) return 'amber'
+  return 'red'
+}
+
+/**
  * HUD de la partida en vivo. Componente puro: dado un conjunto de props,
  * renderiza siempre la misma salida y comunica las acciones del jugador por
  * callbacks, sin estado interno de juego.
@@ -91,7 +113,7 @@ export function MatchHUD({
       {/* Pausar/Reanudar (Req 8.4, 8.5): el texto refleja el estado actual. */}
       <button
         type="button"
-        className="tg-btn"
+        className="tg-btn tg-btn--ghost-white"
         data-testid="match-run"
         onClick={onToggleRun}
       >
@@ -101,15 +123,18 @@ export function MatchHUD({
       {/* Reiniciar (Req 8.6): vuelve al estado inicial con la misma Semilla. */}
       <button
         type="button"
-        className="tg-btn"
+        className="tg-btn tg-btn--ghost-white"
         data-testid="match-reset"
         onClick={onReset}
       >
         Reiniciar
       </button>
 
-      {/* Indicador_de_Mayor_Espera (Req 7.6/HUD): mayor ω de los 'waiting'. */}
+      {/* Indicador_de_Mayor_Espera (Req 7.6/HUD): mayor ω de los 'waiting'.
+          El dot semáforo (Req 3.4) traduce ω a un nivel de color según
+          `omegaWaitLevel`, antes del valor numérico formateado. */}
       <span className="tg-match-max-omega" data-testid="match-max-omega">
+        <span className="tg-omega-dot" data-level={omegaWaitLevel(maxOmega)} />
         {formatOmega(maxOmega)}
       </span>
 
@@ -118,7 +143,7 @@ export function MatchHUD({
       {/* Salida al menú (Pantalla_de_Inicio). */}
       <button
         type="button"
-        className="tg-btn"
+        className="tg-btn tg-btn--ghost-white"
         data-testid="match-exit"
         onClick={onExit}
       >

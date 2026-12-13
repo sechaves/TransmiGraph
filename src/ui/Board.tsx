@@ -228,8 +228,11 @@ const UNREACHABLE_HALO_WIDTH = 3
 const UNREACHABLE_HALO_EXTRA = 7 // radio del halo = STATION_RADIUS + extra
 const UNREACHABLE_CROSS_WIDTH = 2.5
 const STATION_RADIUS = 10
-const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
-const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
+// Paleta negro/blanco (Req 2.6): el relleno de la Estación usa el texto blanco
+// (`--tg-text`) y el borde usa el borde sutil (`--tg-border`), ambos vía
+// variables CSS para que el tema sea consistente y editable desde `app.css`.
+const STATION_FILL = 'var(--tg-text)' // relleno blanco para contraste con el fondo negro (Req 2.6)
+const STATION_STROKE = 'var(--tg-border)' // borde sutil del tema oscuro (Req 2.6)
 const STATION_STROKE_WIDTH = 2
 // Tamaño del rectangulito del Bus (Cuadritos). Ligeramente más ancho que alto
 // para sugerir el sentido de marcha sobre la Avenida.
@@ -383,11 +386,22 @@ export function Board({
           onBoardPointerUp({ stationId }, e)
         }
 
+  // viewBox efectivo del SVG: override interpolado por la UI o el encuadre de
+  // V_k completo. Se usa también para dimensionar el <rect> de fondo negro
+  // (Req 2.5) de modo que cubra exactamente el área visible del tablero.
+  const viewBox = viewBoxOverride ?? computeViewBox(stageStations)
+  const [bgX, bgY, bgW, bgH] = viewBox.split(/\s+/).map(Number)
+  const bgOk =
+    Number.isFinite(bgX) &&
+    Number.isFinite(bgY) &&
+    Number.isFinite(bgW) &&
+    Number.isFinite(bgH)
+
   return (
     <svg
       role="img"
       aria-label={ariaLabel}
-      viewBox={viewBoxOverride ?? computeViewBox(stageStations)}
+      viewBox={viewBox}
       preserveAspectRatio="xMidYMid meet"
       width="100%"
       height="100%"
@@ -395,6 +409,20 @@ export function Board({
       onPointerMove={handleBoardPointerMove}
       onPointerUp={handleBoardPointerUp}
     >
+      {/* Fondo negro del tablero (Req 2.5): rectángulo que cubre todo el viewBox
+          con el color de fondo del tema (`--tg-bg`). Es el PRIMER hijo del SVG
+          para quedar por detrás de todas las capas. Solo visual; no captura
+          eventos de puntero relevantes para la edición/partida. */}
+      {bgOk && (
+        <rect
+          data-layer="background"
+          x={bgX}
+          y={bgY}
+          width={bgW}
+          height={bgH}
+          fill="var(--tg-bg)"
+        />
+      )}
       {/* Caminos_Óptimos resaltados (Task 10.3, Req 18.3). Capa propia por
           encima de las Avenidas y por debajo de las Líneas del jugador. */}
       <g data-layer="optimal">

@@ -100,19 +100,23 @@ describe('Board estilos (Task 2.3, Req 3.1–3.4): trazo y formas', () => {
     expect(shapeNodes.length).toBeGreaterThan(0)
   })
 
-  it('renderiza las Estaciones con relleno claro y borde oscuro de contraste (Req 3.4)', () => {
+  it('renderiza las Estaciones con relleno blanco y borde del tema vía variables CSS (Req 2.6, 3.4)', () => {
     const { container } = render(<Board map={map} stage={1} />)
     // Tomamos la primera forma de estación dibujada.
     const shape = container.querySelector(
       '[data-layer="stations"] circle, [data-layer="stations"] rect, [data-layer="stations"] polygon',
     )
     expect(shape).not.toBeNull()
-    expect(shape?.getAttribute('fill')).toBe('#ffffff')
+    // Tras el rediseño negro/blanco (Task 2.3), el relleno y el borde apuntan a
+    // variables CSS del tema en lugar de hex fijos: `--tg-text` (blanco) para el
+    // relleno y `--tg-border` (borde sutil oscuro) para el trazo.
+    expect(shape?.getAttribute('fill')).toBe('var(--tg-text)')
     const stroke = shape?.getAttribute('stroke') ?? ''
     expect(stroke).not.toBe('')
     expect(stroke).not.toBe('none')
-    // El borde es oscuro (no blanco), para contraste legible frente al fondo.
-    expect(stroke.toLowerCase()).not.toBe('#ffffff')
+    // El borde usa la variable del tema, distinta del relleno de texto blanco.
+    expect(stroke).toBe('var(--tg-border)')
+    expect(stroke).not.toBe('var(--tg-text)')
     expect(Number(shape?.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(2)
   })
 
