@@ -112,7 +112,7 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Añadir un caso sin estaciones interferentes y verificar que se renderiza `<line>`.
     - _Requirements: 9.2, 9.3_
 
-- [-] 7. Checkpoint 2 — suite verde (tareas 1–6)
+- [x] 7. Checkpoint 2 — suite verde (tareas 1–6)
   - Ejecutar `npm test && npm run lint && npm run build`.
   - Corregir cualquier error de tipo, lint o test antes de continuar.
   - Preguntar al usuario si tiene dudas antes de seguir.
