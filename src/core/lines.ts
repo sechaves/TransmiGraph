@@ -73,7 +73,8 @@ export type NoticeCode =
   | 'MAX_LINES_RETIRING' // 16.22 11.ª contando Líneas_en_Retirada
   | 'BUS_ON_SEGMENT' // 16.20 acortar con un Bus en el tramo o sus extremos
   | 'RETIRING' // 16.21 editar una Línea_en_Retirada (máxima prioridad)
-  | 'DELETE_DEFERRED'; // 16.19 borrar con Buses en tránsito
+  | 'DELETE_DEFERRED' // 16.19 borrar con Buses en tránsito
+  | 'BACKTRACK'; // K1    volver directamente a la Estación anterior (A-B-A)
 
 export interface Notice {
   code: NoticeCode;
@@ -93,6 +94,7 @@ export const NOTICE_MESSAGES: Readonly<Record<NoticeCode, string>> = {
   BUS_ON_SEGMENT: 'No se puede acortar ahora: hay un bus en ese tramo. Inténtalo en unos segundos.',
   RETIRING: 'Esta línea se está retirando.',
   DELETE_DEFERRED: 'La línea se eliminará cuando sus buses lleguen a la siguiente estación.',
+  BACKTRACK: 'Una troncal no puede volver directamente a la estación anterior.',
 };
 
 // Paleta fija de 12 colores distinguibles (Req 15.7).
@@ -241,6 +243,13 @@ function applyCreate<S extends EditableState>(state: S, stations: number[]): { s
     if (!isAvenue(state.map, stations[i], stations[i + 1])) return unchanged(state, 'NO_AVENUE');
   }
 
+  // K1 (Req 1.2): no permitir Backtrack. Si existe un patrón A-B-A incrustado
+  // (`stations[i] === stations[i + 2]`), la Línea rebotaría a la Estación
+  // anterior → BACKTRACK.
+  for (let i = 0; i + 2 < stations.length; i++) {
+    if (stations[i] === stations[i + 2]) return unchanged(state, 'BACKTRACK');
+  }
+
   const id = nextLineId(state.lines, retiring);
   const line: Line = { id, color: colorForId(id), stations: [...stations], closed: false };
   return { state: { ...state, lines: [...state.lines, line] } };
@@ -263,6 +272,13 @@ function applyExtend<S extends EditableState>(
 
   // Regla 3: sin Avenida a ninguna Punta → NO_AVENUE (Req 15.2).
   if (!adjTail && !adjHead) return unchanged(state, 'NO_AVENUE');
+
+  // K1 (Req 1.1, 1.3): no permitir Backtrack (rebote inmediato A-B-A). La
+  // Estación nueva se añade siempre por el extremo elegido; si coincide con la
+  // penúltima de ese extremo (cola: `seq[n-2]`; cabeza: `seq[1]`), la Línea
+  // volvería directamente a la Estación anterior → BACKTRACK.
+  const penultimate = adjTail ? seq[seq.length - 2] : seq[1];
+  if (penultimate === station) return unchanged(state, 'BACKTRACK');
 
   // Adyacente a ambas Puntas → se elige la cola (tail) de forma determinista.
   const next: Line = adjTail

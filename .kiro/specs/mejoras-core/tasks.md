@@ -6,36 +6,36 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
 
 ## Tasks
 
-- [ ] 1. K1 — Añadir validación BACKTRACK en `lines.ts`
+- [x] 1. K1 — Añadir validación BACKTRACK en `lines.ts`
   - Añadir `'BACKTRACK'` al tipo unión `NoticeCode` en `src/core/lines.ts`
   - Añadir la entrada `BACKTRACK: 'Una troncal no puede volver directamente a la estación anterior.'` en el objeto `NOTICE_MESSAGES`
   - Modificar `applyExtend`: antes de construir la línea nueva, comprobar si la estación candidata es igual al penúltimo elemento de la secuencia por el extremo elegido (cola: `seq[seq.length - 2]`; cabeza: `seq[1]`); si coincide, devolver `unchanged(state, 'BACKTRACK')`
   - Modificar `applyCreate`: tras validar las avenidas, recorrer `stations` y rechazar con `'BACKTRACK'` si existe algún índice `i` tal que `stations[i] === stations[i + 2]`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
-  - [ ]* 1.1 Escribir property test: Backtrack en extend siempre rechazado
+  - [x]* 1.1 Escribir property test: Backtrack en extend siempre rechazado
     - Generar con fast-check una línea aleatoria de longitud ≥ 2 y llamar `applyExtend` con la estación penúltima del extremo
     - Verificar `notice.code === 'BACKTRACK'` y estado sin cambios
     - **Property 1: Backtrack en extend siempre rechazado**
     - **Validates: Requirements 1.1, 1.3**
 
-  - [ ]* 1.2 Escribir property test: Backtrack en create siempre rechazado
+  - [x]* 1.2 Escribir property test: Backtrack en create siempre rechazado
     - Generar con fast-check un array de estaciones con al menos un patrón A-B-A incrustado
     - Verificar `notice.code === 'BACKTRACK'` y ninguna línea añadida
     - **Property 2: Backtrack en create siempre rechazado**
     - **Validates: Requirements 1.2**
 
-  - [ ]* 1.3 Escribir property test: Extensiones sin retroceso son aceptadas
+  - [x]* 1.3 Escribir property test: Extensiones sin retroceso son aceptadas
     - Generar con fast-check una extensión válida (estación distinta del penúltimo, con avenida a la punta)
     - Verificar que `notice` es `undefined`
     - **Property 3: Extensiones sin retroceso son aceptadas**
     - **Validates: Requirements 1.4**
 
-  - [ ]* 1.4 Escribir unit tests de ejemplo para BACKTRACK
+  - [x]* 1.4 Escribir unit tests de ejemplo para BACKTRACK
     - Cubrir: línea `[A, B]` extendida con `A`; línea `[A, B, C]` extendida con `B`; create `[A, B, A, C]`; bucle largo `[A, B, C]` extendido con `A` (permitido)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
 
-- [ ] 2. Checkpoint K1 — Verificar suite verde
+- [x] 2. Checkpoint K1 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
 - [ ] 3. K2 — Cambiar BUS_SPEED a 100 en `sim/step.ts`
