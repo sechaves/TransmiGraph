@@ -322,7 +322,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
       />
 
       <div className="tg-match-layout">
-        <LinePanel lines={state.lines} buses={busesView} onEdit={edit} />
+        <LinePanel lines={state.lines} buses={busesView} />
 
         <div className="tg-play-map">
           <Board

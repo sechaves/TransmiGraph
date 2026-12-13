@@ -1,108 +1,82 @@
 // ui/LinePanel.test.tsx — Pruebas de ejemplo del panel lateral de troncales.
 //
-// Feature: mejoras-visual (S4 + S7). Cubre tres ejemplos concretos del contrato
+// Feature: mejoras-visual (S4, rediseño "solo punticos"). Cubre el contrato
 // presentacional de LinePanel:
-//   - con `lines` vacío el contenedor raíz se oculta con `display: none`
-//     (Req 4.2);
-//   - al pulsar un botón de acortar se emite `onEdit` con el edit correcto para
-//     cada Punta (Req 7.2, 7.3);
-//   - el punto de una Línea lleva su color (Req 4.3).
+//   - SIEMPRE muestra las 10 troncales (un puntico por color de la paleta),
+//     tanto si hay líneas como si no (Req 4.1);
+//   - cada puntico lleva el color fijo de su troncal (id → LINE_COLORS);
+//   - una troncal EN USO (existe una Línea con ese id) marca `data-in-use` y
+//     muestra el número de Estaciones dentro del punto (Req 4.3);
+//   - una troncal SIN usar no muestra número.
 
-import { cleanup, fireEvent, render, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { Line } from '../core/expanded'
 import type { BusView } from './Board'
 import { LinePanel } from './LinePanel'
+import { LINE_COLORS, MAX_LINES } from '../core/lines'
 
 afterEach(cleanup)
 
-// Línea de ejemplo con tres estaciones (≥ 2, así muestra botones de acortar).
 function makeLine(overrides: Partial<Line> = {}): Line {
-  return {
-    id: 1,
-    color: '#e4032e',
-    stations: [10, 11, 12],
-    closed: false,
-    ...overrides,
-  }
+  return { id: 0, color: LINE_COLORS[0], stations: [10, 11, 12], closed: false, ...overrides }
 }
 
 describe('LinePanel (mejoras-visual): panel lateral de troncales', () => {
-  it('se oculta con display:none cuando no hay líneas', () => {
+  it('muestra SIEMPRE las 10 troncales, aun sin líneas', () => {
     const { getByTestId } = render(<LinePanel lines={[]} buses={[]} />)
     const panel = getByTestId('line-panel')
-    expect(panel.style.display).toBe('none')
-    // Sin líneas no hay ítems dibujados.
-    expect(panel.querySelectorAll('.tg-line-panel-item').length).toBe(0)
+    expect(panel.querySelectorAll('.tg-line-panel-item').length).toBe(MAX_LINES)
+    // Ninguna en uso: ningún número dibujado.
+    expect(panel.querySelectorAll('.tg-line-panel-num').length).toBe(0)
   })
 
-  it('NO se oculta cuando hay al menos una línea', () => {
-    const { getByTestId } = render(<LinePanel lines={[makeLine()]} buses={[]} />)
-    const panel = getByTestId('line-panel')
-    expect(panel.style.display).not.toBe('none')
-    expect(panel.querySelectorAll('.tg-line-panel-item').length).toBe(1)
+  it('cada puntico lleva el color fijo de su troncal', () => {
+    const { container } = render(<LinePanel lines={[]} buses={[]} />)
+    for (let id = 0; id < MAX_LINES; id++) {
+      const dot = container.querySelector(
+        `.tg-line-panel-item[data-line-id="${id}"] .tg-line-panel-dot`,
+      ) as HTMLElement
+      expect(dot).not.toBeNull()
+      // El color se fija por id (LINE_COLORS[id]); jsdom lo normaliza a rgb(...).
+      const hex = LINE_COLORS[id % LINE_COLORS.length]
+      expect(dot.style.background).toBe(hexToRgb(hex))
+    }
   })
 
-  it('al pulsar el botón de la cabeza emite onEdit con end="head"', () => {
-    const onEdit = vi.fn()
-    const line = makeLine({ id: 7 })
-    const { container } = render(
-      <LinePanel lines={[line]} buses={[]} onEdit={onEdit} />,
-    )
-    const item = container.querySelector(
-      '.tg-line-panel-item[data-line-id="7"]',
-    ) as HTMLElement
-    const headBtn = within(item).getAllByRole('button').find(
-      (b) => b.getAttribute('data-end') === 'head',
-    )!
-    fireEvent.click(headBtn)
-    expect(onEdit).toHaveBeenCalledTimes(1)
-    expect(onEdit).toHaveBeenCalledWith({ type: 'shorten', line: 7, end: 'head' })
-  })
-
-  it('al pulsar el botón de la cola emite onEdit con end="tail"', () => {
-    const onEdit = vi.fn()
-    const line = makeLine({ id: 3 })
-    const { container } = render(
-      <LinePanel lines={[line]} buses={[]} onEdit={onEdit} />,
-    )
-    const item = container.querySelector(
-      '.tg-line-panel-item[data-line-id="3"]',
-    ) as HTMLElement
-    const tailBtn = within(item).getAllByRole('button').find(
-      (b) => b.getAttribute('data-end') === 'tail',
-    )!
-    fireEvent.click(tailBtn)
-    expect(onEdit).toHaveBeenCalledTimes(1)
-    expect(onEdit).toHaveBeenCalledWith({ type: 'shorten', line: 3, end: 'tail' })
-  })
-
-  it('el punto de la línea lleva su color', () => {
-    const line = makeLine({ id: 5, color: '#0d47a1' })
+  it('una troncal en uso marca data-in-use y muestra el nº de estaciones dentro', () => {
+    const line = makeLine({ id: 2, stations: [10, 11, 12, 13] }) // 4 estaciones
     const { container } = render(<LinePanel lines={[line]} buses={[]} />)
-    const dot = container.querySelector(
-      '.tg-line-panel-item[data-line-id="5"] .tg-line-panel-dot',
+    const item = container.querySelector(
+      '.tg-line-panel-item[data-line-id="2"]',
     ) as HTMLElement
-    expect(dot).not.toBeNull()
-    // jsdom normaliza el color a rgb(...); #0d47a1 → rgb(13, 71, 161).
-    expect(dot.style.background).toBe('rgb(13, 71, 161)')
+    expect(item.getAttribute('data-in-use')).toBe('true')
+    const num = item.querySelector('.tg-line-panel-num') as HTMLElement
+    expect(num).not.toBeNull()
+    expect(num.textContent).toBe('4')
+    // Una troncal NO usada (otro id) no tiene número.
+    const idle = container.querySelector(
+      '.tg-line-panel-item[data-line-id="5"]',
+    ) as HTMLElement
+    expect(idle.getAttribute('data-in-use')).toBe('false')
+    expect(idle.querySelector('.tg-line-panel-num')).toBeNull()
   })
 
-  it('con un Bus activo el punto mide 16px; sin él, 10px', () => {
-    const line = makeLine({ id: 2 })
-    const bus: BusView = { id: 100, x: 0, y: 0, lineId: 2 }
-    const { container, rerender } = render(
-      <LinePanel lines={[line]} buses={[bus]} />,
-    )
-    let dot = container.querySelector(
-      '.tg-line-panel-item[data-line-id="2"] .tg-line-panel-dot',
+  it('marca data-active cuando la troncal tiene un Bus en pantalla', () => {
+    const line = makeLine({ id: 1 })
+    const bus: BusView = { id: 100, x: 0, y: 0, lineId: 1 }
+    const { container } = render(<LinePanel lines={[line]} buses={[bus]} />)
+    const item = container.querySelector(
+      '.tg-line-panel-item[data-line-id="1"]',
     ) as HTMLElement
-    expect(dot.style.width).toBe('16px')
-
-    rerender(<LinePanel lines={[line]} buses={[]} />)
-    dot = container.querySelector(
-      '.tg-line-panel-item[data-line-id="2"] .tg-line-panel-dot',
-    ) as HTMLElement
-    expect(dot.style.width).toBe('10px')
+    expect(item.getAttribute('data-active')).toBe('true')
   })
 })
+
+// #rrggbb → "rgb(r, g, b)" (como normaliza jsdom el style.background).
+function hexToRgb(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgb(${r}, ${g}, ${b})`
+}

@@ -1,100 +1,69 @@
-// ui/LinePanel.tsx — Panel lateral de troncales del Modo_Partida (S4 + S7).
+// ui/LinePanel.tsx — Panel lateral de troncales del Modo_Partida.
 //
-// Feature: mejoras-visual (Req 4, 7). LinePanel es PURO de presentación: dada la
-// lista de Líneas activas (`lines`) y los Buses en pantalla (`buses`) dibuja un
-// ítem por Línea con:
-//   - un punto circular del color de la Línea (`line.color`), cuyo diámetro es
-//     16 px si la Línea tiene al menos un Bus activo (algún `BusView` con
-//     `lineId === line.id`) o 10 px si no (Req 4.4);
-//   - el número de Estaciones de la Línea (`line.stations.length`, Req 4.3);
-//   - dos botones `−` (head y tail) para acortar la Línea desde cada Punta, que
-//     emiten `onEdit({ type: 'shorten', line, end })` (Req 7.1–7.4). Los botones
-//     solo aparecen si la Línea tiene 2 o más Estaciones (Req 7.1).
+// Feature: mejoras-visual (Req 4). LinePanel es PURO de presentación. Muestra
+// SIEMPRE las 10 troncales posibles como punticos de color (uno por cada color
+// de la paleta `LINE_COLORS`), independientemente de si están en uso:
+//   - Troncal SIN usar (no existe una Línea con ese id): punto pequeño y tenue.
+//   - Troncal EN USO (existe una Línea con ese id): punto más grande, opaco y
+//     con el NÚMERO de Estaciones que conecta dibujado en su interior.
 //
-// Cuando `lines` está vacío el contenedor raíz se oculta con `display: none`
-// (Req 4.2): no se dibuja ningún ítem y no se lanza ningún error.
+// Así el jugador ve de un vistazo qué colores ya usó, cuáles le quedan libres y
+// cómo de grande es cada troncal, para repartir mejor sus líneas.
 //
-// LinePanel NO contiene lógica de juego: solo EMITE intenciones por `onEdit`.
-// El Core aplica el `shorten` y su regla SHORTEN_MIN (si la Línea quedaría con
-// menos de 2 Estaciones la borra); la UI solo encola la edición.
+// LinePanel NO contiene lógica de juego ni emite ediciones: solo lee `lines` y
+// `buses` y dibuja. El id de una Línea determina su color
+// (`LINE_COLORS[id % LINE_COLORS.length]`), y para las 10 troncales posibles
+// (ids 0..9) cada una cae en un color distinto de la paleta.
 
 import type { JSX } from 'react'
 import type { Line } from '../core/expanded'
-import type { LineEdit } from '../core/lines'
 import type { BusView } from './Board'
+import { LINE_COLORS, MAX_LINES } from '../core/lines'
 
 export interface LinePanelProps {
-  /** Líneas activas a listar (Req 4.1). Si está vacía, el panel se oculta. */
+  /** Líneas activas (Req 4.1). El panel SIEMPRE muestra las 10 troncales. */
   lines: readonly Line[]
-  /** Buses en pantalla; sirven para marcar qué Líneas tienen Bus activo (Req 4.4). */
+  /** Buses en pantalla; marcan qué troncales tienen Bus activo (Req 4.4). */
   buses: readonly BusView[]
-  /**
-   * Callback de edición (Req 7.4). Al pulsar un botón de acortar, LinePanel
-   * emite `{ type: 'shorten', line, end }`. Opcional: sin él los botones no
-   * hacen nada (se cablea a `edit` del Game_Loop desde MatchView).
-   */
-  onEdit?: (edit: LineEdit) => void
 }
 
-// Diámetros del punto según haya o no un Bus activo en la Línea (Req 4.4).
-const DOT_ACTIVE = 16
-const DOT_IDLE = 10
-
 /**
- * Panel lateral con una entrada por Línea activa. Presentacional puro: ordena
- * las Líneas por id ascendente para un render estable y determinista.
+ * Panel lateral con un puntico por cada una de las 10 troncales posibles.
+ * Presentacional puro. La troncal `i` (0..9) usa el color `LINE_COLORS[i]`; se
+ * considera EN USO si existe una Línea con `id === i`.
  */
-export function LinePanel({ lines, buses, onEdit }: LinePanelProps): JSX.Element {
-  const empty = lines.length === 0
-  // Copia ordenada por id ascendente (no muta la prop `lines`).
-  const sorted = [...lines].sort((a, b) => a.id - b.id)
+export function LinePanel({ lines, buses }: LinePanelProps): JSX.Element {
+  // Índice por id de Línea para saber cuáles troncales están en uso y su tamaño.
+  const lineById = new Map<number, Line>()
+  for (const l of lines) lineById.set(l.id, l)
+
+  // Las 10 troncales posibles (ids 0..MAX_LINES-1), cada una con su color fijo.
+  const slots = Array.from({ length: MAX_LINES }, (_, id) => id)
 
   return (
-    <aside
-      className="tg-line-panel"
-      data-testid="line-panel"
-      aria-label="Troncales activas"
-      style={empty ? { display: 'none' } : undefined}
-    >
+    <aside className="tg-line-panel" data-testid="line-panel" aria-label="Troncales">
       <ul className="tg-line-panel-list">
-        {sorted.map((line) => {
-          const hasActiveBus = buses.some((b) => b.lineId === line.id)
-          const diameter = hasActiveBus ? DOT_ACTIVE : DOT_IDLE
-          const canShorten = line.stations.length >= 2
+        {slots.map((id) => {
+          const line = lineById.get(id)
+          const inUse = line !== undefined
+          const hasActiveBus = inUse && buses.some((b) => b.lineId === id)
+          const color = LINE_COLORS[id % LINE_COLORS.length]
+          const count = line?.stations.length ?? 0
           return (
-            <li key={line.id} className="tg-line-panel-item" data-line-id={line.id}>
-              {canShorten && (
-                <button
-                  type="button"
-                  className="tg-line-panel-shorten"
-                  data-end="head"
-                  aria-label={`Acortar la troncal ${line.id} por la cabeza`}
-                  onClick={() => onEdit?.({ type: 'shorten', line: line.id, end: 'head' })}
-                >
-                  −
-                </button>
-              )}
+            <li
+              key={id}
+              className="tg-line-panel-item"
+              data-line-id={id}
+              data-in-use={inUse}
+              data-active={hasActiveBus}
+            >
               <span
                 className="tg-line-panel-dot"
-                data-active={hasActiveBus}
-                style={{
-                  width: diameter,
-                  height: diameter,
-                  background: line.color,
-                }}
-              />
-              <span className="tg-line-panel-count">{line.stations.length} est.</span>
-              {canShorten && (
-                <button
-                  type="button"
-                  className="tg-line-panel-shorten"
-                  data-end="tail"
-                  aria-label={`Acortar la troncal ${line.id} por la cola`}
-                  onClick={() => onEdit?.({ type: 'shorten', line: line.id, end: 'tail' })}
-                >
-                  −
-                </button>
-              )}
+                data-in-use={inUse}
+                style={{ background: color }}
+              >
+                {inUse && <span className="tg-line-panel-num">{count}</span>}
+              </span>
             </li>
           )
         })}
