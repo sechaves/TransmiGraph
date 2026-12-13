@@ -615,8 +615,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem;
-  background: radial-gradient(circle at 50% 44%, var(--tg-surface) 0%, var(--tg-bg-2) 72%);
+  padding: 0;
+  /* Mismo negro plano que el fondo de la página (var(--tg-bg)) para que el
+     mapa NO se distinga del fondo y no se note su expansión por etapas. */
+  background: var(--tg-bg);
 }
 .tg-play-map svg {
   width: 100%;
