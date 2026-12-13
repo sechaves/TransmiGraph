@@ -103,7 +103,7 @@ Implementación incremental en TypeScript, trabajando en la rama `feat/optimo-re
   - Añadir en `docs/matematica.md` la nota de cambio de modelo: Red_Referencia como entrada, `r = S_H / S_ref`, retiro del teorema `S_H ≥ S*` en el modo referencia, y el caso borde `d_ref = Infinity` prevenido por validación al guardar
   - _Requirements: 3.3_
 
-- [-] 8. Checkpoint final — Integración completa
+- [x] 8. Checkpoint final — Integración completa
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
