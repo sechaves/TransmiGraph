@@ -86,14 +86,14 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
 - [x] 8. Checkpoint K5 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
-- [ ] 9. K4 — Semilla aleatoria en `MatchView.tsx`
+- [x] 9. K4 — Semilla aleatoria en `MatchView.tsx`
   - Eliminar la constante exportada `export const MATCH_SEED = 12345`
   - Añadir estado de semilla: `const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 32))`
   - Cambiar el `useMemo` de `initial` para usar `seed` en lugar de `MATCH_SEED`; añadir `seed` a las dependencias del `useMemo`
   - Cambiar el callback `onReset` del `MatchHUD` para generar una nueva semilla aleatoria, actualizar `setSeed` y llamar `reset(createGame(newSeed, map, []))`
   - _Requirements: 4.1, 4.2, 4.3_
 
-- [ ] 10. K6 — Crear `src/ui/screens/MatchEndScreen.tsx`
+- [x] 10. K6 — Crear `src/ui/screens/MatchEndScreen.tsx`
   - Crear el componente con props `{ outcome, result, time, onRestart, onMenu }`
   - Importar `formatClock` de `../matchFormat` y `EvalResult` de `../../core/evaluate`
   - En derrota (`outcome === 'lose'`): título "Partida terminada", subtítulo "Un pasajero esperó demasiado (ω > 60 s)", estrellas 0, tiempo formateado, botones "Reiniciar" y "Menú"
@@ -101,12 +101,12 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
   - Integrar en `MatchView.tsx`: importar el componente y renderizarlo condicionalmente cuando `state.outcome !== 'playing'`; pasarle la lógica de `onRestart` que genera semilla nueva (igual que K4)
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-  - [ ]* 10.1 Escribir unit tests de ejemplo para MatchEndScreen
+  - [x]* 10.1 Escribir unit tests de ejemplo para MatchEndScreen
     - Renderizar con `outcome = 'lose'` y verificar título, subtítulo, estrellas 0 y botones
     - Renderizar con `outcome = 'win'` y `result.stars = 3` y verificar título y estrellas
     - _Requirements: 6.1, 6.2, 6.4_
 
-- [ ] 11. K7 — Toast de avisos en `MatchView.tsx`
+- [x] 11. K7 — Toast de avisos en `MatchView.tsx`
   - Importar `NOTICE_MESSAGES` de `../core/lines` (ya importa de `../core/lines`)
   - Añadir estado `toast` y refs `toastTimer` y `prevNoticesLen`
   - Añadir `useEffect` que observa `state.lastNotices`: cuando la longitud crece, poner el texto del último aviso en `toast` y armar un `setTimeout` de 3 000 ms que lo pone a `null`; cancelar cualquier timer previo antes de armar el nuevo
@@ -114,11 +114,11 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
   - Añadir en el JSX retornado: `{toast !== null && <div className="tg-toast">{toast}</div>}`
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-  - [ ]* 11.1 Escribir unit tests de ejemplo para el toast
+  - [x]* 11.1 Escribir unit tests de ejemplo para el toast
     - Con fake timers de vitest: disparar un aviso, verificar que `tg-toast` aparece; avanzar 3 000 ms y verificar que desaparece
     - _Requirements: 7.1, 7.2_
 
-- [ ] 12. Checkpoint K4/K6/K7 — Verificar suite verde
+- [x] 12. Checkpoint K4/K6/K7 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
 - [ ] 13. K8 — Solo puntas en `useLineDraw.ts`
