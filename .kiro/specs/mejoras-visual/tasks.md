@@ -193,7 +193,7 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - En `src/ui/useAnimatedViewBox.test.tsx`: verificar que la constante `DURATION_MS` es 6000.
     - _Requirements: 5.6, 5.7, 8.3_
 
-- [-] 10. Checkpoint 3 — suite verde final
+- [x] 10. Checkpoint 3 — suite verde final
   - Ejecutar `npm test && npm run lint && npm run build`.
   - Corregir cualquier error de tipo, lint o test.
   - Actualizar snapshots rotos si los hubiera.
