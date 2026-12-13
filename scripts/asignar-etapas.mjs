@@ -46,8 +46,13 @@ function main() {
   const raw = readFileSync(SOURCE, 'utf8');
   const source = JSON.parse(raw);
 
-  // 2. Reasignar etapas por Cercanía_Geográfica (determinista).
-  const assigned = assignStagesByProximity(source, { targetStages: TARGET_STAGES });
+  // 2. Reasignar etapas por Cercanía_Geográfica (determinista). La Etapa 1 se
+  //    FIJA a las 3 Estaciones iniciales del Modo_Partida (triángulo 11,
+  //    cuadrado 13, rombo 14); el resto crece por cercanía DESDE ellas.
+  const assigned = assignStagesByProximity(source, {
+    targetStages: TARGET_STAGES,
+    seedStage1Ids: [11, 13, 14],
+  });
 
   // 3. Validar el resultado con loadMap antes de escribir nada.
   const result = loadMap(assigned);

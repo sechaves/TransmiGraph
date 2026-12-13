@@ -45,6 +45,13 @@ import type { MapData, StationData } from './map';
 export interface StageAssignOptions {
   /** Número de etapas objetivo (>= 2). Por defecto 12. */
   targetStages?: number;
+  /**
+   * Ids de las 3 Estaciones que forman la Etapa 1. ADITIVO: si se pasa, la
+   * Etapa 1 se FIJA a esas 3 Estaciones (deben existir y aportar >= 2 Tipos
+   * distintos) y el resto crece por Cercanía_Geográfica DESDE ellas. Si se
+   * omite, se usa el criterio por defecto (las 3 de menor id con >= 2 Tipos).
+   */
+  seedStage1Ids?: readonly number[];
 }
 
 const DEFAULT_TARGET_STAGES = 12;
@@ -78,8 +85,11 @@ export function assignStagesByProximity(
   // Trabajamos sobre copias ordenadas por id ascendente (orden determinista).
   const byIdAsc = [...stations].sort((a, b) => a.id - b.id);
 
-  // --- Etapa 1: 3 Estaciones de menor id con >= 2 Tipos distintos. ----------
-  const stage1 = pickStage1(byIdAsc);
+  // --- Etapa 1: semilla explícita si se pasa, si no las 3 de menor id. ------
+  const stage1 =
+    options?.seedStage1Ids !== undefined
+      ? pickStage1FromSeed(byIdAsc, options.seedStage1Ids)
+      : pickStage1(byIdAsc);
   const stage1Ids = new Set(stage1.map((s) => s.id));
 
   // --- Orden de frontera para el resto (crecimiento por cercanía). ----------
@@ -110,6 +120,39 @@ export function assignStagesByProximity(
   }));
 
   return { stations: newStations };
+}
+
+/**
+ * Elige las 3 Estaciones de la Etapa 1 a partir de una SEMILLA explícita de
+ * ids. Valida que sean exactamente 3 ids existentes y que aporten >= 2 Tipos
+ * distintos (misma precondición que la Etapa 1 por defecto). `sortedByIdAsc`
+ * debe venir ordenado por id ascendente (solo se usa para buscar por id).
+ */
+function pickStage1FromSeed(
+  sortedByIdAsc: readonly StationData[],
+  seedIds: readonly number[],
+): StationData[] {
+  if (seedIds.length !== 3) {
+    throw new Error(
+      `seedStage1Ids debe tener exactamente 3 ids; se recibieron ${seedIds.length}.`,
+    );
+  }
+  const byId = new Map(sortedByIdAsc.map((s) => [s.id, s]));
+  const chosen: StationData[] = [];
+  for (const id of seedIds) {
+    const s = byId.get(id);
+    if (s === undefined) {
+      throw new Error(`seedStage1Ids referencia un id inexistente en el mapa: ${id}.`);
+    }
+    chosen.push(s);
+  }
+  const types = new Set(chosen.map((s) => s.type));
+  if (types.size < 2) {
+    throw new Error(
+      'seedStage1Ids debe aportar al menos 2 Tipos distintos para formar la Etapa 1.',
+    );
+  }
+  return chosen;
 }
 
 /**

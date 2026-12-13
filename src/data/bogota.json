@@ -5,56 +5,56 @@
       "x": -343,
       "y": 211,
       "type": "star",
-      "stage": 2
+      "stage": 7
     },
     {
       "id": 1,
       "x": -244,
       "y": 211,
       "type": "circle",
-      "stage": 2
+      "stage": 7
     },
     {
       "id": 2,
       "x": -147,
       "y": 210,
       "type": "circle",
-      "stage": 2
+      "stage": 7
     },
     {
       "id": 3,
       "x": 76,
       "y": 212,
       "type": "circle",
-      "stage": 3
+      "stage": 4
     },
     {
       "id": 4,
       "x": -34,
       "y": 214,
       "type": "circle",
-      "stage": 2
+      "stage": 7
     },
     {
       "id": 5,
       "x": 170,
       "y": 208,
       "type": "square",
-      "stage": 2
+      "stage": 3
     },
     {
       "id": 6,
       "x": 251,
       "y": 211,
       "type": "circle",
-      "stage": 2
+      "stage": 3
     },
     {
       "id": 7,
       "x": 338,
       "y": 213,
       "type": "circle",
-      "stage": 2
+      "stage": 3
     },
     {
       "id": 8,
@@ -68,14 +68,14 @@
       "x": 530,
       "y": 214,
       "type": "circle",
-      "stage": 3
+      "stage": 2
     },
     {
       "id": 10,
       "x": 627,
       "y": 213,
       "type": "circle",
-      "stage": 3
+      "stage": 2
     },
     {
       "id": 11,
@@ -89,7 +89,7 @@
       "x": 806,
       "y": 215,
       "type": "circle",
-      "stage": 4
+      "stage": 2
     },
     {
       "id": 13,
@@ -110,21 +110,21 @@
       "x": 625,
       "y": 420,
       "type": "triangle",
-      "stage": 7
+      "stage": 4
     },
     {
       "id": 16,
       "x": 524,
       "y": 415,
       "type": "triangle",
-      "stage": 6
+      "stage": 5
     },
     {
       "id": 17,
       "x": 428,
       "y": 419,
       "type": "triangle",
-      "stage": 6
+      "stage": 5
     },
     {
       "id": 18,
@@ -138,7 +138,7 @@
       "x": 75,
       "y": 310,
       "type": "triangle",
-      "stage": 3
+      "stage": 4
     },
     {
       "id": 20,
@@ -229,7 +229,7 @@
       "x": 169,
       "y": 280,
       "type": "diamond",
-      "stage": 2
+      "stage": 3
     },
     {
       "id": 33,
@@ -250,7 +250,7 @@
       "x": 27,
       "y": 708,
       "type": "diamond",
-      "stage": 5
+      "stage": 6
     },
     {
       "id": 36,
@@ -299,7 +299,7 @@
       "x": 434,
       "y": 105,
       "type": "triangle",
-      "stage": 5
+      "stage": 6
     },
     {
       "id": 43,
@@ -327,7 +327,7 @@
       "x": 893,
       "y": 211,
       "type": "circle",
-      "stage": 4
+      "stage": 2
     },
     {
       "id": 47,
@@ -362,7 +362,7 @@
       "x": 784,
       "y": 445,
       "type": "triangle",
-      "stage": 7
+      "stage": 2
     },
     {
       "id": 52,
@@ -390,7 +390,7 @@
       "x": 714,
       "y": 485,
       "type": "square",
-      "stage": 7
+      "stage": 2
     },
     {
       "id": 56,
