@@ -62,48 +62,48 @@ Implementación incremental en TypeScript, trabajando en la rama `feat/optimo-re
     - Valores exactos de S_ref, S_H, r y estrellas; P vacío en ambos modos
     - _Requirements: 1.2, 1.5, 2.2_
 
-- [-] 3. Checkpoint — Núcleo de evaluación y referencia
+- [x] 3. Checkpoint — Núcleo de evaluación y referencia
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Inyectar la red de referencia en la partida `src/core/sim/step.ts`
-  - [~] 4.1 Añadir `reference?: Line[]` a `GameState` y aceptar `options?.reference` en `createGame`
+- [x] 4. Inyectar la red de referencia en la partida `src/core/sim/step.ts`
+  - [x] 4.1 Añadir `reference?: Line[]` a `GameState` y aceptar `options?.reference` en `createGame`
     - `createGame(seed, map, lines, options?)` guarda `reference` en el estado, igual que el patrón de `stationRevealTimes`
     - _Requirements: 7.1, 7.4_
 
-  - [~] 4.2 Pasar `state.reference` a `evaluate` en `checkOutcome`/`finalize`
+  - [x] 4.2 Pasar `state.reference` a `evaluate` en `checkOutcome`/`finalize`
     - Con referencia: `evaluate(P, map, k, lines, thresholds, delivered, { reference: state.reference })`
     - Sin referencia: llamada clásica preservada
     - _Requirements: 7.2, 7.3_
 
-  - [ ]* 4.3 Example tests: checkOutcome usa S_ref con referencia y clásico sin ella
+  - [x]* 4.3 Example tests: checkOutcome usa S_ref con referencia y clásico sin ella
     - Partida determinista con y sin `reference`
     - _Requirements: 7.2, 7.3_
 
-- [ ] 5. Captura en el Modo diseño (`src/ui/LineEditor.tsx` / `src/ui/pages/GamePage.tsx`)
-  - [~] 5.1 Añadir el botón "Guardar como óptima" y el flujo de guardado
+- [x] 5. Captura en el Modo diseño (`src/ui/LineEditor.tsx` / `src/ui/pages/GamePage.tsx`)
+  - [x] 5.1 Añadir el botón "Guardar como óptima" y el flujo de guardado
     - Validar con `unreachablePassengers`; si incompleta, mostrar aviso en español y no persistir
     - Si completa, `serializeReference(lines)` y persistir en `localStorage` (`transmigraph:referencia-bogota`) + descarga del JSON con instrucción de ruta `src/data/referencia-bogota.json`
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 4.2_
 
-  - [ ]* 5.2 Component tests: visibilidad del botón, guardado con red completa e incompleta
+  - [x]* 5.2 Component tests: visibilidad del botón, guardado con red completa e incompleta
     - Red completa ⇒ invoca serialización y persistencia (mock de localStorage/descarga); incompleta ⇒ aviso, no persiste
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 4.2_
 
-- [ ] 6. Cargar la referencia al iniciar la partida y crear datos por defecto
-  - [~] 6.1 Cargar referencia en GamePage y pasarla a `createGame`
+- [x] 6. Cargar la referencia al iniciar la partida y crear datos por defecto
+  - [x] 6.1 Cargar referencia en GamePage y pasarla a `createGame`
     - Leer `localStorage`; si no hay, import estático de `src/data/referencia-bogota.json`; parsear con `parseReference`; fallback a modo clásico si no valida
     - Crear un `src/data/referencia-bogota.json` inicial (placeholder versionado, `version: 1`)
     - _Requirements: 7.1, 7.4, 6.2, 6.4_
 
-  - [ ]* 6.2 Example tests: carga desde localStorage presente/ausente/corrupto
+  - [x]* 6.2 Example tests: carga desde localStorage presente/ausente/corrupto
     - Fallback correcto a import estático y a modo clásico
     - _Requirements: 6.2, 6.4, 7.3_
 
-- [~] 7. Documentar el cambio de modelo para la reescritura matemática
+- [x] 7. Documentar el cambio de modelo para la reescritura matemática
   - Añadir en `docs/matematica.md` la nota de cambio de modelo: Red_Referencia como entrada, `r = S_H / S_ref`, retiro del teorema `S_H ≥ S*` en el modo referencia, y el caso borde `d_ref = Infinity` prevenido por validación al guardar
   - _Requirements: 3.3_
 
-- [~] 8. Checkpoint final — Integración completa
+- [-] 8. Checkpoint final — Integración completa
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

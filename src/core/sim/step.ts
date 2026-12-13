@@ -51,7 +51,7 @@ import type { Passenger, Schedule } from '../passengers';
 import { generatePassengers, buildSchedule } from '../passengers';
 import { buildStationRevealTimes } from '../revealOrder';
 import type { EvalResult } from '../evaluate';
-import { evaluate, DEFAULT_THRESHOLDS } from '../evaluate';
+import { evaluate } from '../evaluate';
 
 // --- Constantes del motor (del diseño) ------------------------------------
 
@@ -127,6 +127,14 @@ export interface GameState {
   // para las pantallas finales; en derrota la UI fija 0★ (Req 18.6) aunque aquí se
   // guarde tal cual lo da `evaluate`.
   result?: EvalResult;
+  // Red_Referencia FACTIBLE (optimo-referencia, Req 7.1, 7.4). Si está presente,
+  // la evaluación final (`finalize`) usa `S_ref` en vez del óptimo clásico
+  // `Σ d*_k`: se pasa a `evaluate` como `{ reference }`, de modo que el cociente
+  // sea `r = S_H / S_ref` y las Estrellas comparen dos redes factibles. Es un
+  // dato de entrada del Core (parseado fuera por la capa de datos), NO un
+  // acoplamiento Core→UI, con el MISMO patrón aditivo que `stationRevealTimes`.
+  // `undefined` preserva el comportamiento clásico de la partida.
+  reference?: Line[];
 }
 
 // =============================================================================
@@ -139,7 +147,12 @@ export interface GameState {
 // de juego y `step` solo tiene que mover a `passengers` los que su `appearsAt`
 // ya alcanzó el Tiempo_de_Juego. La generación es independiente de las Líneas
 // del jugador (Req 8.3), de modo que fijar el horizonte a m aquí es correcto.
-export function createGame(seed: number, map: GameMap, lines: Line[]): GameState {
+export function createGame(
+  seed: number,
+  map: GameMap,
+  lines: Line[],
+  options?: { reference?: Line[] },
+): GameState {
   // Calendario de revelado estación-por-estación: sincroniza la aparición de
   // Pasajeros con lo que el jugador ve, de modo que ningún Pasajero nazca con
   // un Tipo destino cuya Estación aún no apareció (evita pérdidas imposibles).
@@ -172,6 +185,12 @@ export function createGame(seed: number, map: GameMap, lines: Line[]): GameState
     outcome: 'playing',
     pendingEdits: [],
     lastNotices: [],
+    // Red_Referencia opcional (optimo-referencia, Req 7.1, 7.4), inyectada como
+    // dato de entrada igual que `stationRevealTimes`. Si `options?.reference` es
+    // `undefined`, el estado no lleva referencia y la partida evalúa en modo
+    // clásico. El 4.º parámetro es opcional: las llamadas `createGame(seed, map,
+    // lines)` existentes siguen compilando sin cambios.
+    reference: options?.reference,
   };
 }
 
@@ -1231,6 +1250,25 @@ function finalize(state: GameState, outcome: 'win' | 'lose'): GameState {
     type: p.type,
     appearsAt: p.appearsAt ?? 0,
   }));
-  const result = evaluate(P, state.map, state.stage, state.lines, DEFAULT_THRESHOLDS, state.delivered);
+  // Evaluación final con la Red_Referencia si está cargada (optimo-referencia
+  // Req 7.2, 7.3). Se pasa SIEMPRE `{ reference: state.reference }`:
+  //   - `state.reference` definida ⇒ modo referencia (`sStar = S_ref`,
+  //     `usedReference = true`).
+  //   - `state.reference === undefined` ⇒ modo clásico idéntico al previo a esta
+  //     feature (`options.reference === undefined` es exactamente el modo
+  //     clásico por diseño de `evaluate`).
+  // IMPORTANTE: `thresholds` se deja en `undefined` (no se fuerza
+  // `DEFAULT_THRESHOLDS`) para que `evaluate` resuelva el default SEGÚN el modo:
+  // `REFERENCE_THRESHOLDS` con referencia y `DEFAULT_THRESHOLDS` sin ella. Forzar
+  // `DEFAULT_THRESHOLDS` aquí rompería los Umbrales del modo referencia.
+  const result = evaluate(
+    P,
+    state.map,
+    state.stage,
+    state.lines,
+    undefined,
+    state.delivered,
+    { reference: state.reference },
+  );
   return { ...state, outcome, result };
 }

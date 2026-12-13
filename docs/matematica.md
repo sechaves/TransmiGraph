@@ -84,6 +84,69 @@ Si `d_H(p) = ∞` la desigualdad es trivial. Sumando sobre `p ∈ P`: `S* = Σ d
 
 *Verificación:* **Property 6** en `src/core/expanded.property.test.ts`; las aristas de transbordo de Peso 0 se crean en `buildExpanded` (`src/core/expanded.ts`).
 
+## Nota de cambio de modelo: Red de referencia (pendiente de integrar en las demostraciones)
+
+> **Para Cristian (redacción del documento matemático).** Esta nota registra un cambio de modelo introducido por la feature `optimo-referencia`. Afecta directamente al **teorema `S_H ≥ S*`** de §4a y al **cálculo de Estrellas** de §2. No borres nada todavía: lo que sigue indica qué hay que condicionar y reescribir en §2 y §4a cuando integres el nuevo modo en las demostraciones. Notación coherente con el resto del documento (`d`, `∞`, `τ`, `V_θ`, `d_H`).
+
+### Resumen del cambio
+
+El juego pasa a admitir **dos modos de puntuación**:
+
+1. **Modo clásico** (sin red de referencia): el óptimo es `S*` tal como se define en §2, la distancia mínima en `G[V_k]` calculada con Dijkstra y **sin límite de Líneas**. La razón es `r = S_H / S*`. **Este modo sigue existiendo sin cambios y su teorema `S_H ≥ S*` (§4a) sigue siendo válido tal cual.**
+2. **Modo Red_Referencia** (nuevo): el denominador de la razón ya no es `S*`, sino el costo de una **red de referencia FACTIBLE** `S_ref`, una red trazada a mano que respeta el tope de 10 Líneas troncales (`MAX_LINES`). La razón pasa a ser `r = S_H / S_ref`.
+
+### Definición del modo Red_Referencia
+
+Sea `H_ref` una red de Líneas de referencia (a lo sumo 10 Líneas). Para cada Pasajero `p = (origen(p), tipo(p))`:
+
+- `d_ref(origen(p), tipo(p))` es la distancia del Pasajero **por la red de referencia** `H_ref`, medida con la **misma** función que mide al jugador (`playerDistToType` de `src/core/expanded.ts`), aplicada a las Líneas de referencia en lugar de las del jugador. Es decir, `d_ref` es `d_{H_ref}` en la notación de §2.
+- `S_ref = Σ_{p ∈ P} d_ref(origen(p), tipo(p))`.
+- `S_H = Σ_{p ∈ P} d_H(p)` se mantiene idéntico al de §2 (se calcula con `playerDistToType` sobre las Líneas del jugador).
+- La razón del modo referencia es `r = S_H / S_ref`.
+
+Punto clave de modelado: `S_ref` y `S_H` usan **la misma métrica** (`playerDistToType`); no se introduce ninguna métrica nueva. La diferencia es únicamente qué conjunto de Líneas se le pasa.
+
+### Qué cambia respecto al teorema de §4a
+
+El teorema `S_H ≥ S*` (y por tanto `r ≥ 1`) **se demuestra para el óptimo del grafo `S*`** mediante la proyección `π : V(H) → V` (§4a). Esa demostración **NO aplica al modo Red_Referencia**, porque `S_ref` es el costo de una red factible concreta, **no** una cota inferior sobre todos los paseos de `G[V_k]`.
+
+En consecuencia, en el modo referencia **no se garantiza `S_H ≥ S_ref`**:
+
+- Un jugador puede trazar una red **mejor** que la referencia, logrando `S_H < S_ref` y por tanto `r < 1`.
+- Por diseño del juego eso es deseable: `r ≤ 1` representa "acertar o mejorar" la referencia y otorga 3★.
+
+**Acción para la reescritura:** hay que **condicionar el teorema `S_H ≥ S*` al modo clásico**. Reescribir §4a para dejar claro que la cota inferior `S_H ≥ S*` y `r ≥ 1` valen **solo cuando el denominador es el óptimo del grafo `S*`**. En el modo Red_Referencia el enunciado correcto es que `r = S_H / S_ref` mide la **cercanía a una red factible** (puede ser `< 1`, `= 1` o `> 1`), y no existe cota inferior `r ≥ 1`.
+
+### Umbrales del modo Red_Referencia
+
+Como `S_ref` es factible (alcanzable con ≤ 10 Líneas), los Umbrales del modo referencia son más laxos que los clásicos `{1.10, 1.25, 1.50}` de §2. En el modo referencia, las Estrellas se asignan con la misma función escalonada **no creciente** de §2 (el teorema de monotonía de §4b sigue valiendo, pues solo usa que `stars` es no creciente), pero con estos cortes:
+
+```
+stars_ref(r) = 3  si r ≤ 1.5
+               2  si 1.5 < r ≤ 2.5
+               1  si 2.5 < r ≤ 4.0
+               0  si r > 4.0
+```
+
+De aquí que todo `r ≤ 1` (acierto o mejora de la referencia) caiga en el tramo de 3★.
+
+> **[Por confirmar por el Equipo]:** los cortes `{1.5, 2.5, 4.0}` del modo referencia son un candidato de calibración; el documento de diseño de `optimo-referencia` propone revisarlos al balancear.
+
+### Caso borde: referencia inalcanzable (`d_ref = ∞`)
+
+Si la red de referencia **no conecta** a algún Pasajero con su Tipo destino, entonces `d_ref = ∞` para ese Pasajero. El modelo lo trata así:
+
+- **Prevención por validación (caso normal).** Al guardar una Red_Referencia se valida que **todos** los Pasajeros evaluables tienen ruta en ella (ningún `d_ref = ∞`); si alguno no la tiene, el guardado se **rechaza** y la referencia se considera inválida. Por tanto, en toda referencia **aceptada** `S_ref` es **finito**.
+- **Robustez del motor (no debería ocurrir con una referencia validada).** Si pese a la validación llegara una referencia incompleta, el motor propaga `d_ref = ∞ ⇒ S_ref = ∞ ⇒ r = 0`, lo que cae en el tramo de 3★ por la regla `r ≤ three`. Esto es una salvaguarda determinista, no el comportamiento esperado: la validación al guardar debe evitar que se llegue a este caso.
+
+**Acción para la reescritura:** documentar en §2/§4a (o en §5 Limitaciones) este caso borde y su prevención por validación, dejando claro que `S_ref` es finito en toda referencia aceptada.
+
+### Resumen de ediciones sugeridas para Cristian
+
+- **§2 (Puntuación).** Añadir `S_ref` y `r = S_H / S_ref` como alternativa al clásico `r = S_H / S*`; describir la Red_Referencia como entrada del modelo; añadir la tabla `stars_ref` del modo referencia.
+- **§4a (Cota inferior).** Acotar el teorema `S_H ≥ S*` / `r ≥ 1` al **modo clásico**; añadir una observación de que en el modo referencia no hay cota inferior y `r` puede ser `< 1`.
+- **§5 (Limitaciones) o §4a.** Registrar el caso borde `d_ref = ∞` y su prevención por validación al guardar.
+
 ## 5. Limitaciones del modelo (Req 20.5, 20.6)
 
 - **Sin capacidad de Buses.** Los Buses no tienen capacidad máxima: un Bus transporta cualquier número de Pasajeros. El modelo no penaliza la congestión.

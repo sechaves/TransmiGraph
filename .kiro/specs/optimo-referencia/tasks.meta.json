@@ -70,6 +70,11 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182953081
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797183717316
       }
     ],
     "4.1 Añadir `reference?: Line[]` a `GameState` y aceptar `options?.reference` en `createGame`": [
@@ -77,6 +82,16 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182175227
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797183718480
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184781911
       }
     ],
     "4.2 Pasar `state.reference` a `evaluate` en `checkOutcome`/`finalize`": [
@@ -84,6 +99,11 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182175438
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184783287
       }
     ],
     "5.1 Añadir el botón \"Guardar como óptima\" y el flujo de guardado": [
@@ -91,6 +111,16 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182175589
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184791196
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185087626
       }
     ],
     "6.1 Cargar referencia en GamePage y pasarla a `createGame`": [
@@ -98,6 +128,16 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182175777
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185093830
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185295449
       }
     ],
     "7. Documentar el cambio de modelo para la reescritura matemática": [
@@ -105,6 +145,16 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182176043
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185303251
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185688572
       }
     ],
     "8. Checkpoint final — Integración completa": [
@@ -112,6 +162,11 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182176223
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185690206
       }
     ],
     "1. Crear el módulo de referencia puro `src/core/reference.ts`": [
@@ -196,6 +251,48 @@
         "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797182946301
+      }
+    ],
+    "4. Inyectar la red de referencia en la partida `src/core/sim/step.ts`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184783490
+      }
+    ],
+    "4.3 Example tests: checkOutcome usa S_ref con referencia y clásico sin ella": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184784206
+      }
+    ],
+    "5.2 Component tests: visibilidad del botón, guardado con red completa e incompleta": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185086777
+      }
+    ],
+    "5. Captura en el Modo diseño (`src/ui/LineEditor.tsx` / `src/ui/pages/GamePage.tsx`)": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185087805
+      }
+    ],
+    "6.2 Example tests: carga desde localStorage presente/ausente/corrupto": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185294528
+      }
+    ],
+    "6. Cargar la referencia al iniciar la partida y crear datos por defecto": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185296309
       }
     ]
   }

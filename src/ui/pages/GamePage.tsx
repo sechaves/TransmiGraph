@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
+import type { Line } from '../../core/expanded'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
 import MatchView from '../MatchView'
 import { LineEditor } from '../LineEditor'
+import { guardarReferencia } from '../referenceStore'
 import { InstructionsModal } from '../screens/InstructionsModal'
 import bogotaMap from '../../data/bogota.json'
 import '../app.css'
@@ -67,6 +69,20 @@ function GamePage() {
   const gameMap = useMemo(() => readGameMapFromStorage() ?? loadDefaultMap(), [])
   const [screen, setScreen] = useState<Screen>('inicio')
   const [showInstructions, setShowInstructions] = useState(false)
+  // Líneas vigentes del Modo_Diseño (Req 5): el LineEditor las eleva por
+  // `onReady` cada vez que cambian, para que "Guardar como óptima" las capture.
+  const [designLines, setDesignLines] = useState<readonly Line[]>([])
+  // Aviso del guardado de la Red_Referencia (éxito o error en español, Req 4.2,
+  // 5.4). `null` cuando no hay nada que mostrar.
+  const [designNotice, setDesignNotice] = useState<string | null>(null)
+
+  // Guarda las Líneas trazadas como Red_Referencia (Req 5). Delega TODO el flujo
+  // (validación, serialización, persistencia y descarga) en `guardarReferencia`
+  // y solo refleja el Aviso resultante.
+  function handleGuardarReferencia(map: GameMap): void {
+    const resultado = guardarReferencia(designLines, map)
+    setDesignNotice(resultado.ok ? resultado.mensaje : resultado.error)
+  }
 
   if (gameMap === null) {
     return (
@@ -157,6 +173,15 @@ function GamePage() {
           <header className="tg-topbar">
             <h1>TransmiGraph · Modo diseño</h1>
             <span className="tg-spacer" />
+            {/* Guardar como óptima (Req 5.1): captura las Líneas trazadas como
+                Red_Referencia. Solo existe en el Modo_Diseño. */}
+            <button
+              type="button"
+              className="tg-btn tg-btn--ghost-white"
+              onClick={() => handleGuardarReferencia(gameMap)}
+            >
+              Guardar como óptima
+            </button>
             <button
               type="button"
               className="tg-btn tg-btn--ghost-white"
@@ -165,7 +190,14 @@ function GamePage() {
               Menú
             </button>
           </header>
-          <LineEditor map={gameMap} />
+          {/* Aviso del guardado (Req 4.2, 5.4): éxito o referencia incompleta. */}
+          {designNotice !== null && (
+            <p className="tg-design-notice" role="status">
+              {designNotice}
+            </p>
+          )}
+          {/* onReady eleva las Líneas vigentes para capturarlas al guardar. */}
+          <LineEditor map={gameMap} onReady={(s) => setDesignLines(s.lines)} />
         </>
       )}
 
