@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { loadMap, type GameMap } from '../../core/map'
 import { GAME_MAP_STORAGE_KEY } from '../editor/MapEditor'
 import MatchView from '../MatchView'
+import { LineEditor } from '../LineEditor'
 import { InstructionsModal } from '../screens/InstructionsModal'
 import bogotaMap from '../../data/bogota.json'
 import '../app.css'
@@ -30,7 +31,7 @@ function loadDefaultMap(): GameMap | null {
   return result.ok ? result.map : null
 }
 
-type Screen = 'inicio' | 'partida'
+type Screen = 'inicio' | 'partida' | 'diseno'
 
 /**
  * Logo de GitHub como SVG inline original (octocat/mark estándar), sin
@@ -108,6 +109,16 @@ function GamePage() {
             >
               Cómo se juega
             </button>
+            {/* TEMPORAL (herramienta de diseño/balance): abre el Modo_Evaluación
+                con el mapa COMPLETO, sin reloj ni derrota, para trazar una ruta
+                y evaluar sus estrellas contra el óptimo. */}
+            <button
+              type="button"
+              className="tg-btn tg-btn--big"
+              onClick={() => setScreen('diseno')}
+            >
+              Modo diseño
+            </button>
           </div>
           <p className="tg-editor-link">
             ¿Quieres diseñar tu propio mapa?{' '}
@@ -137,6 +148,25 @@ function GamePage() {
           eso NO se envuelve en un `tg-topbar` compartido. «Menú» vuelve a inicio. */}
       {screen === 'partida' && (
         <MatchView map={gameMap} onExit={() => setScreen('inicio')} />
+      )}
+
+      {/* Modo diseño (TEMPORAL): Modo_Evaluación con el mapa completo para
+          trazar y evaluar estrellas. Barra superior con «Menú» para volver. */}
+      {screen === 'diseno' && (
+        <>
+          <header className="tg-topbar">
+            <h1>TransmiGraph · Modo diseño</h1>
+            <span className="tg-spacer" />
+            <button
+              type="button"
+              className="tg-btn tg-btn--ghost-white"
+              onClick={() => setScreen('inicio')}
+            >
+              Menú
+            </button>
+          </header>
+          <LineEditor map={gameMap} />
+        </>
       )}
 
       {showInstructions && (
