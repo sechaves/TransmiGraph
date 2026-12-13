@@ -1,4 +1,153 @@
 {
   "version": 1,
-  "lines": []
+  "lines": [
+    {
+      "id": 0,
+      "color": "#e6194b",
+      "stations": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        46,
+        47,
+        48,
+        49,
+        61
+      ],
+      "closed": false
+    },
+    {
+      "id": 1,
+      "color": "#3cb44b",
+      "stations": [
+        0,
+        1,
+        2,
+        4,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "closed": false
+    },
+    {
+      "id": 2,
+      "color": "#4363d8",
+      "stations": [
+        43,
+        42,
+        8,
+        41,
+        17,
+        40,
+        39,
+        38,
+        37
+      ],
+      "closed": false
+    },
+    {
+      "id": 3,
+      "color": "#f58231",
+      "stations": [
+        31,
+        30,
+        29,
+        28,
+        27,
+        26,
+        25,
+        24,
+        23,
+        22,
+        20,
+        32,
+        5
+      ],
+      "closed": false
+    },
+    {
+      "id": 4,
+      "color": "#911eb4",
+      "stations": [
+        3,
+        19,
+        20,
+        21,
+        18,
+        17,
+        16,
+        15,
+        14
+      ],
+      "closed": false
+    },
+    {
+      "id": 5,
+      "color": "#42d4f4",
+      "stations": [
+        60,
+        59,
+        58,
+        57,
+        56,
+        55,
+        14,
+        13,
+        11
+      ],
+      "closed": false
+    },
+    {
+      "id": 6,
+      "color": "#f032e6",
+      "stations": [
+        36,
+        35,
+        34,
+        33,
+        22
+      ],
+      "closed": false
+    },
+    {
+      "id": 7,
+      "color": "#bfef45",
+      "stations": [
+        54,
+        53,
+        52,
+        51,
+        14
+      ],
+      "closed": false
+    },
+    {
+      "id": 8,
+      "color": "#fabed4",
+      "stations": [
+        50,
+        49,
+        13,
+        14,
+        51
+      ],
+      "closed": false
+    },
+    {
+      "id": 9,
+      "color": "#469990",
+      "stations": [
+        43,
+        44,
+        45,
+        11
+      ],
+      "closed": false
+    }
+  ]
 }
