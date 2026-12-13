@@ -1,0 +1,299 @@
+{
+  "pbtResults": {
+    "2.2 Property test: equivalencia clásica sin referencia": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182779776
+    },
+    "2.3 Property test: S_ref como suma de playerDistToType y r = sH/sStar": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182781218
+    },
+    "2.4 Property test: jugador igual a la referencia da r = 1": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182782574
+    },
+    "2.5 Property test: monotonía de r respecto al costo del jugador": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182783529
+    },
+    "2.6 Property test: r ≤ three implica 3★": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182784915
+    },
+    "2.7 Property test: propagación de d_ref infinito": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182785921
+    }
+  },
+  "executionHistory": {
+    "1.0 Implementar el módulo de referencia": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182174500
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182182060
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182397355
+      }
+    ],
+    "2.1 Añadir `EvaluateOptions` (con `reference?`), el 7.º parámetro `options`, y el campo `usedReference` en `EvalResult`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182174690
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182414365
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182937865
+      }
+    ],
+    "3. Checkpoint — Núcleo de evaluación y referencia": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182175094
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182953081
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797183717316
+      }
+    ],
+    "4.1 Añadir `reference?: Line[]` a `GameState` y aceptar `options?.reference` en `createGame`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182175227
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797183718480
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184781911
+      }
+    ],
+    "4.2 Pasar `state.reference` a `evaluate` en `checkOutcome`/`finalize`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182175438
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184783287
+      }
+    ],
+    "5.1 Añadir el botón \"Guardar como óptima\" y el flujo de guardado": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182175589
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184791196
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185087626
+      }
+    ],
+    "6.1 Cargar referencia en GamePage y pasarla a `createGame`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182175777
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185093830
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185295449
+      }
+    ],
+    "7. Documentar el cambio de modelo para la reescritura matemática": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182176043
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185303251
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185688572
+      }
+    ],
+    "8. Checkpoint final — Integración completa": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182176223
+      },
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185690206
+      }
+    ],
+    "1. Crear el módulo de referencia puro `src/core/reference.ts`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182397512
+      }
+    ],
+    "1.1 Property test: round-trip de serialización": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182398669
+      }
+    ],
+    "1.2 Property test: detección exacta de referencia incompleta": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182399652
+      }
+    ],
+    "1.3 Unit tests: parseo de entradas inválidas y ausencia de BOM": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182400724
+      }
+    ],
+    "2. Extender `evaluate` de forma aditiva en `src/core/evaluate.ts`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182938083
+      }
+    ],
+    "2.2 Property test: equivalencia clásica sin referencia": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182938761
+      }
+    ],
+    "2.3 Property test: S_ref como suma de playerDistToType y r = sH/sStar": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182940193
+      }
+    ],
+    "2.4 Property test: jugador igual a la referencia da r = 1": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182941658
+      }
+    ],
+    "2.5 Property test: monotonía de r respecto al costo del jugador": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182942577
+      }
+    ],
+    "2.6 Property test: r ≤ three implica 3★": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182943964
+      }
+    ],
+    "2.7 Property test: propagación de d_ref infinito": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182944948
+      }
+    ],
+    "2.8 Unit tests: evaluate con referencia en mapa pequeño (incluye r < 1 y P vacío)": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797182946301
+      }
+    ],
+    "4. Inyectar la red de referencia en la partida `src/core/sim/step.ts`": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184783490
+      }
+    ],
+    "4.3 Example tests: checkOutcome usa S_ref con referencia y clásico sin ella": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797184784206
+      }
+    ],
+    "5.2 Component tests: visibilidad del botón, guardado con red completa e incompleta": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185086777
+      }
+    ],
+    "5. Captura en el Modo diseño (`src/ui/LineEditor.tsx` / `src/ui/pages/GamePage.tsx`)": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185087805
+      }
+    ],
+    "6.2 Example tests: carga desde localStorage presente/ausente/corrupto": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185294528
+      }
+    ],
+    "6. Cargar la referencia al iniciar la partida y crear datos por defecto": [
+      {
+        "executionId": "b3500d3d-14cc-4974-ad94-2058dba15715",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797185296309
+      }
+    ]
+  }
+}

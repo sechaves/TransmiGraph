@@ -300,6 +300,17 @@ body {
 }
 .tg-topbar .tg-spacer { flex: 1; }
 
+/* Aviso del guardado de la Red_Referencia en el Modo_Diseño (Req 4.2, 5.4):
+   banda discreta bajo la barra superior con el mensaje de éxito o de rechazo. */
+.tg-design-notice {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--tg-elevated);
+  border-bottom: 1px solid var(--tg-border);
+  color: var(--tg-text);
+  font-size: 0.9rem;
+}
+
 /* ============================================================================
    Pantalla de juego "clásica" (mapa + panel lateral)
    ========================================================================= */

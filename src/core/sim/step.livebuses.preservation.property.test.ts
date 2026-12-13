@@ -53,6 +53,7 @@ import {
 } from './step';
 import { evaluate, DEFAULT_THRESHOLDS, type EvalResult } from '../evaluate';
 import { buildSchedule, generatePassengers, type Passenger } from '../passengers';
+import { buildStationRevealTimes } from '../revealOrder';
 import { arbitraryValidMap } from '../testing/arbitraries';
 
 const COLORS = ['#e11', '#1a1', '#11e', '#ee1', '#e1e', '#1ee'] as const;
@@ -354,7 +355,10 @@ function runToEnd(seed: number, map: GameMap, lines: Line[]): GameState {
 // de las Líneas y prefijo-consistente, así que este filtrado reproduce
 // `state.passengers`.
 function passengersUpTo(seed: number, map: GameMap, time: number): Passenger[] {
-  const schedule = buildSchedule(map, map.stageCount);
+  // Mismo calendario estación-por-estación que usa `createGame` al construir el
+  // Schedule; sin él, P en frío quedaría desincronizado del P simulado y S*/sH
+  // diferirían (los Pasajeros nacen con otro calendario de aparición).
+  const schedule = buildSchedule(map, map.stageCount, buildStationRevealTimes(map));
   const all = generatePassengers(seed, map, schedule);
   return all.filter((p) => p.appearsAt <= time);
 }

@@ -44,6 +44,7 @@ import { useLineDraw } from './useLineDraw'
 import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
 import { MatchEndScreen } from './screens/MatchEndScreen'
+import { cargarReferencia } from './referenceStore'
 import { Board } from './Board'
 import { LinePanel } from './LinePanel'
 import { BusTooltip } from './BusTooltip'
@@ -78,9 +79,22 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // reinicio (botón «Reiniciar») genera otra Semilla distinta.
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 32))
 
+  // Red_Referencia para las Estrellas finales (feature optimo-referencia, Req
+  // 7.1, 7.4). Se carga UNA sola vez al montar (`cargarReferencia` lee
+  // localStorage y, si no hay, el Archivo_Referencia versionado). Si devuelve
+  // `undefined` (p. ej. placeholder vacío) la partida evalúa en MODO CLÁSICO;
+  // `createGame` es ADITIVO ante `{ reference: undefined }`. Pasamos esta misma
+  // referencia en TODAS las creaciones del juego (inicial, Reiniciar del HUD y
+  // reinicio de la pantalla final) para que el óptimo sea coherente.
+  const reference = useMemo(() => cargarReferencia(), [])
+
   // Estado inicial sin Líneas al empezar (Req 1.3). `useMemo` lo recrea solo si
-  // cambia la `seed` o el `map`, de modo que un re-render no reinicia la partida.
-  const initial = useMemo(() => createGame(seed, map, []), [seed, map])
+  // cambia la `seed`, el `map` o la `reference`, de modo que un re-render no
+  // reinicia la partida.
+  const initial = useMemo(
+    () => createGame(seed, map, [], { reference }),
+    [seed, map, reference],
+  )
 
   // Velocidad_de_Partida local (x1/x2, Req 8.1). Se pasa al hook, que escala el
   // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).
@@ -316,7 +330,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
         onReset={() => {
           const newSeed = Math.floor(Math.random() * 2 ** 32)
           setSeed(newSeed)
-          reset(createGame(newSeed, map, []))
+          reset(createGame(newSeed, map, [], { reference }))
         }}
         onExit={onExit}
       />
@@ -365,7 +379,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           onRestart={() => {
             const newSeed = Math.floor(Math.random() * 2 ** 32)
             setSeed(newSeed)
-            reset(createGame(newSeed, map, []))
+            reset(createGame(newSeed, map, [], { reference }))
           }}
           onMenu={onExit}
         />

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import GamePage from './GamePage'
+import * as referenceStore from '../referenceStore'
 
 /**
  * Prueba de humo del flujo de pantallas simplificado (mejoras-visual, S1):
@@ -99,5 +100,54 @@ describe('GamePage (flujo de pantallas simplificado)', () => {
       // Vuelve a verse el botón de la Pantalla_de_Inicio.
       expect(screen.getByRole('button', { name: 'Iniciar partida' })).toBeInTheDocument()
     }, 20000)
+  })
+
+  // --- Guardar como óptima (Req 5.1-5.4) ---
+  //
+  // El botón "Guardar como óptima" solo existe en el Modo_Diseño. GamePage
+  // delega TODO el flujo en `guardarReferencia` (probado en aislamiento en
+  // referenceStore.test.ts), así que aquí basta con espiarla: verificamos la
+  // visibilidad del botón y que al pulsarlo invoca la lógica de guardado y
+  // refleja el Aviso que devuelve (éxito o referencia incompleta).
+  describe('Modo diseño — Guardar como óptima (Req 5.1-5.4)', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('el botón «Guardar como óptima» NO aparece fuera del Modo_Diseño (Req 5.1)', () => {
+      renderPage()
+      // En la Pantalla_de_Inicio no existe el botón.
+      expect(screen.queryByRole('button', { name: 'Guardar como óptima' })).toBeNull()
+    })
+
+    it('muestra el botón solo en el Modo_Diseño (Req 5.1)', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Modo diseño' }))
+      expect(
+        screen.getByRole('button', { name: 'Guardar como óptima' }),
+      ).toBeInTheDocument()
+    })
+
+    it('con red completa invoca el guardado y muestra el aviso de éxito (Req 5.3, 5.4)', () => {
+      const spy = vi
+        .spyOn(referenceStore, 'guardarReferencia')
+        .mockReturnValue({ ok: true, json: '{}', mensaje: 'Guardada en src/data/referencia-bogota.json' })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Modo diseño' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar como óptima' }))
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('status')).toHaveTextContent(/src\/data\/referencia-bogota\.json/)
+    })
+
+    it('con red incompleta no persiste y muestra el aviso de rechazo (Req 4.2)', () => {
+      const spy = vi
+        .spyOn(referenceStore, 'guardarReferencia')
+        .mockReturnValue({ ok: false, error: 'La red de referencia deja 3 pasajero(s) sin ruta; conecta todos los tipos antes de guardarla.' })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Modo diseño' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar como óptima' }))
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('status')).toHaveTextContent(/sin ruta/i)
+    })
   })
 })

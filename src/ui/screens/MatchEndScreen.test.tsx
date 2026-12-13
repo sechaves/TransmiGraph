@@ -12,7 +12,7 @@ afterEach(cleanup)
 
 // Evaluación mínima para victoria con el número de estrellas indicado.
 function evalWith(stars: 0 | 1 | 2 | 3): EvalResult {
-  return { sStar: 1, sH: 1, r: 1, stars, optimalPaths: [], delivered: 0 }
+  return { sStar: 1, sH: 1, r: 1, stars, optimalPaths: [], delivered: 0, usedReference: false }
 }
 
 describe('MatchEndScreen (mejoras-core, K6)', () => {
