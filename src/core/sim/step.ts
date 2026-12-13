@@ -54,7 +54,7 @@ import { evaluate, DEFAULT_THRESHOLDS } from '../evaluate';
 
 // --- Constantes del motor (del diseño) ------------------------------------
 
-export const BUS_SPEED = 15; // 15 Cuadritos/s (Factor_Velocidad_Bus = 15 respecto del histórico 1)
+export const BUS_SPEED = 100; // 100 Cuadritos/s (K2 mejoras-core: Buses mucho más rápidos)
 export const MAX_SUBSTEP = 0.1; // s de Tiempo_de_Juego por subpaso
 export const WAIT_LIMIT = 60; // s de espera antes de la derrota (Req 17.4, Task 12)
 export const GAME_DURATION = 390; // Duración_de_Partida en s de Tiempo_de_Juego (Req 17.6)

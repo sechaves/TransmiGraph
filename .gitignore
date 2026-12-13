@@ -16,6 +16,10 @@ dist-ssr
 .kiro/settings/
 .kiro/steering/
 
+# Artefactos de trabajo local de los agentes (worktrees y reportes de review)
+.agents/
+.worktrees/
+
 # Documentos de propuesta que no se versionan
 PROPUESTA.pdf
 Proyecto final_ la matemÃ¡tica como motor del juego.pdf

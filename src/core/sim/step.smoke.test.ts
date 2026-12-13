@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadMap, type GameMap } from '../map'
 import type { Line } from '../expanded'
-import { createGame, queueEdit, step, busesFor, type GameState } from './step'
+import { createGame, queueEdit, step, busesFor, BUS_SPEED, type GameState } from './step'
 
 // Mapa en línea recta 0-1-2-3-4 con Pesos conocidos. Estación 4 es 'square'
 // (destino), el resto 'circle'. Etapa 1 con 3 Estaciones y 2 Tipos.
@@ -103,13 +103,17 @@ describe('step — borrado de Línea en partida y plazo de retirada (Req 16.27-1
     state = run(state, 2)
     expect(state.buses.length).toBeGreaterThan(0)
 
-    // Borra la Línea: pasa a retiring y sus Buses a 'retiring'.
-    state = queueEdit(state, { type: 'delete', line: 0 })
-    state = step(state, 0.1)
-    expect(state.retiring).toContain(0)
-
     // W = mayor Peso de las Avenidas de la Línea (cada Avenida mide 5).
     const W = 5
+
+    // Borra la Línea: pasa a retiring y sus Buses a 'retiring'. El paso de
+    // observación se escala con la velocidad: a BUS_SPEED = 100 el Bus llega a
+    // su Estación_de_Descenso en W/BUS_SPEED = 0.05 s y la Línea se depuraría de
+    // `retiring` en el mismo subpaso; un dt < W/BUS_SPEED deja ver el estado
+    // 'retiring' antes de que el Bus complete la retirada.
+    state = queueEdit(state, { type: 'delete', line: 0 })
+    state = step(state, W / (BUS_SPEED * 4))
+    expect(state.retiring).toContain(0)
     const after = run(state, W + 1)
     const busesOfDeleted = after.buses.filter((b) => b.line === 0)
     expect(busesOfDeleted).toHaveLength(0)

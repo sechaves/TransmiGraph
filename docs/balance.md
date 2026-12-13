@@ -16,8 +16,8 @@ y las «Observaciones».
 
 | Parámetro          | Qué controla                                                        | Constante del Core                              | Valor inicial                               | Valor final tras jugar | Observaciones |
 | ------------------ | ------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------- | ---------------------- | ------------- |
-| Tasa_de_Aparición  | Media de Pasajeros por Estación_Visible (menor = más Pasajeros).    | `SPAWN_MEAN_S` en `src/core/passengers.ts`      | **1 cada 20 s** (`SPAWN_MEAN_S = 20`)       | _(pendiente)_          |               |
-| Velocidad_Bus      | Cuadritos que avanza un Bus por segundo (mayor = Buses más rápidos).| `BUS_SPEED` en `src/core/sim/step.ts`           | **1 Cuadrito/s** (`BUS_SPEED = 1`)          | _(pendiente)_          |               |
+| Tasa_de_Aparición  | Media de Pasajeros por Estación_Visible (menor = más Pasajeros).    | `SPAWN_MEAN_S` en `src/core/passengers.ts`      | **1 cada 20 s** (`SPAWN_MEAN_S = 20`)       | 1 cada 40 s (SPAWN_MEAN_S = 40) |               |
+| Velocidad_Bus      | Cuadritos que avanza un Bus por segundo (mayor = Buses más rápidos).| `BUS_SPEED` en `src/core/sim/step.ts`           | **1 Cuadrito/s** (`BUS_SPEED = 100`)        | 100 Cuadritos/s (BUS_SPEED = 100) |               |
 | Umbrales (r → ★)   | Razón `r = S_H / S*` que separa 3★ / 2★ / 1★ / 0★.                   | `DEFAULT_THRESHOLDS` en `src/core/evaluate.ts`  | **r ≤ 1,10 → 3★; ≤ 1,25 → 2★; ≤ 1,50 → 1★** | _(pendiente)_          |               |
 
 Umbrales iniciales en detalle (`DEFAULT_THRESHOLDS`):

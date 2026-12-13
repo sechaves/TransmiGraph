@@ -6,28 +6,28 @@ exports[`Mapa_Bogotá v1 (bogota.json) > coincide con el snapshot del mapa carga
   "stations": [
     {
       "id": 0,
-      "stage": 1,
+      "stage": 2,
       "type": "star",
       "x": -343,
       "y": 211,
     },
     {
       "id": 1,
-      "stage": 1,
+      "stage": 2,
       "type": "circle",
       "x": -244,
       "y": 211,
     },
     {
       "id": 2,
-      "stage": 1,
+      "stage": 2,
       "type": "circle",
       "x": -147,
       "y": 210,
     },
     {
       "id": 3,
-      "stage": 2,
+      "stage": 3,
       "type": "circle",
       "x": 76,
       "y": 212,
@@ -83,7 +83,7 @@ exports[`Mapa_Bogotá v1 (bogota.json) > coincide con el snapshot del mapa carga
     },
     {
       "id": 11,
-      "stage": 3,
+      "stage": 1,
       "type": "triangle",
       "x": 725,
       "y": 214,
@@ -97,14 +97,14 @@ exports[`Mapa_Bogotá v1 (bogota.json) > coincide con el snapshot del mapa carga
     },
     {
       "id": 13,
-      "stage": 4,
+      "stage": 1,
       "type": "square",
       "x": 724,
       "y": 300,
     },
     {
       "id": 14,
-      "stage": 7,
+      "stage": 1,
       "type": "diamond",
       "x": 724,
       "y": 415,

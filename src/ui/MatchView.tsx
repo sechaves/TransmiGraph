@@ -37,24 +37,18 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'rea
 import type { GameMap } from '../core/map'
 import type { Passenger } from '../core/passengers'
 import type { LineEdit } from '../core/lines'
+import { NOTICE_MESSAGES } from '../core/lines'
 import { createGame } from '../core/sim/step'
 import { useGameLoop } from './useGameLoop'
 import { useLineDraw } from './useLineDraw'
 import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
+import { MatchEndScreen } from './screens/MatchEndScreen'
 import { Board } from './Board'
 import { useBusInterpolation } from './useBusInterpolation'
 import { buildRevealTimes, revealedStationIds } from './revealSchedule'
 import { computeViewBox } from './viewBox'
 import { useAnimatedViewBox } from './useAnimatedViewBox'
-
-/**
- * Semilla fija de la partida (Req 1.3). Coincide con `DEFAULT_EVALUATION_SEED`
- * del Modo_Evaluación (exportada por `LineEditor.tsx`, valor 12345) para que
- * ambas partidas sean reproducibles y comparables. Se declara aquí como
- * constante propia para no acoplar MatchView al LineEditor del otro modo.
- */
-export const MATCH_SEED = 12345
 
 export interface MatchViewProps {
   /** Mapa ya validado por `loadMap` (MatchView asume validez; no revalida). */
@@ -77,10 +71,14 @@ export interface MatchViewProps {
  *   - Reloj / mayor ω → derivados por el HUD vía helpers puros (Req 2, 7).
  */
 export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
-  // Estado inicial reproducible, sin Líneas al empezar (Req 1.3). `useMemo` lo
-  // recrea solo si cambia el `map`, de modo que un re-render no reinicia la
-  // partida.
-  const initial = useMemo(() => createGame(MATCH_SEED, map, []), [map])
+  // Semilla aleatoria por partida (K4): cada montaje elige una Semilla de 32
+  // bits nueva, así los Pasajeros no aparecen siempre en el mismo orden. El
+  // reinicio (botón «Reiniciar») genera otra Semilla distinta.
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 32))
+
+  // Estado inicial sin Líneas al empezar (Req 1.3). `useMemo` lo recrea solo si
+  // cambia la `seed` o el `map`, de modo que un re-render no reinicia la partida.
+  const initial = useMemo(() => createGame(seed, map, []), [seed, map])
 
   // Velocidad_de_Partida local (x1/x2, Req 8.1). Se pasa al hook, que escala el
   // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).
@@ -105,6 +103,14 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // clase CSS en el Board. El temporizador se limpia en el desmontaje.
   const [confirmingLineId, setConfirmingLineId] = useState<number | null>(null)
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Toast de Avisos de edición rechazada (K7, Req 7). Cuando `state.lastNotices`
+  // crece respecto al render anterior, se muestra el texto del Aviso más
+  // reciente durante 3 000 ms. El texto se toma de `NOTICE_MESSAGES` por su
+  // código, sin duplicar cadenas (Req 7.5).
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prevNoticesLen = useRef<number>(0)
   // Firma de las Líneas antes del próximo edit propio, para detectar qué Línea
   // cambió (o cuál es la nueva de un `create`) cuando `state.lines` se actualice.
   const pendingConfirm = useRef<{ before: Set<number>; target: number | null } | null>(null)
@@ -118,12 +124,30 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     }, 400)
   }, [])
 
-  // Limpieza del temporizador al desmontar (Req 7: no fugar timers).
+  // Limpieza de los temporizadores al desmontar (Req 7: no fugar timers).
   useEffect(() => {
     return () => {
       if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
+      if (toastTimer.current !== null) clearTimeout(toastTimer.current)
     }
   }, [])
+
+  // Toast de Avisos (K7, Req 7.1-7.3): al crecer `state.lastNotices`, muestra el
+  // texto del último Aviso y lo oculta a los 3 000 ms; cancela cualquier timer
+  // previo antes de armar el nuevo.
+  useEffect(() => {
+    const notices = state.lastNotices ?? []
+    if (notices.length > prevNoticesLen.current) {
+      const last = notices[notices.length - 1]
+      setToast(NOTICE_MESSAGES[last.code])
+      if (toastTimer.current !== null) clearTimeout(toastTimer.current)
+      toastTimer.current = setTimeout(() => {
+        setToast(null)
+        toastTimer.current = null
+      }, 3000)
+    }
+    prevNoticesLen.current = notices.length
+  }, [state.lastNotices])
 
   // `queueEdit` reenvía cada `LineEdit` del hook a `edit` del Game_Loop
   // (`queueEdit`) y deja constancia del estado de Líneas PREVIO para la
@@ -258,7 +282,11 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
         maxOmega={maxOmega}
         onSpeed={setSpeed}
         onToggleRun={() => setRunning(!running)}
-        onReset={() => reset(createGame(MATCH_SEED, map, []))}
+        onReset={() => {
+          const newSeed = Math.floor(Math.random() * 2 ** 32)
+          setSeed(newSeed)
+          reset(createGame(newSeed, map, []))
+        }}
         onExit={onExit}
       />
 
@@ -282,6 +310,22 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           ariaLabel="Mapa de la partida en vivo"
         />
       </div>
+
+      {state.outcome !== 'playing' && (
+        <MatchEndScreen
+          outcome={state.outcome}
+          result={state.result ?? null}
+          time={state.time}
+          onRestart={() => {
+            const newSeed = Math.floor(Math.random() * 2 ** 32)
+            setSeed(newSeed)
+            reset(createGame(newSeed, map, []))
+          }}
+          onMenu={onExit}
+        />
+      )}
+
+      {toast !== null && <div className="tg-toast">{toast}</div>}
     </div>
   )
 }

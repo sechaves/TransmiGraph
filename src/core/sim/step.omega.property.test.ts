@@ -72,7 +72,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadMap, type GameMap, type MapData } from '../map';
 import type { Line } from '../expanded';
-import { createGame, queueEdit, step, type GameState } from './step';
+import { createGame, queueEdit, step, MAX_SUBSTEP, type GameState } from './step';
 import { arbitraryValidMap } from '../testing/arbitraries';
 
 const COLORS = ['#e11', '#1a1', '#11e', '#ee1', '#e1e', '#1ee'] as const;
@@ -246,9 +246,13 @@ const gameArb = arbitraryValidMap({ minStations: 6, maxStations: 16, maxStages: 
       }),
       { minLength: 1, maxLength: 3 },
     ),
-    // Secuencia de dt (cada uno en (0, 0.3]); 40..120 pasos para que aparezcan
-    // Pasajeros, suban, viajen, bajen por Transbordo/entrega y esperen de nuevo.
-    dtSeq: fc.array(fc.double({ min: 0.02, max: 0.3, noNaN: true }), {
+    // Secuencia de dt (cada uno en (0, MAX_SUBSTEP]); 40..120 pasos para que
+    // aparezcan Pasajeros, suban, viajen, bajen por Transbordo/entrega y esperen
+    // de nuevo. Se acota a MAX_SUBSTEP (0.1 s) para que CADA `step` sea UN solo
+    // subpaso: así la observación onboard->onboard es exacta y no mezcla una
+    // bajada+reabordaje legítima dentro de un `step` (posible ahora que los Buses
+    // cruzan varias Avenidas por subpaso con BUS_SPEED = 100).
+    dtSeq: fc.array(fc.double({ min: 0.02, max: MAX_SUBSTEP, noNaN: true }), {
       minLength: 40,
       maxLength: 120,
     }),
