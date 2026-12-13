@@ -68,7 +68,7 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
 - [x] 6. Checkpoint K2/K3/K10 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
-- [ ] 7. K5 — Cambiar etapas iniciales en `src/data/bogota.json`
+- [x] 7. K5 — Cambiar etapas iniciales en `src/data/bogota.json`
   - Cambiar `stage` de `id:11` (triangle) de `3` a `1`
   - Cambiar `stage` de `id:13` (square) de `4` a `1`
   - Cambiar `stage` de `id:14` (diamond) de `7` a `1`
@@ -78,12 +78,12 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
   - Verificar que no quedan dos grupos de estaciones con la misma etapa asignada que provoquen inconsistencias de progresión (las estaciones que eran stage:2 no colisionan; ver diseño)
   - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-  - [ ] 7.1 Actualizar snapshot de `bogota.test.ts`
+  - [x] 7.1 Actualizar snapshot de `bogota.test.ts`
     - Ejecutar `npx vitest run src/core/bogota.test.ts --update` para regenerar el snapshot
     - Verificar que el snapshot nuevo refleja las tres estaciones en stage:1 con los tipos correctos
     - _Requirements: 5.5_
 
-- [ ] 8. Checkpoint K5 — Verificar suite verde
+- [x] 8. Checkpoint K5 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
 - [ ] 9. K4 — Semilla aleatoria en `MatchView.tsx`

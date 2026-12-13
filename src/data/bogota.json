@@ -5,28 +5,28 @@
       "x": -343,
       "y": 211,
       "type": "star",
-      "stage": 1
+      "stage": 2
     },
     {
       "id": 1,
       "x": -244,
       "y": 211,
       "type": "circle",
-      "stage": 1
+      "stage": 2
     },
     {
       "id": 2,
       "x": -147,
       "y": 210,
       "type": "circle",
-      "stage": 1
+      "stage": 2
     },
     {
       "id": 3,
       "x": 76,
       "y": 212,
       "type": "circle",
-      "stage": 2
+      "stage": 3
     },
     {
       "id": 4,
@@ -82,7 +82,7 @@
       "x": 725,
       "y": 214,
       "type": "triangle",
-      "stage": 3
+      "stage": 1
     },
     {
       "id": 12,
@@ -96,14 +96,14 @@
       "x": 724,
       "y": 300,
       "type": "square",
-      "stage": 4
+      "stage": 1
     },
     {
       "id": 14,
       "x": 724,
       "y": 415,
       "type": "diamond",
-      "stage": 7
+      "stage": 1
     },
     {
       "id": 15,
