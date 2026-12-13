@@ -45,6 +45,8 @@ import { maxOmega as maxWaitingOmega } from './matchFormat'
 import { MatchHUD } from './MatchHUD'
 import { MatchEndScreen } from './screens/MatchEndScreen'
 import { Board } from './Board'
+import { LinePanel } from './LinePanel'
+import { BusTooltip } from './BusTooltip'
 import { useBusInterpolation } from './useBusInterpolation'
 import { buildRevealTimes, revealedStationIds } from './revealSchedule'
 import { computeViewBox } from './viewBox'
@@ -83,6 +85,11 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // Velocidad_de_Partida local (x1/x2, Req 8.1). Se pasa al hook, que escala el
   // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).
   const [speed, setSpeed] = useState<1 | 2>(1)
+
+  // Bus bajo el cursor (feature mejoras-visual, S5, Req 5.6). `null` cuando no
+  // hay hover; el Board lo fija vía `onBusMouseEnter`/`onBusMouseLeave`. Cuando
+  // no es `null`, MatchView dibuja un `BusTooltip` con los Pasajeros a bordo.
+  const [hoveredBusId, setHoveredBusId] = useState<number | null>(null)
 
   // Arranca corriendo: el hook agenda frames de rAF y avanza con `step`
   // (Req 1.4, 9.1). `running`/`setRunning` alternan Pausa (Req 8.4, 8.5) y
@@ -262,16 +269,40 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     if (lineId !== null) markConfirming(lineId)
   }, [state.lines, markConfirming])
 
-  // Encuadre con alejamiento gradual del zoom (Task 3.7, Req 2.1, 2.4). El
-  // objetivo se deriva de V_k COMPLETO de la Etapa vigente, igual que hoy
-  // (no toca el modelo); `useAnimatedViewBox` lo interpola de forma suave por
-  // frame y el resultado se pasa al Board por la prop aditiva `viewBoxOverride`.
-  // Es SOLO visual: no cambia qué Estaciones se dibujan ni el GameState.
-  const targetViewBox = useMemo(
-    () => computeViewBox(map.visibleAt(state.stage)),
-    [map, state.stage],
-  )
+  // Zoom coordinado con el revelado (feature mejoras-visual, S8, Req 8.1-8.4).
+  // El objetivo del encuadre se deriva de las Estaciones YA REVELADAS (V_k de la
+  // Etapa vigente INTERSECADO con el revelado progresivo), de modo que el
+  // encuadre arranque cerrado sobre las primeras Estaciones y se expanda a
+  // medida que aparecen nuevas, en lugar de saltar de golpe por Etapa. Si el
+  // filtrado queda vacío (aún no se reveló ninguna Estación de la Etapa), se usa
+  // V_k COMPLETO como fallback para no producir un viewBox inválido (Req 8.2).
+  // `useAnimatedViewBox` lo interpola suavemente por frame y el resultado se
+  // pasa al Board por la prop aditiva `viewBoxOverride`. Es SOLO visual: no
+  // cambia qué Estaciones se dibujan ni el GameState.
+  const targetViewBox = useMemo(() => {
+    const revealedStations = map
+      .visibleAt(state.stage)
+      .filter((s) => revealed.has(s.id))
+    return revealedStations.length > 0
+      ? computeViewBox(revealedStations)
+      : computeViewBox(map.visibleAt(state.stage))
+  }, [map, state.stage, revealed])
   const viewBox = useAnimatedViewBox(targetViewBox)
+
+  // Datos del tooltip de Bus (feature mejoras-visual, S5, Req 5.7). Cuando hay
+  // un Bus con hover, se derivan los Pasajeros a bordo de ese Bus
+  // (`state.passengers.filter(p => p.bus === hoveredBusId)`) y su posición en
+  // `busesView`. OJO: `bus.x/bus.y` están en coordenadas del MAPA/SVG, no de
+  // pantalla; para un panel `position: fixed` no son exactas, pero bastan para
+  // esta etapa (se posiciona cerca del Bus). Si el Bus ya no está (p. ej. salió
+  // de pantalla), `busView` es `undefined` y no se dibuja el tooltip.
+  const hoveredBusView =
+    hoveredBusId === null ? undefined : busesView.find((b) => b.id === hoveredBusId)
+  const hoveredPassengers =
+    hoveredBusId === null
+      ? []
+      : state.passengers.filter((p) => p.bus === hoveredBusId)
+  const hoveredPassengerTypes = hoveredPassengers.map((p) => p.type)
 
   return (
     <div className="tg-play">
@@ -290,25 +321,40 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
         onExit={onExit}
       />
 
-      <div className="tg-play-map">
-        <Board
-          map={map}
-          stage={state.stage}
-          revealedStationIds={revealed}
-          lines={state.lines}
-          passengers={waiting}
-          omegaByOrigin={omegaByOrigin}
-          buses={busesView}
-          onStationPointerDown={handlers.onStationPointerDown}
-          onLineSegmentPointerDown={handlers.onLineSegmentPointerDown}
-          onBoardPointerMove={handlers.onBoardPointerMove}
-          onBoardPointerUp={handlers.onBoardPointerUp}
-          ghostPolyline={ghostPolyline}
-          candidateStationId={candidateStationId}
-          confirmingLineId={confirmingLineId}
-          viewBoxOverride={viewBox}
-          ariaLabel="Mapa de la partida en vivo"
-        />
+      <div className="tg-match-layout">
+        <LinePanel lines={state.lines} buses={busesView} onEdit={edit} />
+
+        <div className="tg-play-map">
+          <Board
+            map={map}
+            stage={state.stage}
+            revealedStationIds={revealed}
+            lines={state.lines}
+            passengers={waiting}
+            omegaByOrigin={omegaByOrigin}
+            buses={busesView}
+            onStationPointerDown={handlers.onStationPointerDown}
+            onLineSegmentPointerDown={handlers.onLineSegmentPointerDown}
+            onBoardPointerMove={handlers.onBoardPointerMove}
+            onBoardPointerUp={handlers.onBoardPointerUp}
+            ghostPolyline={ghostPolyline}
+            candidateStationId={candidateStationId}
+            confirmingLineId={confirmingLineId}
+            viewBoxOverride={viewBox}
+            onBusMouseEnter={setHoveredBusId}
+            onBusMouseLeave={() => setHoveredBusId(null)}
+            ariaLabel="Mapa de la partida en vivo"
+          />
+
+          {hoveredBusView !== undefined && (
+            <BusTooltip
+              passengerCount={hoveredPassengers.length}
+              passengerTypes={hoveredPassengerTypes}
+              x={hoveredBusView.x}
+              y={hoveredBusView.y}
+            />
+          )}
+        </div>
       </div>
 
       {state.outcome !== 'playing' && (

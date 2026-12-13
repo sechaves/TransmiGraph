@@ -16,7 +16,7 @@
 
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadMap, type GameMap } from '../core/map'
+import { loadMap, type GameMap, type MapData } from '../core/map'
 import type { Line } from '../core/expanded'
 import testMap from '../data/test-map.json'
 import { Board } from './Board'
@@ -33,23 +33,50 @@ function loadTestMap(): GameMap {
   return result.map
 }
 
+function loadOrThrow(data: MapData): GameMap {
+  const result = loadMap(data)
+  if (!result.ok) {
+    throw new Error(`Mapa inválido (code=${result.error.code}): ${result.error.message}`)
+  }
+  return result.map
+}
+
 const TYPES_T = new Set(['circle', 'square', 'triangle', 'star', 'diamond'])
 
 describe('Board estilos (Task 2.3, Req 3.1–3.4): trazo y formas', () => {
   const map = loadTestMap()
 
-  // Línea de ejemplo con >= 3 Estaciones para que exista al menos un vértice
-  // (y así tenga sentido comprobar las esquinas redondeadas).
+  // Mapa inline MÍNIMO con Estaciones MUY separadas (patrón de Board.test.tsx)
+  // para las pruebas del TRAZO de la Línea del jugador. La Etapa 1 debe tener
+  // EXACTAMENTE 3 Estaciones (regla del validador), así que la Línea de ejemplo
+  // las recorre TODAS (0→1→2): al no quedar ninguna Estación ajena a la Línea,
+  // no hay interferencia posible y el desvío Bézier (Req 9) nunca se dispara,
+  // de modo que la Línea se dibuja por el camino rápido: un único <polyline>.
+  // Esto mantiene intacta la intención de estas pruebas (grosor,
+  // linejoin/linecap, color y punteado del trazo CONTINUO), que es
+  // independiente del tamaño del Mapa_Prueba real.
+  const styleMap: MapData = {
+    stations: [
+      { id: 0, x: 0, y: 0, type: 'circle', stage: 1 },
+      { id: 1, x: 100, y: 0, type: 'square', stage: 1 },
+      { id: 2, x: 200, y: 100, type: 'star', stage: 1 },
+    ],
+  }
+  const lineMap = loadOrThrow(styleMap)
+
+  // Línea de ejemplo con 3 Estaciones (un vértice en la 1) para que tenga
+  // sentido comprobar las esquinas redondeadas. Recorre las 3 Estaciones del
+  // mapa, así que no hay ninguna Estación ajena que la curve: es un <polyline>.
   const exampleLine: Line = {
     id: 7,
     color: '#e2001a',
-    stations: [0, 1, 3],
+    stations: [0, 1, 2],
     closed: false,
   }
 
   it('dibuja la Línea del jugador como un único polyline con grosor >= 6 (Req 3.1)', () => {
     const { container } = render(
-      <Board map={map} stage={map.stageCount} lines={[exampleLine]} />,
+      <Board map={lineMap} stage={lineMap.stageCount} lines={[exampleLine]} />,
     )
 
     const group = container.querySelector('[data-line-id="7"]')
@@ -65,7 +92,7 @@ describe('Board estilos (Task 2.3, Req 3.1–3.4): trazo y formas', () => {
 
   it('aplica stroke-linejoin y stroke-linecap = round al trazo (Req 3.2)', () => {
     const { container } = render(
-      <Board map={map} stage={map.stageCount} lines={[exampleLine]} />,
+      <Board map={lineMap} stage={lineMap.stageCount} lines={[exampleLine]} />,
     )
     const polyline = container.querySelector('[data-line-id="7"] polyline')
     expect(polyline).not.toBeNull()
@@ -100,19 +127,23 @@ describe('Board estilos (Task 2.3, Req 3.1–3.4): trazo y formas', () => {
     expect(shapeNodes.length).toBeGreaterThan(0)
   })
 
-  it('renderiza las Estaciones con relleno claro y borde oscuro de contraste (Req 3.4)', () => {
+  it('renderiza las Estaciones con relleno blanco y borde del tema vía variables CSS (Req 2.6, 3.4)', () => {
     const { container } = render(<Board map={map} stage={1} />)
     // Tomamos la primera forma de estación dibujada.
     const shape = container.querySelector(
       '[data-layer="stations"] circle, [data-layer="stations"] rect, [data-layer="stations"] polygon',
     )
     expect(shape).not.toBeNull()
-    expect(shape?.getAttribute('fill')).toBe('#ffffff')
+    // Tras el rediseño negro/blanco (Task 2.3), el relleno y el borde apuntan a
+    // variables CSS del tema en lugar de hex fijos: `--tg-text` (blanco) para el
+    // relleno y `--tg-border` (borde sutil oscuro) para el trazo.
+    expect(shape?.getAttribute('fill')).toBe('var(--tg-text)')
     const stroke = shape?.getAttribute('stroke') ?? ''
     expect(stroke).not.toBe('')
     expect(stroke).not.toBe('none')
-    // El borde es oscuro (no blanco), para contraste legible frente al fondo.
-    expect(stroke.toLowerCase()).not.toBe('#ffffff')
+    // El borde usa la variable del tema, distinta del relleno de texto blanco.
+    expect(stroke).toBe('var(--tg-border)')
+    expect(stroke).not.toBe('var(--tg-text)')
     expect(Number(shape?.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(2)
   })
 
@@ -130,8 +161,8 @@ describe('Board estilos (Task 2.3, Req 3.1–3.4): trazo y formas', () => {
   it('una Línea en retirada se dibuja punteada conservando su polyline (Req 16.18)', () => {
     const { container } = render(
       <Board
-        map={map}
-        stage={map.stageCount}
+        map={lineMap}
+        stage={lineMap.stageCount}
         lines={[exampleLine]}
         retiringLineIds={[7]}
       />,

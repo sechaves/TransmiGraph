@@ -1,0 +1,379 @@
+{
+  "pbtResults": {
+    "8.2 Property tests de `LinePanel`": {
+      "status": "passed",
+      "lastRunTimestamp": 1797174725843
+    }
+  },
+  "executionHistory": {
+    "1. Simplificar GamePage — eliminar flujo \"Jugar/resultado\" (S1)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133363826
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133374765
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133588875
+      }
+    ],
+    "2.1 Actualizar variables CSS en `src/ui/app.css`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133364072
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133595365
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133920292
+      }
+    ],
+    "2.2 Añadir Inter desde Google Fonts en `index.html`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133364349
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133596436
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133921295
+      }
+    ],
+    "2.3 Adaptar colores en componentes UI": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133364647
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133927921
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134205745
+      }
+    ],
+    "3.1 Implementar `omegaWaitLevel` en `src/ui/MatchHUD.tsx`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133364952
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134213979
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134528902
+      }
+    ],
+    "3.3 Actualizar estilos y JSX de `MatchHUD`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133365173
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134532416
+      }
+    ],
+    "4. Botón GitHub y footer de créditos en GamePage (S6)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133365412
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133928772
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134207001
+      }
+    ],
+    "5. Checkpoint 1 — suite verde (tareas 1–4)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133365609
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134551151
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797136882283
+      }
+    ],
+    "6.1 Crear módulo puro `src/ui/bezierDesvio.ts`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133365812
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797136919586
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137235271
+      }
+    ],
+    "6.3 Integrar desvíos en `Board.tsx`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366017
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137237610
+      }
+    ],
+    "7. Checkpoint 2 — suite verde (tareas 1–6)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366187
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137239811
+      },
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797138814671
+      }
+    ],
+    "8.1 Crear componente `src/ui/LinePanel.tsx`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366370
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174494194
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174798629
+      }
+    ],
+    "8.4 Integrar `LinePanel` en `MatchView`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366592
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174803380
+      }
+    ],
+    "9.1 Crear componente `src/ui/BusTooltip.tsx`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366775
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174811973
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176701727
+      }
+    ],
+    "9.3 Añadir props de hover a `Board`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133366984
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176702697
+      }
+    ],
+    "9.4 Integrar `BusTooltip` y hover en `MatchView`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133367357
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176704003
+      }
+    ],
+    "9.5 Implementar zoom coordinado con revelado (S8)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133367921
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176705246
+      }
+    ],
+    "10. Checkpoint 3 — suite verde final": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797133368201
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176708145
+      }
+    ],
+    "2. Rediseño de paleta negro/blanco + tipografía Inter (S2)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134206134
+      }
+    ],
+    "3.2 Escribir property test para `omegaWaitLevel`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134530454
+      }
+    ],
+    "3. Rediseñar MatchHUD — ghost buttons + indicador semáforo ω (S3)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134534103
+      }
+    ],
+    "3.4 Ampliar tests de MatchHUD": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134535316
+      }
+    ],
+    "2.4 Verificar que los colores de troncal no cambiaron": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797134536748
+      }
+    ],
+    "6.2 Property tests de `bezierDesvio`": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137236130
+      }
+    ],
+    "6. Desvíos Bézier en Board para estaciones interferentes (S9)": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137237819
+      }
+    ],
+    "6.4 Test de ejemplo en Board para segmento sin y con interferencia": [
+      {
+        "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797137238999
+      }
+    ],
+    "8.2 Property tests de `LinePanel`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174800012
+      }
+    ],
+    "8.3 Tests de ejemplo de `LinePanel`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174801446
+      }
+    ],
+    "8. LinePanel con dots y botones shorten (S4 + S7)": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174803807
+      }
+    ],
+    "9. BusTooltip y zoom coordinado (S5 + S8)": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176705525
+      }
+    ],
+    "9.2 Property test de `BusTooltip`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176706035
+      }
+    ],
+    "9.6 Tests de ejemplo para hover y zoom": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176707554
+      }
+    ]
+  }
+}

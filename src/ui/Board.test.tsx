@@ -13,11 +13,21 @@
 
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadMap, type GameMap } from '../core/map'
+import { loadMap, type GameMap, type MapData } from '../core/map'
+import type { Line } from '../core/expanded'
 import testMap from '../data/test-map.json'
 import { Board } from './Board'
 
 afterEach(cleanup)
+
+// Carga un MapData arbitrario y falla con un mensaje claro si no valida.
+function loadOrThrow(data: MapData): GameMap {
+  const result = loadMap(data)
+  if (!result.ok) {
+    throw new Error(`Mapa inválido (code=${result.error.code}): ${result.error.message}`)
+  }
+  return result.map
+}
 
 // Carga única del Mapa_Prueba; si falla la validación, abortamos con un mensaje
 // claro (no debería ocurrir: test-map.json es un mapa válido).
@@ -115,5 +125,64 @@ describe('Board (robustez): props opcionales ausentes y última Etapa', () => {
     expect(container.querySelectorAll('[data-bus-id]').length).toBe(0)
     // V_1 = exactamente 3 Estaciones (Etapa 1 del Mapa_Prueba).
     expect(renderedStationIds(container).size).toBe(3)
+  })
+})
+
+describe('Board (Req 9): desvíos Bézier alrededor de estaciones ajenas', () => {
+  // Mapa diseñado para el caso CON interferencia. La Línea va recta por la
+  // Estación 0 (0,0) → Estación 1 (40,0); la Estación ajena 2 (20,12) queda a
+  // 12 unidades del segmento (< 25), así que ese tramo debe curvarse en <path>.
+  // La Etapa 1 exige exactamente 3 estaciones y >= 2 tipos distintos.
+  const interferMap: MapData = {
+    stations: [
+      { id: 0, x: 0, y: 0, type: 'circle', stage: 1 },
+      { id: 1, x: 40, y: 0, type: 'square', stage: 1 },
+      { id: 2, x: 20, y: 12, type: 'star', stage: 1 },
+    ],
+  }
+
+  it('estación ajena a < 25 del segmento → renderiza <path> con d "M...Q..."', () => {
+    const map = loadOrThrow(interferMap)
+    const line: Line = { id: 7, color: '#e4032e', stations: [0, 1], closed: false }
+    const { container } = render(<Board map={map} stage={1} lines={[line]} />)
+
+    const group = container.querySelector('[data-layer="lines"] [data-line-id="7"]')
+    expect(group).not.toBeNull()
+
+    const path = group?.querySelector('path')
+    expect(path).not.toBeNull()
+    const d = path?.getAttribute('d') ?? ''
+    expect(d.startsWith('M')).toBe(true)
+    expect(d.includes('Q')).toBe(true)
+
+    // Conserva el color de la troncal en el grupo.
+    expect(path?.getAttribute('stroke')).toBe('#e4032e')
+  })
+
+  // Mapa para el caso SIN interferencia: dos Líneas comparten el tramo 0—1, lo
+  // que fuerza offsets perpendiculares y el render por <line> (como hoy). No hay
+  // ninguna estación ajena cerca del tramo, así que NO debe aparecer ningún <path>.
+  // La Estación 2 (200,200) está lejísimos del tramo 0—1.
+  const sharedMap: MapData = {
+    stations: [
+      { id: 0, x: 0, y: 0, type: 'circle', stage: 1 },
+      { id: 1, x: 100, y: 0, type: 'square', stage: 1 },
+      { id: 2, x: 200, y: 200, type: 'star', stage: 1 },
+    ],
+  }
+
+  it('sin estaciones interferentes → renderiza <line> (no <path>)', () => {
+    const map = loadOrThrow(sharedMap)
+    const lineA: Line = { id: 1, color: '#e4032e', stations: [0, 1], closed: false }
+    const lineB: Line = { id: 2, color: '#0a3d91', stations: [0, 1], closed: false }
+    const { container } = render(<Board map={map} stage={1} lines={[lineA, lineB]} />)
+
+    const group = container.querySelector('[data-layer="lines"] [data-line-id="1"]')
+    expect(group).not.toBeNull()
+
+    // Al compartir tramo hay offset → se dibuja por <line>, no <polyline>.
+    expect(group?.querySelector('line')).not.toBeNull()
+    // Sin estación ajena cerca: ningún desvío Bézier.
+    expect(group?.querySelector('path')).toBeNull()
   })
 })

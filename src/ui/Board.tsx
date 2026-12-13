@@ -25,6 +25,11 @@ import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
 import { waitLevel, waitRadius } from './matchFormat'
 import { computeViewBox } from './viewBox'
+import {
+  bezierControlPoint,
+  bezierDesvio,
+  nearestInterferingStation,
+} from './bezierDesvio'
 
 /**
  * Bus mínimo para el render (Req 16.9). La simulación (Task 11) producirá estos
@@ -195,6 +200,14 @@ export interface BoardProps {
    * Estaciones se dibujan (eso sigue dependiendo de `stage`/`revealedStationIds`).
    */
   viewBoxOverride?: string
+  /**
+   * Hover de Bus (feature mejoras-visual, Req 5.3-5.5). ADITIVAS: si no se
+   * pasan, el Board se comporta igual que antes. Al entrar/salir el puntero del
+   * `<rect>` de un Bus, Board invoca `onBusMouseEnter(bus.id)` / `onBusMouseLeave()`.
+   * MatchView las usa para mostrar un `BusTooltip` con los Pasajeros a bordo.
+   */
+  onBusMouseEnter?: (id: number) => void
+  onBusMouseLeave?: () => void
 }
 
 /** Línea con la marca opcional de retirada en el propio objeto. */
@@ -228,8 +241,11 @@ const UNREACHABLE_HALO_WIDTH = 3
 const UNREACHABLE_HALO_EXTRA = 7 // radio del halo = STATION_RADIUS + extra
 const UNREACHABLE_CROSS_WIDTH = 2.5
 const STATION_RADIUS = 10
-const STATION_FILL = '#ffffff' // relleno claro para contraste con el fondo (Req 3.4)
-const STATION_STROKE = '#1a1a1a' // borde oscuro de alto contraste (Req 3.4)
+// Paleta negro/blanco (Req 2.6): el relleno de la Estación usa el texto blanco
+// (`--tg-text`) y el borde usa el borde sutil (`--tg-border`), ambos vía
+// variables CSS para que el tema sea consistente y editable desde `app.css`.
+const STATION_FILL = 'var(--tg-text)' // relleno blanco para contraste con el fondo negro (Req 2.6)
+const STATION_STROKE = 'var(--tg-border)' // borde sutil del tema oscuro (Req 2.6)
 const STATION_STROKE_WIDTH = 2
 // Tamaño del rectangulito del Bus (Cuadritos). Ligeramente más ancho que alto
 // para sugerir el sentido de marcha sobre la Avenida.
@@ -338,6 +354,8 @@ export function Board({
   onLineSegmentPointerDown,
   confirmingLineId,
   viewBoxOverride,
+  onBusMouseEnter,
+  onBusMouseLeave,
 }: BoardProps): JSX.Element {
   // V_k COMPLETO de la etapa (Req 12.2, 12.6). Se usa para el `viewBox` (encuadre
   // estable que no salta mientras aparecen las Estaciones).
@@ -383,11 +401,22 @@ export function Board({
           onBoardPointerUp({ stationId }, e)
         }
 
+  // viewBox efectivo del SVG: override interpolado por la UI o el encuadre de
+  // V_k completo. Se usa también para dimensionar el <rect> de fondo negro
+  // (Req 2.5) de modo que cubra exactamente el área visible del tablero.
+  const viewBox = viewBoxOverride ?? computeViewBox(stageStations)
+  const [bgX, bgY, bgW, bgH] = viewBox.split(/\s+/).map(Number)
+  const bgOk =
+    Number.isFinite(bgX) &&
+    Number.isFinite(bgY) &&
+    Number.isFinite(bgW) &&
+    Number.isFinite(bgH)
+
   return (
     <svg
       role="img"
       aria-label={ariaLabel}
-      viewBox={viewBoxOverride ?? computeViewBox(stageStations)}
+      viewBox={viewBox}
       preserveAspectRatio="xMidYMid meet"
       width="100%"
       height="100%"
@@ -395,6 +424,20 @@ export function Board({
       onPointerMove={handleBoardPointerMove}
       onPointerUp={handleBoardPointerUp}
     >
+      {/* Fondo negro del tablero (Req 2.5): rectángulo que cubre todo el viewBox
+          con el color de fondo del tema (`--tg-bg`). Es el PRIMER hijo del SVG
+          para quedar por detrás de todas las capas. Solo visual; no captura
+          eventos de puntero relevantes para la edición/partida. */}
+      {bgOk && (
+        <rect
+          data-layer="background"
+          x={bgX}
+          y={bgY}
+          width={bgW}
+          height={bgH}
+          fill="var(--tg-bg)"
+        />
+      )}
       {/* Caminos_Óptimos resaltados (Task 10.3, Req 18.3). Capa propia por
           encima de las Avenidas y por debajo de las Líneas del jugador. */}
       <g data-layer="optimal">
@@ -484,16 +527,37 @@ export function Board({
             .map((id) => ({ id, s: pos(id) }))
             .filter((e): e is { id: number; s: StationData } => e.s !== undefined)
 
-          // Tramos consecutivos con su offset perpendicular por tramo.
+          // Estaciones VISIBLES ajenas a esta Línea: candidatas a interferir con
+          // sus tramos (Req 9.1). Se excluyen las Estaciones que la propia Línea
+          // recorre para que una Línea nunca se desvíe de sus propias paradas.
+          const ownIds = new Set(line.stations)
+          const interferers = visible.filter((s) => !ownIds.has(s.id))
+
+          // Tramos consecutivos con su offset perpendicular por tramo y, para los
+          // extremos ya desplazados por el offset, la Estación ajena más cercana
+          // (si la hay a < 25 u.) que justifica un desvío Bézier (Req 9.1, 9.3).
           const segments = centers.slice(0, -1).map((from, i) => {
             const to = centers[i + 1]
-            return {
-              from,
-              to,
-              offset: lineOffsets.offsetFor(from.id, to.id, line.id),
-            }
+            const offset = lineOffsets.offsetFor(from.id, to.id, line.id)
+            // Extremos del tramo ya DESPLAZADOS por el offset perpendicular, para
+            // que el desvío se calcule sobre el trazo realmente dibujado (Req 9).
+            const dx = to.s.x - from.s.x
+            const dy = to.s.y - from.s.y
+            const len = Math.hypot(dx, dy)
+            const nx = len === 0 ? 0 : -dy / len
+            const ny = len === 0 ? 0 : dx / len
+            const ox = nx * offset
+            const oy = ny * offset
+            const a = { x: from.s.x + ox, y: from.s.y + oy }
+            const b = { x: to.s.x + ox, y: to.s.y + oy }
+            const interfering = nearestInterferingStation(
+              { ax: a.x, ay: a.y, bx: b.x, by: b.y },
+              interferers,
+            )
+            return { from, to, offset, a, b, interfering }
           })
           const hasOffset = segments.some((seg) => seg.offset !== 0)
+          const hasDesvio = segments.some((seg) => seg.interfering !== null)
 
           const commonStroke = {
             stroke: line.color,
@@ -515,8 +579,10 @@ export function Board({
               data-confirming={confirming ? 'true' : undefined}
               className={confirming ? 'tg-line-confirming' : undefined}
             >
-              {!hasOffset
+              {!hasOffset && !hasDesvio
                 ? centers.length > 0 && (
+                    // Camino rápido SIN offset NI desvío: un único <polyline> por
+                    // los centros, idéntico al comportamiento previo (Req 9.2).
                     <polyline
                       points={centers.map(({ s }) => `${s.x},${s.y}`).join(' ')}
                       fill="none"
@@ -524,21 +590,36 @@ export function Board({
                     />
                   )
                 : segments.map((seg) => {
-                    // Normal unitaria del segmento (b-a): perp = (-dy, dx).
-                    const dx = seg.to.s.x - seg.from.s.x
-                    const dy = seg.to.s.y - seg.from.s.y
-                    const len = Math.hypot(dx, dy)
-                    const nx = len === 0 ? 0 : -dy / len
-                    const ny = len === 0 ? 0 : dx / len
-                    const ox = nx * seg.offset
-                    const oy = ny * seg.offset
+                    // Extremos del tramo ya desplazados por el offset (seg.a/seg.b).
+                    if (seg.interfering !== null) {
+                      // Hay una Estación ajena a < 25 u.: curvar el tramo con una
+                      // Bézier cuadrática que la esquiva (Req 9.3). El control se
+                      // calcula sobre los extremos YA desplazados por el offset.
+                      const { cx, cy } = bezierControlPoint(
+                        seg.a.x,
+                        seg.a.y,
+                        seg.b.x,
+                        seg.b.y,
+                        seg.interfering.x,
+                        seg.interfering.y,
+                      )
+                      return (
+                        <path
+                          key={`seg-${seg.from.id}-${seg.to.id}`}
+                          d={bezierDesvio(seg.a.x, seg.a.y, seg.b.x, seg.b.y, cx, cy)}
+                          fill="none"
+                          {...commonStroke}
+                        />
+                      )
+                    }
+                    // Sin interferencia: tramo recto (desplazado por el offset si lo hay).
                     return (
                       <line
                         key={`seg-${seg.from.id}-${seg.to.id}`}
-                        x1={seg.from.s.x + ox}
-                        y1={seg.from.s.y + oy}
-                        x2={seg.to.s.x + ox}
-                        y2={seg.to.s.y + oy}
+                        x1={seg.a.x}
+                        y1={seg.a.y}
+                        x2={seg.b.x}
+                        y2={seg.b.y}
                         {...commonStroke}
                       />
                     )
@@ -865,6 +946,8 @@ export function Board({
               strokeWidth={1}
               data-bus-id={bus.id}
               data-line-id={bus.lineId}
+              onMouseEnter={() => onBusMouseEnter?.(bus.id)}
+              onMouseLeave={() => onBusMouseLeave?.()}
             />
           )
         })}

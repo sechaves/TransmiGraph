@@ -63,13 +63,22 @@ describe('revealSchedule (Property 2): monotonía y orden del calendario de reve
     fc.assert(
       fc.property(mapArbitrary(), (map) => {
         const times = buildRevealTimes(map)
-        const total = map.visibleAt(map.stageCount).length
+        // Muestreo de los instantes RELEVANTES (cada revealTime y su entorno) en vez
+        // de recorrer segundo a segundo: la monotonia solo cambia al cruzar un
+        // revealTime, asi que detecta cualquier violacion igual que el barrido fino
+        // pero en tiempo lineal (evita TestTimeoutError con mapas grandes).
+        const samples = new Set<number>([0])
+        for (const t of times.values()) {
+          samples.add(Math.max(0, t - 0.5))
+          samples.add(t)
+          samples.add(t + 0.5)
+        }
         let prevSize = -1
         let prev = new Set<number>()
-        for (let t = 0; t <= (map.stageCount + 1) * STAGE_INTERVAL + total * STAGE_INTERVAL; t += 1) {
+        for (const t of [...samples].sort((a, b) => a - b)) {
           const ids = revealedStationIds(times, t)
           expect(ids.size).toBeGreaterThanOrEqual(prevSize)
-          for (const id of prev) expect(ids.has(id)).toBe(true) // nadie se oculta
+          for (const id of prev) expect(ids.has(id)).toBe(true)
           prevSize = ids.size
           prev = ids
         }
