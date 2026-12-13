@@ -158,8 +158,12 @@ describe('MatchView (Task 3.3): reloj corriendo y Board derivado del GameState',
     // Al montar (t = 0) aún no hay Pasajeros aparecidos: no hay Símbolos.
     expect(passengerSymbolCount(container)).toBe(0)
 
-    // Hacia los ~12 s ya hay varios Pasajeros en espera (Semilla 12345).
-    advanceFrames(48)
+    // Avanza bastante tiempo simulado para que aparezca al menos un Pasajero sea
+    // cual sea la Semilla (ahora aleatoria, K4) y con la densidad reducida (K3,
+    // SPAWN_MEAN_S = 40 s). 200 frames de 0,25 s ≈ 50 s de Tiempo_de_Juego: con
+    // varias Estaciones reveladas y media de 40 s por Estación, tener ≥ 1
+    // Pasajero en espera es prácticamente seguro.
+    advanceFrames(200)
 
     const symbols = passengerSymbolCount(container)
     expect(symbols).toBeGreaterThanOrEqual(1)

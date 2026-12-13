@@ -38,34 +38,34 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
 - [x] 2. Checkpoint K1 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
-- [ ] 3. K2 — Cambiar BUS_SPEED a 100 en `sim/step.ts`
+- [x] 3. K2 — Cambiar BUS_SPEED a 100 en `sim/step.ts`
   - Cambiar `export const BUS_SPEED = 15` a `export const BUS_SPEED = 100` en `src/core/sim/step.ts`
   - Actualizar el comentario de la misma línea para mencionar `100 Cuadritos/s`
   - En `step.examples.test.ts`, localizar cualquier comparación `expect(BUS_SPEED).toBe(15)` o similar y actualizar a `100`
   - Verificar que `step.movement.property.test.ts` y `step.retire.property.test.ts` siguen pasando sin cambios (ya usan `BUS_SPEED` importado)
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-  - [ ]* 3.1 Escribir smoke test: BUS_SPEED === 100
+  - [x]* 3.1 Escribir smoke test: BUS_SPEED === 100
     - Importar `BUS_SPEED` y verificar `expect(BUS_SPEED).toBe(100)`
     - _Requirements: 2.1_
 
-- [ ] 4. K3 — Cambiar SPAWN_MEAN_S a 40 en `passengers.ts`
+- [x] 4. K3 — Cambiar SPAWN_MEAN_S a 40 en `passengers.ts`
   - Cambiar `export const SPAWN_MEAN_S = 20` a `export const SPAWN_MEAN_S = 40` en `src/core/passengers.ts`
   - Actualizar el comentario de cabecera de `passengers.ts` que menciona "1 Pasajero cada 20 s"
   - En `passengers.temporal.property.test.ts`, verificar que `EXPECTED_PER_SEED` usa la constante importada (ya lo hace: `(N_STATIONS * D_HORIZON) / SPAWN_MEAN_S`); actualizar el comentario que dice "= 2500" al nuevo valor `= 1250`
   - _Requirements: 3.1, 3.2, 3.3_
 
-  - [ ]* 4.1 Escribir smoke test: SPAWN_MEAN_S === 40
+  - [x]* 4.1 Escribir smoke test: SPAWN_MEAN_S === 40
     - Importar `SPAWN_MEAN_S` y verificar `expect(SPAWN_MEAN_S).toBe(40)`
     - _Requirements: 3.1_
 
-- [ ] 5. K10 — Actualizar `docs/balance.md`
+- [x] 5. K10 — Actualizar `docs/balance.md`
   - Sustituir `_(pendiente)_` de la fila "Velocidad_Bus" por `100 Cuadritos/s (BUS_SPEED = 100)`
   - Sustituir `_(pendiente)_` de la fila "Tasa_de_Aparición" por `1 cada 40 s (SPAWN_MEAN_S = 40)`
   - Actualizar el comentario de la tabla que cita `BUS_SPEED = 1` al valor `100`
   - _Requirements: 10.1, 10.2, 10.3_
 
-- [ ] 6. Checkpoint K2/K3/K10 — Verificar suite verde
+- [x] 6. Checkpoint K2/K3/K10 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
 - [ ] 7. K5 — Cambiar etapas iniciales en `src/data/bogota.json`
