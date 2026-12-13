@@ -56,6 +56,7 @@ const RESULT: EvalResult = {
   stars: 2,
   optimalPaths: [{ passengerId: 7, path: [0, 1, 2], dist: 10 }],
   delivered: 3,
+  usedReference: false,
 }
 
 function outcome(): EvaluationOutcome {

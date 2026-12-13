@@ -45,6 +45,7 @@ const WIN_RESULT: EvalResult = {
   stars: 3,
   optimalPaths: [{ passengerId: 7, path: [0, 1, 2], dist: 42 }],
   delivered: 5,
+  usedReference: false,
 }
 
 function baseProps() {

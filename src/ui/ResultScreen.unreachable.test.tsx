@@ -49,6 +49,7 @@ const RESULT: EvalResult = {
   stars: 2,
   optimalPaths: [{ passengerId: 7, path: [0, 1, 2], dist: 10 }],
   delivered: 3,
+  usedReference: false,
 }
 
 // Outcome con 2 orígenes inalcanzables (estaciones 2 y 4) y 3 Pasajeros ∞.

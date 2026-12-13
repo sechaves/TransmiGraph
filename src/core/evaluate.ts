@@ -57,8 +57,31 @@ export interface Thresholds {
 }
 
 // Umbrales iniciales (Req 10.6): 3★ para r ≤ 1,10; 2★ para r ≤ 1,25; 1★ para
-// r ≤ 1,50; 0★ para un r mayor.
+// r ≤ 1,50; 0★ para un r mayor. Son los Umbrales del modo CLÁSICO (sin
+// Red_Referencia).
 export const DEFAULT_THRESHOLDS: Thresholds = { three: 1.1, two: 1.25, one: 1.5 };
+
+// Umbrales del MODO REFERENCIA (optimo-referencia, Req 3.1, 3.3). Cuando el
+// óptimo es una red FACTIBLE (S* = S_ref) el cociente r suele quedar más alto
+// que contra el óptimo absoluto del grafo, así que los Umbrales se relajan.
+// Valores CONFIRMADOS por el usuario: 3★ para r ≤ 1,5; 2★ para r ≤ 2,5; 1★ para
+// r ≤ 4,0; 0★ para un r mayor. Se usan por defecto en la rama CON referencia
+// cuando el llamador no pasa `thresholds` explícito.
+export const REFERENCE_THRESHOLDS: Thresholds = { three: 1.5, two: 2.5, one: 4.0 };
+
+// Opciones de `evaluate` (optimo-referencia, Req 1.2-1.4). Agrupadas en un
+// objeto opcional AL FINAL de la firma para no desplazar los parámetros
+// posicionales existentes: todas las llamadas actuales siguen compilando y
+// dando el mismo resultado.
+export interface EvaluateOptions {
+  /**
+   * Red de referencia FACTIBLE (≤ MAX_LINES líneas). Si se pasa, el óptimo deja
+   * de ser `Σ d*_k` y pasa a `S* = S_ref = Σ playerDistToType(reference, …)`,
+   * la MISMA métrica que S_H. Si queda `undefined`, el comportamiento es el
+   * clásico e idéntico al previo a esta feature.
+   */
+  reference?: readonly Line[];
+}
 
 export interface OptimalPath {
   passengerId: number;
@@ -67,12 +90,13 @@ export interface OptimalPath {
 }
 
 export interface EvalResult {
-  sStar: number; // S*  = Σ d*_k
+  sStar: number; // S* = Σ d*_k (clásico) o S_ref = Σ d_ref (modo referencia)
   sH: number; // S_H = Σ d_H (∞ si algún d_H = ∞)
-  r: number; // S_H / S* (1 si P vacío; ∞ si algún d_H = ∞)
+  r: number; // S_H / S* (1 si P vacío; ∞ si algún d_H = ∞; 0 si S* = ∞ y S_H finito)
   stars: 0 | 1 | 2 | 3;
-  optimalPaths: OptimalPath[];
+  optimalPaths: OptimalPath[]; // vacío en modo referencia (no hay Camino_Óptimo de Dijkstra)
   delivered: number; // informativo; lo rellena la simulación (no afecta estrellas)
+  usedReference: boolean; // true si sStar = S_ref (se evaluó con Red_Referencia)
 }
 
 // Clave de memoización de (origin, type).
@@ -119,21 +143,89 @@ function starsFor(r: number, thresholds: Thresholds): 0 | 1 | 2 | 3 {
   return 0;
 }
 
-// evaluate(P, map, k, lines, thresholds, delivered) — Req 10.1.
+// evaluate(P, map, k, lines, thresholds, delivered, options) — Req 10.1 y
+// optimo-referencia Req 1.
 //
 // Devuelve S*, S_H, r, las Estrellas y un Camino_Óptimo por cada Pasajero.
 // `delivered` es informativo (0 por defecto) y no influye en las Estrellas.
+//
+// MODO (optimo-referencia):
+//   - `options.reference === undefined` (por defecto): modo CLÁSICO. `sStar` se
+//     calcula con `dStar` (Dijkstra sobre G[V_k]); `optimalPaths` se rellena;
+//     `usedReference = false`. Idéntico al comportamiento previo a la feature.
+//   - `options.reference` presente: modo REFERENCIA. `sStar = S_ref =
+//     Σ playerDistToType(reference, map, origin, type)` (la MISMA métrica que
+//     S_H, solo cambia la red); `optimalPaths = []` (en este modo el óptimo es
+//     la red de referencia, no un Camino_Óptimo de Dijkstra); `usedReference =
+//     true`.
+//
+// UMBRALES: si el llamador NO pasa `thresholds` (queda `undefined`), se usa
+// `REFERENCE_THRESHOLDS` en el modo referencia y `DEFAULT_THRESHOLDS` en el
+// clásico. Si lo pasa explícito, se respeta en ambos modos.
+//
+// CASO BORDE d_ref = ∞: si algún Pasajero no tiene ruta en la referencia,
+// `S_ref = Infinity`. Con S_H finito, `r = sH / Infinity = 0` (el jugador es
+// "infinitamente mejor" que una referencia imposible), que `starsFor` traduce a
+// 3★ (r ≤ three). Esta convención se documenta en Req 4.3 y la validación de
+// guardado la debe prevenir.
 export function evaluate(
   P: readonly Passenger[],
   map: GameMap,
   k: number,
   lines: readonly Line[],
-  thresholds: Thresholds = DEFAULT_THRESHOLDS,
+  thresholds?: Thresholds,
   delivered = 0,
+  options: EvaluateOptions = {},
 ): EvalResult {
-  // P vacío: S*=0, S_H=0, r=1, 3★ sin dividir (Req 10.9).
+  const reference = options.reference;
+  const usedReference = reference !== undefined;
+  // Resolución del default de thresholds según el modo (optimo-referencia Req
+  // 3.1, 3.2): referencia ⇒ REFERENCE_THRESHOLDS; clásico ⇒ DEFAULT_THRESHOLDS.
+  const resolvedThresholds =
+    thresholds ?? (usedReference ? REFERENCE_THRESHOLDS : DEFAULT_THRESHOLDS);
+
+  // P vacío: S*=0, S_H=0, r=1, 3★ sin dividir (Req 10.9), en AMBOS modos.
   if (P.length === 0) {
-    return { sStar: 0, sH: 0, r: 1, stars: 3, optimalPaths: [], delivered };
+    return { sStar: 0, sH: 0, r: 1, stars: 3, optimalPaths: [], delivered, usedReference };
+  }
+
+  // Rama CON referencia (optimo-referencia Req 1.2, 1.3): S_ref y S_H usan la
+  // misma función `playerDistToType`, solo cambiando la red de líneas. No se
+  // construye G[V_k] ni se corre Dijkstra para el óptimo.
+  if (reference !== undefined) {
+    const dRefCache = new Map<string, number>();
+    const dHCache = new Map<string, number>();
+
+    const dRef = (origin: number, type: ShapeType): number => {
+      const cacheKey = pairKey(origin, type);
+      const cached = dRefCache.get(cacheKey);
+      if (cached !== undefined) return cached;
+      const value = playerDistToType(reference, map, origin, type);
+      dRefCache.set(cacheKey, value);
+      return value;
+    };
+    const dHRef = (origin: number, type: ShapeType): number => {
+      const cacheKey = pairKey(origin, type);
+      const cached = dHCache.get(cacheKey);
+      if (cached !== undefined) return cached;
+      const value = playerDistToType(lines, map, origin, type);
+      dHCache.set(cacheKey, value);
+      return value;
+    };
+
+    let sStar = 0; // = S_ref
+    let sH = 0;
+    for (const p of P) {
+      sStar += dRef(p.origin, p.type); // Infinity + x === Infinity, propaga el ∞.
+      sH += dHRef(p.origin, p.type);
+    }
+
+    // r = S_H / S_ref. Si S_ref = ∞ y S_H finito ⇒ r = 0 (jugador mejor que una
+    // referencia imposible). Si S_H = ∞ ⇒ r = ∞ ⇒ 0★. Si ambos ∞ ⇒ r = NaN ⇒
+    // `starsFor` da 0★ (NaN no es finito).
+    const r = sH / sStar;
+    const stars = starsFor(r, resolvedThresholds);
+    return { sStar, sH, r, stars, optimalPaths: [], delivered, usedReference: true };
   }
 
   const { graph, inStage } = buildInducedGraph(map, k);
@@ -209,7 +301,7 @@ export function evaluate(
   // Req 10), así que S* >= |P| > 0: la división está definida. Si algún d_H = ∞
   // entonces S_H = ∞ y r = ∞, lo que `starsFor` traduce a 0★ (Req 10.8).
   const r = sH / sStar;
-  const stars = starsFor(r, thresholds);
+  const stars = starsFor(r, resolvedThresholds);
 
-  return { sStar, sH, r, stars, optimalPaths, delivered };
+  return { sStar, sH, r, stars, optimalPaths, delivered, usedReference: false };
 }
