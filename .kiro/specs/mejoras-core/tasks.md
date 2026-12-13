@@ -121,34 +121,34 @@ Implementación de los diez cambios de la feature `mejoras-core` sobre la rama `
 - [x] 12. Checkpoint K4/K6/K7 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
-- [ ] 13. K8 — Solo puntas en `useLineDraw.ts`
+- [x] 13. K8 — Solo puntas en `useLineDraw.ts`
   - En `resolveEdits`, reemplazar el bloque que maneja `interior-station` y `segment` para que ambos emitan `create { stations: [stationId, ...chain] }` en lugar de `insert`
   - Para `interior-station`: `stationId = grab.station`
   - Para `segment`: `stationId = grab.b`
   - Eliminar cualquier referencia restante a la emisión de `insert` en la función `resolveEdits`
   - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
-  - [ ]* 13.1 Escribir property test: interior-station y segment solo producen create
+  - [x]* 13.1 Escribir property test: interior-station y segment solo producen create
     - Generar con fast-check una línea y un chain de longitud ≥ 1; para cada tipo de agarre interior, verificar que `resolveEdits` devuelve solo edits de tipo `'create'`
     - **Property 4: interior-station y segment en resolveEdits solo producen create**
     - **Validates: Requirements 8.1, 8.2, 8.3**
 
-- [ ] 14. K9 — Pop al retroceder en `useLineDraw.ts`
+- [x] 14. K9 — Pop al retroceder en `useLineDraw.ts`
   - Añadir `const cancelOnUpRef = useRef(false)` en el cuerpo del hook
   - Modificar el callback interno de `setDrag` en `onBoardPointerMove`: si `candidate` es igual al elemento en posición `chain.length - 2` (penúltimo), hacer `chain = chain.slice(0, -1)` en lugar de añadir; si `chain` tiene 0 elementos y `candidate === origin`, poner `cancelOnUpRef.current = true`
   - Modificar `onBoardPointerUp`: al inicio, si `cancelOnUpRef.current`, limpiar el ref, llamar `setDrag(null)` y retornar sin emitir edits; también limpiar el ref al final de la función normal
   - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ]* 14.1 Escribir property test: Pop al retroceder en chain
+  - [x]* 14.1 Escribir property test: Pop al retroceder en chain
     - Generar con fast-check un chain de longitud ≥ 2 y un penúltimo elemento; simular la lógica de update y verificar que el chain resultante tiene longitud `n - 1`
     - **Property 5: Pop al retroceder en onBoardPointerMove**
     - **Validates: Requirements 9.1**
 
-  - [ ]* 14.2 Escribir unit test de ejemplo: cancelOnUp
+  - [x]* 14.2 Escribir unit test de ejemplo: cancelOnUp
     - Verificar que soltar el gesto con `cancelOnUp` no emite ningún edit
     - _Requirements: 9.2, 9.3_
 
-- [ ] 15. Checkpoint K8/K9 — Verificar suite verde
+- [x] 15. Checkpoint K8/K9 — Verificar suite verde
   - Ejecutar `npm test`, `npm run lint`, `npm run build`; corregir cualquier error antes de continuar.
 
 ## Notes
