@@ -13,7 +13,7 @@
 //
 // Proceso por Estación (Req 8.4):
 //   Cada Estación de V_k genera llegadas con un proceso de Poisson de media
-//   SPAWN_MEAN_S = 20 s mediante tiempos entre llegadas exponenciales, a partir
+//   SPAWN_MEAN_S = 40 s mediante tiempos entre llegadas exponenciales, a partir
 //   del instante en que la Estación entra en V_k (revealTimes[stage-1]).
 //
 // Prefijo-consistencia (Req 8.11):
@@ -36,9 +36,9 @@
 
 import type { GameMap, ShapeType } from './map.ts';
 
-// Media de los tiempos entre llegadas (Tasa_de_Aparición inicial, Req 8.4):
-// 1 Pasajero cada 20 s de Tiempo_de_Juego en media.
-export const SPAWN_MEAN_S = 20;
+// Media de los tiempos entre llegadas (Tasa_de_Aparición, K3 mejoras-core):
+// 1 Pasajero cada 40 s de Tiempo_de_Juego en media.
+export const SPAWN_MEAN_S = 40;
 
 // Duración_de_Partida (T_m) en segundos de Tiempo_de_Juego.
 const GAME_DURATION_S = 390;

@@ -95,39 +95,48 @@ describe('resolveEdits — endpoint → extend en orden (Req 1.1, 4.3)', () => {
   })
 })
 
-describe('resolveEdits — segment / interior-station → un insert (Req 2.1-2.3, D1)', () => {
-  it('segment {a,b,index:i} + [X] → insert { index:i, station:X } con 0<i<n', () => {
-    // Tramo B(idx1)—C(idx2): index del extremo derecho = 2.
+// K8 (mejoras-core, Req 8.1-8.3): interior-station y segment ya NO insertan;
+// se tratan como `loose` y emiten UN `create { stations: [origen, ...chain] }`.
+// Para segment el origen es el extremo derecho del Tramo (`grab.b`); para
+// interior-station es la propia Estación agarrada.
+describe('resolveEdits — segment / interior-station → un create (K8, Req 8.1-8.3)', () => {
+  it('segment {a,b} + [X] → create [b, X]', () => {
     const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
-    const edits = resolveEdits(grab, [7], [line])
-    expect(edits).toEqual([{ type: 'insert', line: 0, index: 2, station: 7 }])
-    const insert = edits[0] as { index: number }
-    expect(insert.index).toBeGreaterThan(0)
-    expect(insert.index).toBeLessThan(line.stations.length)
+    expect(resolveEdits(grab, [7], [line])).toEqual([{ type: 'create', stations: [3, 7] }])
   })
 
-  it('interior-station {index:i} + [X] → insert con ese index', () => {
+  it('interior-station {station:s} + [X] → create [s, X]', () => {
     const grab: GrabPoint = { kind: 'interior-station', line: 0, station: 2, index: 1 }
-    expect(resolveEdits(grab, [7], [line])).toEqual([
-      { type: 'insert', line: 0, index: 1, station: 7 },
-    ])
+    expect(resolveEdits(grab, [7], [line])).toEqual([{ type: 'create', stations: [2, 7] }])
   })
 
-  it('solo usa la PRIMERA candidata del chain (las extra se ignoran, D7)', () => {
+  it('segment + chain largo → create con toda la cadena (encadenado)', () => {
     const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
     expect(resolveEdits(grab, [7, 8, 9], [line])).toEqual([
-      { type: 'insert', line: 0, index: 2, station: 7 },
+      { type: 'create', stations: [3, 7, 8, 9] },
     ])
   })
 
-  it('destino ya en la Línea → sin edit (Req 2.5)', () => {
-    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
-    expect(resolveEdits(grab, [3], [line])).toEqual([])
+  it('interior-station + chain largo → create con toda la cadena', () => {
+    const grab: GrabPoint = { kind: 'interior-station', line: 0, station: 2, index: 1 }
+    expect(resolveEdits(grab, [7, 8], [line])).toEqual([
+      { type: 'create', stations: [2, 7, 8] },
+    ])
   })
 
-  it('chain vacío → sin edit (cancelación, Req 2.5, 4.6)', () => {
-    const grab: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
-    expect(resolveEdits(grab, [], [line])).toEqual([])
+  it('chain vacío → sin edit (mínimo de 2 no alcanzado)', () => {
+    const grabSeg: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    expect(resolveEdits(grabSeg, [], [line])).toEqual([])
+    const grabInt: GrabPoint = { kind: 'interior-station', line: 0, station: 2, index: 1 }
+    expect(resolveEdits(grabInt, [], [line])).toEqual([])
+  })
+
+  it('nunca emite un edit de tipo insert', () => {
+    const grabSeg: GrabPoint = { kind: 'segment', line: 0, a: 2, b: 3, index: 2 }
+    const grabInt: GrabPoint = { kind: 'interior-station', line: 0, station: 2, index: 1 }
+    for (const edits of [resolveEdits(grabSeg, [7, 8], [line]), resolveEdits(grabInt, [7], [line])]) {
+      for (const e of edits) expect(e.type).not.toBe('insert')
+    }
   })
 })
 

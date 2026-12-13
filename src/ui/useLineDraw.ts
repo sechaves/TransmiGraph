@@ -21,7 +21,7 @@
 // PURAS (`classifyGrab`, `resolveEdits`, `nearestVisibleStation`) para poder
 // probarlas sin DOM. El Modo_Evaluación (`LineEditor.tsx`) NO se toca.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { GameMap } from '../core/map'
 import type { Line } from '../core/expanded'
@@ -118,11 +118,6 @@ export function nearestVisibleStation(
   return bestId
 }
 
-/** ¿`station` pertenece a `line`? */
-function lineContains(line: Line, station: number): boolean {
-  return line.stations.includes(station)
-}
-
 /**
  * Clasifica el Punto_de_Agarre a partir del id de una Estación y las Líneas
  * vigentes (Req 3). Si la Estación es Punta o interior de VARIAS Líneas, se
@@ -186,14 +181,20 @@ export function resolveEdits(
     return edits
   }
 
-  // interior-station / segment → un único `insert` con la primera candidata.
-  const line = lines.find((l) => l.id === grab.line)
-  if (line === undefined) return []
-  if (chain.length === 0) return []
-  const station = chain[0]
-  // Destino ya en la Línea → sin edit (Req 2.5).
-  if (lineContains(line, station)) return []
-  return [{ type: 'insert', line: grab.line, index: grab.index, station }]
+  // K8 (Req 8.1-8.3): interior-station y segment se tratan como `loose`, NO
+  // insertan. Emiten UN `create { stations: [stationId, ...chain] }`, donde
+  // `stationId` es la Estación agarrada (interior-station) o el extremo derecho
+  // del Tramo (segment, `grab.b`). Ya no se emite `insert` para ningún agarre.
+  if (grab.kind === 'interior-station') {
+    const stations = [grab.station, ...chain]
+    if (stations.length < 2) return []
+    return [{ type: 'create', stations }]
+  }
+
+  // grab.kind === 'segment'
+  const stations = [grab.b, ...chain]
+  if (stations.length < 2) return []
+  return [{ type: 'create', stations }]
 }
 
 // ---------------------------------------------------------------------------
@@ -254,6 +255,12 @@ export function useLineDraw(
 ): UseLineDraw {
   const [drag, setDrag] = useState<DragState | null>(null)
 
+  // K9 (Req 9.2, 9.3): marca de "cancelar al soltar". Se activa cuando el cursor
+  // vuelve a la Estación de origen con el chain vacío (el gesto se deshizo por
+  // completo); al soltar se descarta sin emitir ningún edit. Es un ref de control
+  // de flujo del gesto, no estado React (no dispara render).
+  const cancelOnUpRef = useRef(false)
+
   // Presionar sobre una Estación clasifica el agarre e inicia el gesto. Solo
   // ratón (Req D10): en táctil/lápiz no se traza (se reserva desplazar/zoom).
   const onStationPointerDown = (id: number, e: ReactPointerEvent): void => {
@@ -287,10 +294,22 @@ export function useLineDraw(
       if (prev === null) return prev
       let chain = prev.chain
       if (candidate !== null) {
-        const last = chain.length > 0 ? chain[chain.length - 1] : grabStation(prev.grab)
-        // No duplicar la última enganchada ni volver a enganchar el propio agarre.
-        if (candidate !== last && candidate !== grabStation(prev.grab)) {
+        const origin = grabStation(prev.grab)
+        const last = chain.length > 0 ? chain[chain.length - 1] : origin
+        const penultimate = chain.length >= 2 ? chain[chain.length - 2] : null
+        if (chain.length > 0 && candidate === penultimate) {
+          // K9 (Req 9.1): el cursor retrocede a la penúltima enganchada → deshacer
+          // el último segmento (pop) en lugar de añadir la candidata.
+          chain = chain.slice(0, -1)
+          cancelOnUpRef.current = false
+        } else if (chain.length === 0 && candidate === origin) {
+          // K9 (Req 9.2): vuelta al origen con el chain vacío → marcar para
+          // cancelar al soltar.
+          cancelOnUpRef.current = true
+        } else if (candidate !== last && candidate !== origin) {
+          // Enganche normal: añade la candidata sin duplicar la última ni el origen.
           chain = [...chain, candidate]
+          cancelOnUpRef.current = false
         }
       }
       return { ...prev, cursor: p, chain }
@@ -302,6 +321,13 @@ export function useLineDraw(
   // emitir, el gesto se cancela sin cambios (Req 1.3, 2.5, 4.6).
   const onBoardPointerUp = (hit: { stationId: number | null }): void => {
     if (drag === null) return
+    // K9 (Req 9.3): si el gesto se marcó para cancelar (volvió al origen con el
+    // chain vacío), no se emite ningún edit; se limpia el ref y el estado.
+    if (cancelOnUpRef.current) {
+      cancelOnUpRef.current = false
+      setDrag(null)
+      return
+    }
     // Candidata anclada al soltar: la más cercana al cursor dentro del Radio;
     // si no hay, se usa la Estación que el Board reporta bajo el cursor.
     const anchored = nearestVisibleStation(drag.cursor, visibleStations) ?? hit.stationId
@@ -313,6 +339,7 @@ export function useLineDraw(
     }
     const edits = resolveEdits(drag.grab, chain, lines)
     for (const edit of edits) onEdit(edit)
+    cancelOnUpRef.current = false
     setDrag(null)
   }
 

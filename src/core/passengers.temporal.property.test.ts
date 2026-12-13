@@ -119,14 +119,13 @@ describe('Property 11: Rango temporal de P según la Etapa (Req 8.9, 8.10)', () 
 // --- Elección de n y D ----------------------------------------------------
 // Usamos un mapa FIJO de n = 10 Estaciones (determinista, no aleatorio: la
 // aleatoriedad del caso está en la Semilla, como pide el enunciado). Con
-// media SPAWN_MEAN_S = 20 s por Estación y n = 10:
-//     E = n·D/20 = 10·D/20 = D/2.
-// Para E >= 2 000 basta D >= 4 000. Tomamos D = 5 000 => E = 2 500 (margen
-// por encima del mínimo). La desviación estándar relativa de una suma de
-// procesos de Poisson con media E es 1/√E = 1/√2500 = 2 %, de modo que el
-// límite del 10 % equivale a ~5 desviaciones estándar: la propiedad se cumple
+// media SPAWN_MEAN_S = 40 s por Estación y n = 10:
+//     E = n·D/40 = 10·D/40 = D/4.
+// Tomamos D = 5 000 => E = 1 250. La desviación estándar relativa de una suma
+// de procesos de Poisson con media E es 1/√E = 1/√1250 ≈ 2,8 %, de modo que el
+// límite del 10 % equivale a ~3,5 desviaciones estándar: la propiedad se cumple
 // con altísima probabilidad por caso y, aun así, puede FALLAR si la
-// implementación no respeta la media de 20 s (p. ej. una media de 10 s
+// implementación no respeta la media de 40 s (p. ej. una media de 20 s
 // duplicaría el conteo, ~100 % de desviación, muy por fuera del 10 %).
 //
 // --- Sesgo por descarte ---------------------------------------------------
@@ -138,7 +137,7 @@ describe('Property 11: Rango temporal de P según la Etapa (Req 8.9, 8.10)', () 
 // de forma que ninguna Estación sea la única de su Tipo visible.
 const N_STATIONS = 10;
 const D_HORIZON = 5000;
-const EXPECTED_PER_SEED = (N_STATIONS * D_HORIZON) / SPAWN_MEAN_S; // = 2500
+const EXPECTED_PER_SEED = (N_STATIONS * D_HORIZON) / SPAWN_MEAN_S; // = 1250
 const TOLERANCE = 0.1; // 10 % del enunciado (Req 8.13); NO se infla.
 
 // Mapa FIJO de 10 Estaciones en una rejilla de paso 10 (Pesos euclídeos >= 1),

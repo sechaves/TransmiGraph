@@ -101,13 +101,11 @@ function busesOfLine(state: GameState, lineId: number): SimBus[] {
 }
 
 // =============================================================================
-// Rango de BUS_SPEED (Req 1.1): Factor_Velocidad_Bus ∈ [10, 20], vigente = 15.
+// Valor de BUS_SPEED (K2 mejoras-core): se fija en 100 Cuadritos/s.
 // =============================================================================
-describe('BUS_SPEED está en el rango diseñado (Req 1.1)', () => {
-  it('BUS_SPEED ∈ [10, 20] y es exactamente 15', () => {
-    expect(BUS_SPEED).toBeGreaterThanOrEqual(10);
-    expect(BUS_SPEED).toBeLessThanOrEqual(20);
-    expect(BUS_SPEED).toBe(15);
+describe('BUS_SPEED tiene el valor de balance vigente (K2 mejoras-core)', () => {
+  it('BUS_SPEED es exactamente 100', () => {
+    expect(BUS_SPEED).toBe(100);
   });
 });
 
@@ -382,11 +380,14 @@ describe('Transbordo en la Estación común entre dos Líneas (Req 16.34, 16.35)
 
     // Observa el estado intermedio: en algún momento el Pasajero baja en la
     // Estación 2 a 'waiting' (Transbordo) con bus = null, antes de ser entregado.
+    // El paso de observación se escala con BUS_SPEED: a 100 Cuadritos/s un paso
+    // de 0.1 s cruzaría varias Avenidas y saltaría el instante del Transbordo,
+    // así que se usa un dt fino (1/(BUS_SPEED*2)) para no perderlo.
+    const obsdt = 1 / (BUS_SPEED * 2);
     let sawTransferAtStation2 = false;
     let s = state;
-    for (let i = 0; i < 300; i++) {
-      // hasta 30 s en pasos de 0.1
-      s = step(s, 0.1);
+    for (let i = 0; i < 300 * Math.round(0.1 / obsdt); i++) {
+      s = step(s, obsdt);
       const p = s.passengers.find((x) => x.id === 999);
       if (p && p.status === 'waiting' && p.at === 2 && p.bus === null) {
         sawTransferAtStation2 = true;
@@ -492,15 +493,17 @@ describe('Descenso_Forzado al borrar una Línea en tránsito (Req 16.25-16.30)',
       ],
     };
 
-    // Avanza hasta que el Pasajero 999 esté a bordo. Con BUS_SPEED=15 el 2.º Bus
-    // llega a Estación 0 en ~4/BUS_SPEED ≈ 0.267 s, muy dentro de los 200 pasos
-    // de dt=0.1 s. Se busca por id en lugar de por índice para que no interfiera
-    // ningún Pasajero del `pending` generado por `createGame`.
+    // Avanza hasta que el Pasajero 999 esté a bordo. El 2.º Bus llega a la
+    // Estación 0 en ~4/BUS_SPEED s. Se usa un dt fino (1/(BUS_SPEED*2)) para no
+    // saltar el instante 'onboard': a BUS_SPEED=100 un paso de 0.1 s llevaría al
+    // Pasajero a bordo y entregado dentro del mismo paso. Se busca por id en
+    // lugar de por índice para que no interfiera ningún Pasajero del `pending`.
+    const obsdt = 1 / (BUS_SPEED * 2);
     let s = state;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 2000; i++) {
       const p = s.passengers.find((x) => x.id === 999);
       if (p && p.status === 'onboard') break;
-      s = step(s, 0.1);
+      s = step(s, obsdt);
     }
     const onboardP = s.passengers.find((x) => x.id === 999);
     expect(onboardP?.status).toBe('onboard');
@@ -572,11 +575,14 @@ describe('Descenso_Forzado al borrar una Línea en tránsito (Req 16.25-16.30)',
       ],
     };
 
+    // dt fino escalado con BUS_SPEED para capturar el instante 'onboard' (ver
+    // el test anterior: a 100 Cuadritos/s un paso de 0.1 s lo saltaría).
+    const obsdt = 1 / (BUS_SPEED * 2);
     let s = state;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 2000; i++) {
       const p = s.passengers.find((x) => x.id === 999);
       if (p && p.status === 'onboard') break;
-      s = step(s, 0.1);
+      s = step(s, obsdt);
     }
     expect(s.passengers.find((x) => x.id === 999)?.status).toBe('onboard');
     const deliveredBefore = s.delivered;
