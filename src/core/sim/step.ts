@@ -49,6 +49,7 @@ import type { Graph } from '../dijkstra';
 import { dijkstra, pathTo } from '../dijkstra';
 import type { Passenger, Schedule } from '../passengers';
 import { generatePassengers, buildSchedule } from '../passengers';
+import { buildStationRevealTimes } from '../revealOrder';
 import type { EvalResult } from '../evaluate';
 import { evaluate, DEFAULT_THRESHOLDS } from '../evaluate';
 
@@ -139,7 +140,12 @@ export interface GameState {
 // ya alcanzó el Tiempo_de_Juego. La generación es independiente de las Líneas
 // del jugador (Req 8.3), de modo que fijar el horizonte a m aquí es correcto.
 export function createGame(seed: number, map: GameMap, lines: Line[]): GameState {
-  const schedule: Schedule = buildSchedule(map, map.stageCount);
+  // Calendario de revelado estación-por-estación: sincroniza la aparición de
+  // Pasajeros con lo que el jugador ve, de modo que ningún Pasajero nazca con
+  // un Tipo destino cuya Estación aún no apareció (evita pérdidas imposibles).
+  // NO cambia V_k ni la evaluación (siguen por Etapa).
+  const stationRevealTimes = buildStationRevealTimes(map);
+  const schedule: Schedule = buildSchedule(map, map.stageCount, stationRevealTimes);
   const pending = generatePassengers(seed, map, schedule); // ya ordenado por appearsAt
 
   const buses: SimBus[] = [];

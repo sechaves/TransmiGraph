@@ -78,6 +78,14 @@ export interface Schedule {
   evalStage: number; // k
   duration: number; // T_m = 390
   horizon: number; // T_k: k<m -> k*7 (semiabierto); k=m -> 390 (cerrado)
+  // Calendario de revelado ESTACIÓN POR ESTACIÓN, indexado por id de Estación
+  // (ADITIVO). Si viene, la generación usa este instante como momento en que la
+  // Estación "aparece" (en vez de revealTimes[stage-1]): un Pasajero no nace
+  // antes de que su origen sea visible, y su Tipo destino se elige solo entre
+  // Estaciones ya reveladas en ese instante. NO cambia el horizonte de
+  // evaluación ni V_k: la puntuación sigue por Etapa. Si se omite, el
+  // comportamiento es el histórico (revelado por Etapa).
+  stationRevealTimes?: ReadonlyMap<number, number>;
 }
 
 export interface Passenger {
@@ -89,7 +97,15 @@ export interface Passenger {
 
 // Construye el Schedule de evaluación para la Etapa k (1 <= k <= m).
 // revealTimes[j-1] = (j-1)*7; horizon = k<m ? k*7 : 390.
-export function buildSchedule(map: GameMap, evalStage: number): Schedule {
+//
+// `stationRevealTimes` (opcional, ADITIVO): calendario de revelado estación por
+// estación (ver Schedule). Si se pasa, la generación sincroniza la aparición de
+// Pasajeros con el revelado visual sin cambiar el horizonte ni V_k.
+export function buildSchedule(
+  map: GameMap,
+  evalStage: number,
+  stationRevealTimes?: ReadonlyMap<number, number>,
+): Schedule {
   const m = map.stageCount;
   if (!Number.isInteger(evalStage) || evalStage < 1 || evalStage > m) {
     throw new RangeError(
@@ -99,7 +115,7 @@ export function buildSchedule(map: GameMap, evalStage: number): Schedule {
   const revealTimes: number[] = [];
   for (let j = 1; j <= m; j++) revealTimes.push((j - 1) * 7);
   const horizon = evalStage < m ? evalStage * 7 : GAME_DURATION_S;
-  return { revealTimes, evalStage, duration: GAME_DURATION_S, horizon };
+  return { revealTimes, evalStage, duration: GAME_DURATION_S, horizon, stationRevealTimes };
 }
 
 // ¿Está el instante t dentro del horizonte de evaluación?
@@ -127,8 +143,14 @@ export function generatePassengers(
   const stations = map.visibleAt(schedule.evalStage);
   const passengers: Passenger[] = [];
 
+  // Instante en que una Estación "aparece": por calendario estación-por-estación
+  // si el Schedule lo trae (sincroniza con el revelado visual), si no por Etapa.
+  const srt = schedule.stationRevealTimes;
+  const revealOf = (st: { id: number; stage: number }): number =>
+    srt !== undefined ? (srt.get(st.id) ?? schedule.revealTimes[st.stage - 1]) : schedule.revealTimes[st.stage - 1];
+
   for (const s of stations) {
-    const reveal = schedule.revealTimes[s.stage - 1];
+    const reveal = revealOf(s);
     const rand = mulberry32(hash(seed, s.id));
     let t = reveal;
     let arrivalIndex = 0;
@@ -142,11 +164,13 @@ export function generatePassengers(
       if (!withinHorizon(t, schedule)) break;
 
       // Tipos presentes en las Estaciones_Visibles en el instante t (Req 8.6):
-      // Estaciones ya reveladas (revealTimes[stage-1] <= t), excluyendo τ(s).
+      // Estaciones ya reveladas (revealOf(other) <= t), excluyendo τ(s). Con el
+      // calendario estación-por-estación esto garantiza que el Tipo destino de
+      // un Pasajero SIEMPRE corresponde a una Estación ya visible en pantalla.
       const candidateTypes: ShapeType[] = [];
       const seen = new Set<ShapeType>();
       for (const other of stations) {
-        if (schedule.revealTimes[other.stage - 1] > t) continue; // aún oculta
+        if (revealOf(other) > t) continue; // aún oculta
         if (other.type === s.type) continue; // θ ≠ τ(s) (Req 8.7)
         if (seen.has(other.type)) continue;
         seen.add(other.type);
