@@ -200,6 +200,14 @@ export interface BoardProps {
    * Estaciones se dibujan (eso sigue dependiendo de `stage`/`revealedStationIds`).
    */
   viewBoxOverride?: string
+  /**
+   * Hover de Bus (feature mejoras-visual, Req 5.3-5.5). ADITIVAS: si no se
+   * pasan, el Board se comporta igual que antes. Al entrar/salir el puntero del
+   * `<rect>` de un Bus, Board invoca `onBusMouseEnter(bus.id)` / `onBusMouseLeave()`.
+   * MatchView las usa para mostrar un `BusTooltip` con los Pasajeros a bordo.
+   */
+  onBusMouseEnter?: (id: number) => void
+  onBusMouseLeave?: () => void
 }
 
 /** Línea con la marca opcional de retirada en el propio objeto. */
@@ -346,6 +354,8 @@ export function Board({
   onLineSegmentPointerDown,
   confirmingLineId,
   viewBoxOverride,
+  onBusMouseEnter,
+  onBusMouseLeave,
 }: BoardProps): JSX.Element {
   // V_k COMPLETO de la etapa (Req 12.2, 12.6). Se usa para el `viewBox` (encuadre
   // estable que no salta mientras aparecen las Estaciones).
@@ -936,6 +946,8 @@ export function Board({
               strokeWidth={1}
               data-bus-id={bus.id}
               data-line-id={bus.lineId}
+              onMouseEnter={() => onBusMouseEnter?.(bus.id)}
+              onMouseLeave={() => onBusMouseLeave?.()}
             />
           )
         })}

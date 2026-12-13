@@ -4,7 +4,8 @@
 // Feature: partida-ajustes. Requisitos cubiertos: 2.1, 2.3, 2.6.
 //
 // `useAnimatedViewBox` (ver `./useAnimatedViewBox.ts`) interpola el viewBox
-// mostrado hacia el objetivo con duración fija de 500 ms vía rAF. Lo probamos
+// mostrado hacia el objetivo con duración fija de DURATION_MS (6000 ms, elevada
+// en mejoras-visual S8, Req 8.3) vía rAF. Lo probamos
 // DIRECTAMENTE con un arnés de rAF fiel al navegador (mismo patrón que
 // `useBusInterpolation.test.tsx`): cola por id, `cancelAnimationFrame(id)` retira
 // por id (para el cleanup), y `fireFrame(delta)` ejecuta los callbacks en cola
@@ -13,12 +14,17 @@
 // Casos:
 //   - Primer render devuelve EXACTAMENTE el objetivo, sin interpolar (Req 2.6).
 //   - Al cambiar el objetivo, los valores intermedios caen ENTRE origen y
-//     objetivo y, al pasar 500 ms, convergen al objetivo exacto (Req 2.1, 2.3).
+//     objetivo y, al pasar DURATION_MS, convergen al objetivo exacto (Req 2.1, 2.3).
 //   - Sin rAF (jsdom por defecto no lo trae) fija el objetivo de inmediato.
+//   - La duración de la interpolación es 6000 ms (mejoras-visual S8, Req 8.3).
 
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAnimatedViewBox } from './useAnimatedViewBox'
+
+// Duración fija de la interpolación (debe coincidir con `DURATION_MS` del hook).
+// mejoras-visual S8 (Req 8.3) la elevó de 500 ms a 6000 ms.
+const DURATION_MS = 6000
 
 function parse(viewBox: string): [number, number, number, number] {
   const p = viewBox.trim().split(/\s+/).map(Number)
@@ -88,9 +94,9 @@ describe('useAnimatedViewBox (Task 3.4): interpolación con rAF controlado', () 
     const [f0, f1, f2, f3] = parse(from)
     const [t0, t1, t2, t3] = parse(to)
 
-    // Un frame a media duración (250 ms de 500): valores intermedios ACOTADOS
+    // Un frame a media duración (DURATION_MS / 2): valores intermedios ACOTADOS
     // entre origen y objetivo, y DISTINTOS de ambos (hay interpolación real).
-    fireFrame(250)
+    fireFrame(DURATION_MS / 2)
     const mid = parse(result.current)
     expect(between(f0, t0, mid[0])).toBe(true)
     expect(between(f1, t1, mid[1])).toBe(true)
@@ -100,12 +106,31 @@ describe('useAnimatedViewBox (Task 3.4): interpolación con rAF controlado', () 
     expect(mid[0]).toBeCloseTo((f0 + t0) / 2, 6)
     expect(mid[2]).toBeCloseTo((f2 + t2) / 2, 6)
 
-    // Al superar los 500 ms totales, fija EXACTAMENTE el objetivo y se detiene.
-    fireFrame(300) // acumulado 550 ms ≥ 500
+    // Al superar DURATION_MS totales, fija EXACTAMENTE el objetivo y se detiene.
+    fireFrame(DURATION_MS / 2 + 100) // acumulado > DURATION_MS
     expect(result.current).toBe(to)
 
     // Sin más frames en cola: la animación terminó (no deja el rAF colgado).
     expect(scheduled.size).toBe(0)
+  })
+
+  it('la duración de la interpolación es 6000 ms: converge tras 6000 ms y no antes (mejoras-visual S8, Req 8.3)', () => {
+    const from = '0 0 100 100'
+    const to = '0 0 200 200'
+    const { result, rerender } = renderHook(
+      ({ target }: { target: string }) => useAnimatedViewBox(target),
+      { initialProps: { target: from } },
+    )
+    rerender({ target: to })
+
+    // Un frame justo por debajo de la duración (5999 ms): AÚN no converge (sigue
+    // interpolando), lo que descarta duraciones menores como 500 ms.
+    fireFrame(DURATION_MS - 1)
+    expect(result.current).not.toBe(to)
+
+    // Al cruzar los 6000 ms totales, fija EXACTAMENTE el objetivo.
+    fireFrame(2)
+    expect(result.current).toBe(to)
   })
 
   it('sin requestAnimationFrame fija el objetivo de inmediato', () => {

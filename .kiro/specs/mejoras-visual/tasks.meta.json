@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "8.2 Property tests de `LinePanel`": {
+      "status": "passed",
+      "lastRunTimestamp": 1797174725843
+    }
+  },
   "executionHistory": {
     "1. Simplificar GamePage — eliminar flujo \"Jugar/resultado\" (S1)": [
       {
@@ -183,6 +188,16 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366370
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174494194
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174798629
       }
     ],
     "8.4 Integrar `LinePanel` en `MatchView`": [
@@ -190,6 +205,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366592
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174803380
       }
     ],
     "9.1 Crear componente `src/ui/BusTooltip.tsx`": [
@@ -197,6 +217,16 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366775
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174811973
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176701727
       }
     ],
     "9.3 Añadir props de hover a `Board`": [
@@ -204,6 +234,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133366984
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176702697
       }
     ],
     "9.4 Integrar `BusTooltip` y hover en `MatchView`": [
@@ -211,6 +246,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133367357
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176704003
       }
     ],
     "9.5 Implementar zoom coordinado con revelado (S8)": [
@@ -218,6 +258,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133367921
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176705246
       }
     ],
     "10. Checkpoint 3 — suite verde final": [
@@ -225,6 +270,11 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797133368201
+      },
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176708145
       }
     ],
     "2. Rediseño de paleta negro/blanco + tipografía Inter (S2)": [
@@ -281,6 +331,48 @@
         "executionId": "31e0c464-8beb-45c8-8be6-9f21c9f421fb",
         "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
         "timestamp": 1797137238999
+      }
+    ],
+    "8.2 Property tests de `LinePanel`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174800012
+      }
+    ],
+    "8.3 Tests de ejemplo de `LinePanel`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174801446
+      }
+    ],
+    "8. LinePanel con dots y botones shorten (S4 + S7)": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797174803807
+      }
+    ],
+    "9. BusTooltip y zoom coordinado (S5 + S8)": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176705525
+      }
+    ],
+    "9.2 Property test de `BusTooltip`": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176706035
+      }
+    ],
+    "9.6 Tests de ejemplo para hover y zoom": [
+      {
+        "executionId": "cc4aba2e-12cd-4630-85d6-2b8a05f39357",
+        "chatSessionId": "sess_8d4efff6-d60b-4c6e-8c75-73785857835b",
+        "timestamp": 1797176707554
       }
     ]
   }

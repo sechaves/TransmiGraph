@@ -6,22 +6,27 @@
 // "minX minY w h" que calcula `computeViewBox` sobre V_k completo) y devuelve el
 // viewBox MOSTRADO, que se acerca al objetivo de forma gradual. Cuando el
 // objetivo cambia, interpola los 4 componentes derivando el progreso del TIEMPO
-// con una duración FIJA de 500 ms, independiente del frame-rate, vía
+// con una duración FIJA (ver `DURATION_MS`), independiente del frame-rate, vía
 // `requestAnimationFrame`. Es SOLO visual: no toca `GameState` ni el conjunto
 // revelado (Req 2.5).
 //
 // Comportamiento clave:
 //   - Primer render: arranca directamente en el objetivo, sin interpolar (Req 2.6).
 //   - Al cambiar el objetivo: `v = origen + (objetivo − origen) · clamp(elapsed/500, 0, 1)`
-//     por componente, monótono y acotado entre origen y objetivo (Req 2.2).
+//     (con `elapsed/DURATION_MS`) por componente, monótono y acotado entre
+//     origen y objetivo (Req 2.2).
 //   - Al terminar (progreso 1) fija EXACTAMENTE el objetivo y detiene el rAF (Req 2.3).
 //   - Sin `requestAnimationFrame` (p. ej. jsdom): fija el objetivo de inmediato.
 //   - Limpia el rAF en el cleanup del `useEffect`.
 
 import { useEffect, useRef, useState } from 'react'
 
-/** Duración fija de la interpolación del viewBox (ms). */
-const DURATION_MS = 500
+/**
+ * Duración fija de la interpolación del viewBox (ms). Feature mejoras-visual
+ * (S8, Req 8.3): se eleva a 6000 ms para que el zoom coordinado con el revelado
+ * de Estaciones sea un desplazamiento/acercamiento lento y fluido.
+ */
+const DURATION_MS = 6000
 
 /** 4 componentes del viewBox: [minX, minY, w, h]. */
 type ViewBoxTuple = [number, number, number, number]
@@ -44,7 +49,7 @@ function hasRaf(): boolean {
 
 /**
  * Interpola el viewBox mostrado hacia `target` (los 4 números "minX minY w h")
- * con duración fija de 500 ms. Devuelve la cadena del viewBox vigente.
+ * con duración fija (`DURATION_MS`). Devuelve la cadena del viewBox vigente.
  */
 export function useAnimatedViewBox(target: string): string {
   // viewBox MOSTRADO (lo que se dibuja). En el primer render arranca en el

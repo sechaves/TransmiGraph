@@ -929,3 +929,121 @@ body {
   transform-origin: center;
   animation: tg-line-confirm 400ms ease-out;
 }
+
+/* ============================================================================
+   Panel lateral de troncales (mejoras-visual, S4 + S7) — LinePanel.tsx
+   Lista una entrada por Línea activa con un punto de su color, el número de
+   Estaciones y los botones de acortar. Usa la paleta negro/blanco del tema
+   (var(--tg-surface), var(--tg-border), var(--tg-text)). El color del punto lo
+   fija el componente en línea con `line.color` (no se toca aquí).
+   ========================================================================= */
+/* Layout de dos columnas del Modo_Partida: panel lateral fijo a la izquierda y
+   el mapa ocupando el resto. Solo envuelve panel + mapa; el HUD superior, la
+   pantalla final y el toast quedan fuera de este layout. */
+.tg-match-layout {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+.tg-match-layout .tg-play-map {
+  flex: 1 1 0;
+}
+
+.tg-line-panel {
+  flex: 0 0 180px;
+  width: 180px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem 0.5rem;
+  background: var(--tg-surface);
+  border-right: 1px solid var(--tg-border);
+  color: var(--tg-text);
+  font-size: 0.85rem;
+}
+.tg-line-panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tg-line-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  background: var(--tg-elevated);
+}
+.tg-line-panel-dot {
+  display: inline-block;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  border: 1px solid var(--tg-border);
+}
+.tg-line-panel-count {
+  flex: 1 1 auto;
+  color: var(--tg-text);
+  font-variant-numeric: tabular-nums;
+}
+.tg-line-panel-shorten {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--tg-text);
+  border-radius: 6px;
+  color: var(--tg-text);
+}
+.tg-line-panel-shorten:hover {
+  background: var(--tg-text);
+  color: var(--tg-bg);
+}
+
+/* ============================================================================
+   Tooltip de hover sobre un Bus (mejoras-visual, S5) — BusTooltip.tsx
+   Panel flotante `position: fixed` que muestra los Pasajeros a bordo. Usa el
+   tema negro/blanco (fondo elevado, borde sutil, texto blanco), no captura el
+   puntero y queda por encima del resto de la UI.
+   ========================================================================= */
+.tg-bus-tooltip {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--tg-elevated);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  color: var(--tg-text);
+  font-size: 0.8rem;
+  box-shadow: var(--tg-shadow-card);
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.tg-bus-tooltip-symbols {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+.tg-bus-tooltip-symbol {
+  display: inline-block;
+}
+.tg-bus-tooltip-count {
+  color: var(--tg-text-muted);
+  font-variant-numeric: tabular-nums;
+}

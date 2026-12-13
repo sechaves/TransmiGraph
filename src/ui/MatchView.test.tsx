@@ -436,3 +436,106 @@ describe('MatchView (Task 7.3): el Reloj no se detiene durante/después de edita
     expect(afterEdit).toBeGreaterThan(beforeEdit)
   })
 })
+
+// =============================================================================
+// mejoras-visual S5 (Req 5.6, 5.7) — Tooltip de hover sobre un Bus.
+//
+// Al pasar el cursor sobre un Bus del Board, MatchView mantiene `hoveredBusId` y
+// dibuja un `BusTooltip` ([data-testid="bus-tooltip"]) con los Pasajeros a
+// bordo. Como el grafo del Mapa_Bogotá es COMPLETO (cualquier par de Estaciones
+// es adyacente), creamos una Línea con un gesto de trazado entre dos Estaciones
+// reveladas: el gesto emite un `create` que el próximo `step` aplica, y la Línea
+// hace aparecer al menos un Bus (busesFor(2) = 1). Tras unos frames el Board
+// dibuja su `<rect data-bus-id>`; al disparar `mouseEnter` sobre él aparece el
+// tooltip. El arnés de rAF es el mismo de los bloques anteriores.
+// =============================================================================
+describe('MatchView (mejoras-visual S5): hover sobre un Bus muestra el BusTooltip', () => {
+  let scheduled: Map<number, FrameRequestCallback>
+  let nextId: number
+  let nowMs: number
+
+  beforeEach(() => {
+    scheduled = new Map()
+    nextId = 0
+    nowMs = 0
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback): number => {
+      const id = ++nextId
+      scheduled.set(id, cb)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      scheduled.delete(id)
+    })
+    vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function fireFrame(deltaMs: number): void {
+    if (scheduled.size === 0) return
+    const batch = Array.from(scheduled.values())
+    scheduled.clear()
+    nowMs += deltaMs
+    act(() => {
+      for (const cb of batch) cb(nowMs)
+    })
+  }
+
+  function advanceFrames(n: number): void {
+    for (let i = 0; i < n; i++) fireFrame(250)
+  }
+
+  it('al hacer hover sobre un Bus aparece [data-testid="bus-tooltip"]', () => {
+    const map = loadBogotaMap()
+    const { container, queryByTestId } = render(<MatchView map={map} onExit={() => {}} />)
+
+    // Antes de cualquier hover no hay tooltip.
+    expect(queryByTestId('bus-tooltip')).toBeNull()
+
+    // Revela varias Estaciones para poder trazar una Línea entre dos de ellas.
+    advanceFrames(48)
+    const stationNodes = Array.from(
+      container.querySelectorAll('[data-layer="stations"] [data-station-id]'),
+    )
+    expect(stationNodes.length).toBeGreaterThanOrEqual(2)
+
+    // Gesto de trazado: pointerdown en una Estación, un pointermove LEJOS de
+    // toda Estación (para que el enganche por cercanía no ancle al origen) y
+    // pointerup sobre otra Estación. El grafo completo hace que el `create` sea
+    // válido y la Línea aparezca con ≥ 1 Bus. El svg es el contenedor del Board.
+    const svg = container.querySelector('svg') as SVGSVGElement
+    // Cada evento en su propio `act(...)` para que React re-renderice entre
+    // ellos: así el handler de `pointermove`/`pointerup` ve el estado del gesto
+    // ya iniciado por el `pointerdown` (y no un `drag` obsoleto).
+    act(() => {
+      fireEvent.pointerDown(stationNodes[0], { pointerType: 'mouse' })
+    })
+    act(() => {
+      fireEvent.pointerMove(svg, { clientX: 999999, clientY: 999999 })
+    })
+    act(() => {
+      fireEvent.pointerUp(stationNodes[1])
+    })
+
+    // El próximo step aplica el edit y crea el Bus; unos frames más interpolan
+    // su posición y el Board dibuja su <rect data-bus-id>.
+    advanceFrames(12)
+    const busNode = container.querySelector('[data-layer="buses"] [data-bus-id]')
+    expect(busNode).not.toBeNull()
+
+    // Hover sobre el Bus: MatchView fija `hoveredBusId` y dibuja el tooltip.
+    act(() => {
+      fireEvent.mouseEnter(busNode as Element)
+    })
+    expect(queryByTestId('bus-tooltip')).not.toBeNull()
+
+    // Al salir el cursor del Bus el tooltip desaparece.
+    act(() => {
+      fireEvent.mouseLeave(busNode as Element)
+    })
+    expect(queryByTestId('bus-tooltip')).toBeNull()
+  })
+})

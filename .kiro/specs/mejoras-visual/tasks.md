@@ -123,8 +123,8 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
 
 ---
 
-- [ ] 8. LinePanel con dots y botones shorten (S4 + S7)
-  - [~] 8.1 Crear componente `src/ui/LinePanel.tsx`
+- [x] 8. LinePanel con dots y botones shorten (S4 + S7)
+  - [x] 8.1 Crear componente `src/ui/LinePanel.tsx`
     - Definir `LinePanelProps` con `lines: readonly Line[]`, `buses: readonly BusView[]`, `onEdit?: (edit: LineEdit) => void`.
     - Renderizar `display: none` cuando `lines` esté vacío.
     - Renderizar una lista con un ítem por línea: dot circular (`width/height` según `hasActiveBus`), color `line.color`, texto con station count.
@@ -132,7 +132,7 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Añadir estilos `.tg-line-panel`, `.tg-line-panel-dot`, `.tg-line-panel-shorten` en `app.css`.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 7.1, 7.2, 7.3, 7.4_
 
-  - [ ]* 8.2 Property tests de `LinePanel`
+  - [x]* 8.2 Property tests de `LinePanel`
     - Crear `src/ui/LinePanel.property.test.tsx`.
     - **Property 2: LinePanel muestra exactamente una entrada por línea con station count correcto**
     - **Validates: Requirements 4.3**
@@ -145,55 +145,55 @@ Convención: los commits se escriben en español, UTF-8 sin BOM. Suite verde = `
     - Feature: mejoras-visual, Property 5: LinePanel botones shorten aparecen iff línea tiene ≥ 2 estaciones
     - _Requirements: 4.3, 4.4, 7.1_
 
-  - [ ]* 8.3 Tests de ejemplo de `LinePanel`
+  - [x]* 8.3 Tests de ejemplo de `LinePanel`
     - Crear `src/ui/LinePanel.test.tsx`: verificar `display:none` con líneas vacías, verificar callback `onEdit` al click de botón shorten, verificar que el dot tiene el color correcto.
     - _Requirements: 4.2, 7.2, 7.3_
 
-  - [~] 8.4 Integrar `LinePanel` en `MatchView`
+  - [x] 8.4 Integrar `LinePanel` en `MatchView`
     - En `src/ui/MatchView.tsx`: importar `LinePanel` y añadir un wrapper `.tg-match-layout` (flex row) con `LinePanel` a la izquierda y el `<div className="tg-play-map">` a la derecha.
     - Pasar `state.lines` y `busesView` a `LinePanel`.
     - Pasar `edit` como `onEdit` a `LinePanel`.
     - Añadir estilos `.tg-match-layout` en `app.css`.
     - _Requirements: 4.5, 7.5_
 
-- [ ] 9. BusTooltip y zoom coordinado (S5 + S8)
-  - [~] 9.1 Crear componente `src/ui/BusTooltip.tsx`
+- [x] 9. BusTooltip y zoom coordinado (S5 + S8)
+  - [x] 9.1 Crear componente `src/ui/BusTooltip.tsx`
     - Definir `BusTooltipProps` con `passengerCount: number`, `passengerTypes: readonly string[]`, `x: number`, `y: number`.
     - Mapear cada tipo al símbolo Unicode correspondiente (`circle→●`, `square→■`, `triangle→▲`, `star→★`, `diamond→◆`).
     - Renderizar el tooltip como un elemento `position: fixed` en `(x, y)` con los símbolos y el texto `N pasajeros`.
     - Añadir estilos `.tg-bus-tooltip` en `app.css`.
     - _Requirements: 5.1, 5.2_
 
-  - [ ]* 9.2 Property test de `BusTooltip`
+  - [x]* 9.2 Property test de `BusTooltip`
     - Crear `src/ui/BusTooltip.property.test.tsx`.
     - **Property 4: BusTooltip renderiza símbolo por tipo y count correcto**
     - **Validates: Requirements 5.2**
     - Feature: mejoras-visual, Property 4: BusTooltip renderiza símbolo por tipo y count correcto
     - _Requirements: 5.2_
 
-  - [~] 9.3 Añadir props de hover a `Board`
+  - [x] 9.3 Añadir props de hover a `Board`
     - En `src/ui/Board.tsx`: añadir props opcionales `onBusMouseEnter?: (id: number) => void` y `onBusMouseLeave?: () => void` a `BoardProps`.
     - En el elemento SVG de cada bus renderizado, añadir `onMouseEnter={() => onBusMouseEnter?.(bus.id)}` y `onMouseLeave={() => onBusMouseLeave?.()}`.
     - _Requirements: 5.3, 5.4, 5.5_
 
-  - [~] 9.4 Integrar `BusTooltip` y hover en `MatchView`
+  - [x] 9.4 Integrar `BusTooltip` y hover en `MatchView`
     - En `src/ui/MatchView.tsx`: añadir estado `hoveredBusId: number | null` inicializado a `null`.
     - Pasar `onBusMouseEnter` y `onBusMouseLeave` al `Board`.
     - Cuando `hoveredBusId !== null`, derivar `passengerTypes` y `passengerCount` de `state.passengers.filter(p => p.bus === hoveredBusId)`.
     - Encontrar la posición del bus hovereado en `busesView` y renderizar `BusTooltip` en esa posición.
     - _Requirements: 5.6, 5.7_
 
-  - [~] 9.5 Implementar zoom coordinado con revelado (S8)
+  - [x] 9.5 Implementar zoom coordinado con revelado (S8)
     - En `src/ui/MatchView.tsx`: cambiar el cálculo de `targetViewBox` para que use `computeViewBox` sobre las estaciones en `revealed` (filtradas de `map.visibleAt(state.stage)`), con fallback al `V_k` completo si `revealed` está vacío.
     - En `src/ui/useAnimatedViewBox.ts`: cambiar `DURATION_MS` de `500` a `6000`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
-  - [ ]* 9.6 Tests de ejemplo para hover y zoom
+  - [x]* 9.6 Tests de ejemplo para hover y zoom
     - En `src/ui/MatchView.test.tsx`: añadir un test que monte `MatchView` con estado de juego simulado, dispare `onBusMouseEnter` y verifique que `BusTooltip` aparece en el DOM.
     - En `src/ui/useAnimatedViewBox.test.tsx`: verificar que la constante `DURATION_MS` es 6000.
     - _Requirements: 5.6, 5.7, 8.3_
 
-- [~] 10. Checkpoint 3 — suite verde final
+- [-] 10. Checkpoint 3 — suite verde final
   - Ejecutar `npm test && npm run lint && npm run build`.
   - Corregir cualquier error de tipo, lint o test.
   - Actualizar snapshots rotos si los hubiera.
