@@ -25,9 +25,11 @@ describe('classifyGrab (Req 3)', () => {
     expect(classifyGrab(1, [])).toEqual({ kind: 'loose', station: 1 })
   })
 
-  it('Punta head o tail → endpoint', () => {
-    expect(classifyGrab(1, [line])).toEqual({ kind: 'endpoint', line: 0, station: 1 })
-    expect(classifyGrab(4, [line])).toEqual({ kind: 'endpoint', line: 0, station: 4 })
+  it('Punta head o tail → endpoint con su extremo agarrado', () => {
+    // La Estación 1 es la cabeza (head); la 4 es la cola (tail). El extremo
+    // agarrado se refleja en `end` para que el `extend` crezca desde esa punta.
+    expect(classifyGrab(1, [line])).toEqual({ kind: 'endpoint', line: 0, station: 1, end: 'head' })
+    expect(classifyGrab(4, [line])).toEqual({ kind: 'endpoint', line: 0, station: 4, end: 'tail' })
   })
 
   it('Estación interior → interior-station con su index', () => {
@@ -49,7 +51,12 @@ describe('classifyGrab (Req 3)', () => {
     const l5: Line = { id: 5, color: '#111', stations: [2, 9], closed: false }
     const l1: Line = { id: 1, color: '#222', stations: [8, 2], closed: false }
     // La Estación 2 es Punta (tail) en l5 y Punta (tail) en l1 → gana line.id 1.
-    expect(classifyGrab(2, [l5, l1])).toEqual({ kind: 'endpoint', line: 1, station: 2 })
+    expect(classifyGrab(2, [l5, l1])).toEqual({
+      kind: 'endpoint',
+      line: 1,
+      station: 2,
+      end: 'tail',
+    })
   })
 })
 
@@ -73,24 +80,31 @@ describe('resolveEdits — loose → create (Req 3.3, 4.1, 4.2)', () => {
 })
 
 describe('resolveEdits — endpoint → extend en orden (Req 1.1, 4.3)', () => {
-  it('endpoint + [E,F] → extend E luego extend F, en orden', () => {
-    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+  it('endpoint (tail) + [E,F] → extend E luego extend F, en orden y por la cola', () => {
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4, end: 'tail' }
     expect(resolveEdits(grab, [5, 6], [line])).toEqual([
-      { type: 'extend', line: 0, station: 5 },
-      { type: 'extend', line: 0, station: 6 },
+      { type: 'extend', line: 0, station: 5, end: 'tail' },
+      { type: 'extend', line: 0, station: 6, end: 'tail' },
+    ])
+  })
+
+  it('endpoint (head) propaga end: head para crecer desde la cabeza (bug "borde opuesto")', () => {
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 1, end: 'head' }
+    expect(resolveEdits(grab, [9], [line])).toEqual([
+      { type: 'extend', line: 0, station: 9, end: 'head' },
     ])
   })
 
   it('no duplica Estaciones ya presentes en la Línea (Req 2.5, 4.4)', () => {
-    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4, end: 'tail' }
     // 3 ya está en la Línea; 5 es nueva → solo extend 5.
     expect(resolveEdits(grab, [3, 5], [line])).toEqual([
-      { type: 'extend', line: 0, station: 5 },
+      { type: 'extend', line: 0, station: 5, end: 'tail' },
     ])
   })
 
   it('chain vacío → sin edit (cancelación)', () => {
-    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4 }
+    const grab: GrabPoint = { kind: 'endpoint', line: 0, station: 4, end: 'tail' }
     expect(resolveEdits(grab, [], [line])).toEqual([])
   })
 })

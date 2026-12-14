@@ -45,7 +45,10 @@ export interface VisibleStation {
  */
 export type GrabPoint =
   | { kind: 'loose'; station: number }
-  | { kind: 'endpoint'; line: number; station: number }
+  // `end` (feature edicion-partida, Fase 1): la Punta AGARRADA ('head' si la
+  // Estación es la primera de la Línea, 'tail' si es la última). Se propaga al
+  // `extend` para que la conexión crezca SIEMPRE desde la punta seleccionada.
+  | { kind: 'endpoint'; line: number; station: number; end: 'head' | 'tail' }
   | { kind: 'interior-station'; line: number; station: number; index: number }
   | { kind: 'segment'; line: number; a: number; b: number; index: number }
 
@@ -134,7 +137,12 @@ export function classifyGrab(stationId: number, lines: readonly Line[]): GrabPoi
     const isHead = idx === 0
     const isTail = idx === seq.length - 1
     if (isHead || isTail) {
-      return { kind: 'endpoint', line: line.id, station: stationId }
+      // La Punta agarrada determina por dónde crece el `extend` (feature
+      // edicion-partida, Fase 1). Si la Línea tiene una sola Estación, es a la
+      // vez head y tail; se elige 'tail' para conservar el comportamiento previo
+      // (adyacencia preferente a la cola).
+      const end: 'head' | 'tail' = isTail ? 'tail' : 'head'
+      return { kind: 'endpoint', line: line.id, station: stationId, end }
     }
     // Interior estricto: `insert` con index = posición de la Estación agarrada
     // (inserta la nueva ANTES de la agarrada: A—X—agarrada), index interior.
@@ -175,7 +183,9 @@ export function resolveEdits(
     const present = new Set<number>(line.stations)
     for (const station of chain) {
       if (present.has(station)) continue
-      edits.push({ type: 'extend', line: grab.line, station })
+      // `end` propaga la Punta agarrada para crecer SIEMPRE desde ella
+      // (feature edicion-partida, Fase 1; evita el bug "borde opuesto").
+      edits.push({ type: 'extend', line: grab.line, station, end: grab.end })
       present.add(station)
     }
     return edits

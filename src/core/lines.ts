@@ -32,11 +32,13 @@
 //
 // SEMÁNTICA de `extend` y `close` (decisiones documentadas)
 // ---------------------------------------------------------
-//   - `extend({ line, station })`: añade `station` por la Punta a la que es
-//     adyacente por Avenida. Si es adyacente solo a la cola (tail) se añade al
-//     final; si solo a la cabeza (head) se añade al principio; si es adyacente a
-//     AMBAS Puntas se elige la cola (tail) de forma determinista. Si no es
-//     adyacente por Avenida a ninguna de las dos Puntas → `NO_AVENUE`.
+//   - `extend({ line, station, end? })`: añade `station` por una Punta. Si viene
+//     `end` ('head'|'tail') y esa Punta es adyacente por Avenida, crece SIEMPRE
+//     por ella (la Punta que el jugador agarró; evita el bug "borde opuesto" en
+//     el grafo completo del Modo_Partida). Si no viene `end` (o la Punta pedida
+//     no es adyacente), se decide por adyacencia: adyacente solo a la cola (tail)
+//     → al final; solo a la cabeza (head) → al principio; a AMBAS → cola (tail)
+//     determinista. Si no es adyacente por Avenida a ninguna Punta → `NO_AVENUE`.
 //   - `close({ line })`: cierra en ciclo (`closed = true`) si la última y la
 //     primera Estación están unidas por una Avenida y la Línea tiene n ≥ 3. Si
 //     no hay Avenida última-primera → `NO_AVENUE`; si n < 3 o la Línea ya está
@@ -50,7 +52,11 @@ import type { Line } from './expanded';
 
 export type LineEdit =
   | { type: 'create'; stations: number[] } // trazar (primer tramo)
-  | { type: 'extend'; line: number; station: number } // extender por una Punta
+  // `end` es ADITIVO (feature edicion-partida, Fase 1): fija POR QUÉ Punta
+  // crece la extensión (la que el jugador agarró). Si no viene, `applyExtend`
+  // cae al comportamiento previo por adyacencia (prefiere la cola), de modo que
+  // el Modo_Evaluación y las pruebas existentes no cambian.
+  | { type: 'extend'; line: number; station: number; end?: 'head' | 'tail' } // extender por una Punta
   | { type: 'shorten'; line: number; end: 'head' | 'tail' } // acortar desde una Punta
   | { type: 'close'; line: number } // cerrar en ciclo
   | { type: 'delete'; line: number } // borrar
@@ -212,7 +218,7 @@ export function editLines<S extends EditableState>(state: S, edit: LineEdit): { 
     case 'create':
       return applyCreate(state, edit.stations);
     case 'extend':
-      return applyExtend(state, edit.line, edit.station);
+      return applyExtend(state, edit.line, edit.station, edit.end);
     case 'shorten':
       return applyShorten(state, edit.line, edit.end);
     case 'close':
@@ -260,6 +266,7 @@ function applyExtend<S extends EditableState>(
   state: S,
   lineId: number,
   station: number,
+  end?: 'head' | 'tail',
 ): { state: S; notice?: Notice } {
   const line = findLine(state.lines, lineId);
   if (line === undefined) return unchanged(state, 'NO_AVENUE');
@@ -273,15 +280,32 @@ function applyExtend<S extends EditableState>(
   // Regla 3: sin Avenida a ninguna Punta → NO_AVENUE (Req 15.2).
   if (!adjTail && !adjHead) return unchanged(state, 'NO_AVENUE');
 
+  // Elección de la Punta por la que crecer (feature edicion-partida, Fase 1):
+  //   - Si viene `end` (la Punta que el jugador AGARRÓ) y esa Punta es
+  //     adyacente por Avenida a `station`, se respeta: la conexión crece SIEMPRE
+  //     desde la estación seleccionada, no desde el extremo opuesto (bug "borde
+  //     opuesto" en el grafo completo del Modo_Partida).
+  //   - Si no viene `end`, o la Punta pedida NO es adyacente por Avenida, se cae
+  //     al comportamiento previo por adyacencia: adyacente a ambas Puntas →
+  //     cola (tail) determinista; solo a una → esa. Así el Modo_Evaluación y las
+  //     pruebas existentes (que no pasan `end`) no cambian.
+  let useTail: boolean;
+  if (end === 'tail' && adjTail) {
+    useTail = true;
+  } else if (end === 'head' && adjHead) {
+    useTail = false;
+  } else {
+    useTail = adjTail;
+  }
+
   // K1 (Req 1.1, 1.3): no permitir Backtrack (rebote inmediato A-B-A). La
   // Estación nueva se añade siempre por el extremo elegido; si coincide con la
   // penúltima de ese extremo (cola: `seq[n-2]`; cabeza: `seq[1]`), la Línea
   // volvería directamente a la Estación anterior → BACKTRACK.
-  const penultimate = adjTail ? seq[seq.length - 2] : seq[1];
+  const penultimate = useTail ? seq[seq.length - 2] : seq[1];
   if (penultimate === station) return unchanged(state, 'BACKTRACK');
 
-  // Adyacente a ambas Puntas → se elige la cola (tail) de forma determinista.
-  const next: Line = adjTail
+  const next: Line = useTail
     ? { ...line, stations: [...seq, station] }
     : { ...line, stations: [station, ...seq] };
   return { state: { ...state, lines: replaceLine(state.lines, next) } };
