@@ -1115,3 +1115,164 @@ body {
   color: var(--tg-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ============================================================================
+   Pantalla de fin de partida (MatchEndScreen) — modal centrado con fondo
+   difuminado, estilo "con presupuesto". Victoria y derrota comparten layout;
+   el color de acento cambia por `data-outcome`.
+   ========================================================================= */
+.tg-match-end {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+/* Fondo difuminado + oscurecido que aparece con un fundido suave. */
+.tg-match-end-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: tg-fade-in 320ms ease both;
+}
+
+/* Tarjeta central. Entra con un leve "pop" hacia arriba. */
+.tg-match-end-panel {
+  position: relative;
+  width: min(92vw, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2.2rem 2rem 1.8rem;
+  text-align: center;
+  background: linear-gradient(180deg, #181818 0%, #0e0e0e 100%);
+  border: 1px solid var(--tg-border);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  animation: tg-pop-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Franja superior de acento según el desenlace. */
+.tg-match-end-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 18px 18px 0 0;
+}
+.tg-match-end-panel[data-outcome='win']::before {
+  background: linear-gradient(90deg, #f9a825, #ffd54f, #f9a825);
+}
+.tg-match-end-panel[data-outcome='lose']::before {
+  background: linear-gradient(90deg, #e4032e, #ff6b6b, #e4032e);
+}
+
+/* Insignia VICTORIA / DERROTA. */
+.tg-match-end-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--tg-border);
+}
+.tg-match-end-badge[data-outcome='win'] {
+  color: #ffd54f;
+  border-color: rgba(249, 168, 37, 0.5);
+  background: rgba(249, 168, 37, 0.08);
+}
+.tg-match-end-badge[data-outcome='lose'] {
+  color: #ff6b6b;
+  border-color: rgba(228, 3, 46, 0.5);
+  background: rgba(228, 3, 46, 0.08);
+}
+
+.tg-match-end-title {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--tg-text);
+}
+
+/* Estrellas grandes; las "apagadas" quedan tenues. */
+.tg-match-end-stars {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.tg-match-end-stars .tg-star {
+  color: var(--tg-border);
+  transition: transform 160ms ease;
+}
+.tg-match-end-stars .tg-star[data-on='true'] {
+  color: #ffd54f;
+  text-shadow: 0 0 12px rgba(255, 213, 79, 0.55);
+}
+
+.tg-match-end-subtitle {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--tg-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* Bloque del tiempo (dato "solito", como pediste). */
+.tg-match-end-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--tg-border);
+  border-radius: 12px;
+  background: var(--tg-bg);
+}
+.tg-match-end-stat-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tg-text-muted);
+}
+.tg-match-end-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tg-text);
+}
+
+.tg-match-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  width: 100%;
+}
+
+/* Botón flotante para reabrir el resultado tras «Ver mapa». */
+.tg-match-end-reopen {
+  position: fixed;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  z-index: 55;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes tg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes tg-pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

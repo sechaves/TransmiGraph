@@ -100,6 +100,11 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).
   const [speed, setSpeed] = useState<1 | 2>(1)
 
+  // «Ver mapa»: oculta el modal de fin de partida para inspeccionar el mapa
+  // final en pausa. El juego ya está detenido (outcome !== 'playing'), así que
+  // solo se oculta el overlay; un botón flotante lo vuelve a mostrar.
+  const [endHidden, setEndHidden] = useState(false)
+
   // Bus bajo el cursor (feature mejoras-visual, S5, Req 5.6). `null` cuando no
   // hay hover; el Board lo fija vía `onBusMouseEnter`/`onBusMouseLeave`. Cuando
   // no es `null`, MatchView dibuja un `BusTooltip` con los Pasajeros a bordo.
@@ -461,7 +466,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
         </div>
       </div>
 
-      {state.outcome !== 'playing' && (
+      {state.outcome !== 'playing' && !endHidden && (
         <MatchEndScreen
           outcome={state.outcome}
           result={state.result ?? null}
@@ -469,10 +474,24 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
           onRestart={() => {
             const newSeed = Math.floor(Math.random() * 2 ** 32)
             setSeed(newSeed)
+            setEndHidden(false)
             reset(createGame(newSeed, map, [], { reference }))
           }}
           onMenu={onExit}
+          onViewMap={() => setEndHidden(true)}
         />
+      )}
+
+      {/* Al pulsar «Ver mapa» se oculta el modal final para inspeccionar el mapa
+          ganador/perdedor en pausa; este botón flotante devuelve el resultado. */}
+      {state.outcome !== 'playing' && endHidden && (
+        <button
+          type="button"
+          className="tg-btn tg-btn--primary tg-match-end-reopen"
+          onClick={() => setEndHidden(false)}
+        >
+          Ver resultado
+        </button>
       )}
 
       {toast !== null && <div className="tg-toast">{toast}</div>}

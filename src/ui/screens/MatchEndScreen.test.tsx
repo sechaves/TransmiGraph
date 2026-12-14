@@ -1,9 +1,7 @@
 // ui/screens/MatchEndScreen.test.tsx — Pruebas de ejemplo del componente puro
-// de fin de partida (feature mejoras-core, Tarea 10.1, K6).
-//
-// _Requirements: 6.1, 6.2, 6.4_
+// de fin de partida (feature mejoras-core, K6; rediseño visual modal).
 
-import { cleanup, render, within } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EvalResult } from '../../core/evaluate'
 import { MatchEndScreen } from './MatchEndScreen'
@@ -15,8 +13,13 @@ function evalWith(stars: 0 | 1 | 2 | 3): EvalResult {
   return { sStar: 1, sH: 1, r: 1, stars, optimalPaths: [], delivered: 0, usedReference: false }
 }
 
-describe('MatchEndScreen (mejoras-core, K6)', () => {
-  it('derrota: título, subtítulo, 0 estrellas y botones', () => {
+// Nº de estrellas "encendidas" (data-on="true") en el display.
+function starsOn(container: HTMLElement): number {
+  return container.querySelectorAll('[data-stars-display] .tg-star[data-on="true"]').length
+}
+
+describe('MatchEndScreen (mejoras-core, K6 — rediseño modal)', () => {
+  it('derrota: insignia, título, motivo, 0 estrellas y botones', () => {
     const { getByText, container } = render(
       <MatchEndScreen
         outcome="lose"
@@ -24,22 +27,26 @@ describe('MatchEndScreen (mejoras-core, K6)', () => {
         time={125}
         onRestart={() => {}}
         onMenu={() => {}}
+        onViewMap={() => {}}
       />,
     )
 
-    expect(getByText('Partida terminada')).toBeInTheDocument()
-    expect(getByText(/Un pasajero esperó demasiado/)).toBeInTheDocument()
+    expect(getByText('DERROTA')).toBeInTheDocument()
+    expect(getByText('Fin de la partida')).toBeInTheDocument()
+    expect(container.textContent).toMatch(/esperó más de 60 segundos/)
 
     const starsEl = container.querySelector('[data-stars-display]')
     expect(starsEl?.getAttribute('data-stars')).toBe('0')
-    expect(starsEl?.textContent).toBe('☆☆☆')
+    expect(starsOn(container)).toBe(0)
 
-    expect(getByText('Tiempo: 02:05')).toBeInTheDocument()
+    // Tiempo: etiqueta + valor formateado (02:05).
+    expect(getByText('02:05')).toBeInTheDocument()
     expect(getByText('Reiniciar')).toBeInTheDocument()
     expect(getByText('Menú')).toBeInTheDocument()
+    expect(getByText('Ver mapa')).toBeInTheDocument()
   })
 
-  it('victoria: título y estrellas derivadas de result.stars', () => {
+  it('victoria: insignia, título y estrellas derivadas de result.stars', () => {
     const { getByText, container } = render(
       <MatchEndScreen
         outcome="win"
@@ -47,21 +54,22 @@ describe('MatchEndScreen (mejoras-core, K6)', () => {
         time={300}
         onRestart={() => {}}
         onMenu={() => {}}
+        onViewMap={() => {}}
       />,
     )
 
-    expect(getByText('¡Partida completa!')).toBeInTheDocument()
-    // En victoria NO aparece el subtítulo de derrota.
-    expect(container.textContent).not.toMatch(/esperó demasiado/)
+    expect(getByText('VICTORIA')).toBeInTheDocument()
+    expect(getByText('¡Partida completada!')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/esperó más de 60/)
 
     const starsEl = container.querySelector('[data-stars-display]')
     expect(starsEl?.getAttribute('data-stars')).toBe('3')
-    expect(starsEl?.textContent).toBe('★★★')
+    expect(starsOn(container)).toBe(3)
 
-    expect(getByText('Tiempo: 05:00')).toBeInTheDocument()
+    expect(getByText('05:00')).toBeInTheDocument()
   })
 
-  it('victoria con 1 estrella muestra ★☆☆', () => {
+  it('victoria con 1 estrella enciende solo la primera', () => {
     const { container } = render(
       <MatchEndScreen
         outcome="win"
@@ -69,15 +77,18 @@ describe('MatchEndScreen (mejoras-core, K6)', () => {
         time={0}
         onRestart={() => {}}
         onMenu={() => {}}
+        onViewMap={() => {}}
       />,
     )
     const starsEl = container.querySelector('[data-stars-display]')
-    expect(starsEl?.textContent).toBe('★☆☆')
+    expect(starsEl?.getAttribute('data-stars')).toBe('1')
+    expect(starsOn(container)).toBe(1)
   })
 
-  it('los botones invocan los callbacks', () => {
+  it('los botones invocan los callbacks (Reiniciar, Menú, Ver mapa)', () => {
     const onRestart = vi.fn()
     const onMenu = vi.fn()
+    const onViewMap = vi.fn()
     const { getByText } = render(
       <MatchEndScreen
         outcome="win"
@@ -85,13 +96,15 @@ describe('MatchEndScreen (mejoras-core, K6)', () => {
         time={10}
         onRestart={onRestart}
         onMenu={onMenu}
+        onViewMap={onViewMap}
       />,
     )
 
-    within(getByText('Reiniciar')).getByText('Reiniciar') // sanity
     getByText('Reiniciar').click()
     getByText('Menú').click()
+    getByText('Ver mapa').click()
     expect(onRestart).toHaveBeenCalledTimes(1)
     expect(onMenu).toHaveBeenCalledTimes(1)
+    expect(onViewMap).toHaveBeenCalledTimes(1)
   })
 })
