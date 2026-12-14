@@ -19,6 +19,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { loadMap, type GameMap } from '../core/map'
 import type { Line } from '../core/expanded'
 import bogotaMap from '../data/bogota.json'
+import referenciaBogota from '../data/referencia-bogota.json'
 import {
   cargarReferencia,
   guardarReferencia,
@@ -128,12 +129,17 @@ describe('descargarJson por defecto — stub de URL y del click', () => {
 //
 // `cargarReferencia` resuelve en este orden (design.md §4):
 //   1. localStorage[REFERENCE_STORAGE_KEY] si parsea y tiene ≥ 1 Línea.
-//   2. el Archivo_Referencia versionado (import estático), que por defecto es
-//      el placeholder vacío `{ version: 1, lines: [] }` ⇒ sin Líneas útiles.
+//   2. el Archivo_Referencia versionado (import estático).
 //   3. `undefined` (⇒ modo clásico) cuando nada da Líneas útiles.
 // NUNCA lanza: localStorage corrupto/ausente cae al estático y luego a
-// `undefined`. Como el Archivo_Referencia versionado es el placeholder vacío, la
-// ausencia de localStorage útil equivale a `undefined` (Req 6.2, 6.4, 7.3).
+// `undefined`.
+//
+// NOTA (arreglo de pruebas): el Archivo_Referencia versionado YA NO es el
+// placeholder vacío. Desde el commit 4fee479 ("datos: red de referencia de
+// Bogotá, 10 troncales"), `src/data/referencia-bogota.json` contiene una red
+// real con ≥ 1 Línea. Por tanto, cuando no hay nada útil en localStorage,
+// `cargarReferencia` cae al import estático y devuelve ESA red (no `undefined`).
+// Estas pruebas se alinean con ese dato ya versionado (Req 6.2, 6.4, 7.3).
 // =============================================================================
 describe('cargarReferencia — carga de la Red_Referencia para la partida', () => {
   beforeEach(() => {
@@ -153,25 +159,33 @@ describe('cargarReferencia — carga de la Red_Referencia para la partida', () =
     expect(lineas?.[0].stations).toEqual(redCompleta[0].stations)
   })
 
-  it('con localStorage ausente cae al import estático (placeholder vacío) ⇒ undefined', () => {
+  it('con localStorage ausente cae al import estático (red versionada de Bogotá)', () => {
     // Sin nada en localStorage, el único origen es el Archivo_Referencia
-    // versionado, que por defecto es el placeholder vacío (lines: []).
+    // versionado, que YA contiene la red real de Bogotá (≥ 1 Línea).
     expect(window.localStorage.getItem(REFERENCE_STORAGE_KEY)).toBeNull()
-    expect(cargarReferencia()).toBeUndefined()
+    const lineas = cargarReferencia()
+    expect(lineas).not.toBeUndefined()
+    expect(lineas?.length).toBe(referenciaBogota.lines.length)
   })
 
-  it('con localStorage corrupto (JSON inválido) no lanza y cae a undefined', () => {
+  it('con localStorage corrupto (JSON inválido) no lanza y cae al import estático', () => {
     window.localStorage.setItem(REFERENCE_STORAGE_KEY, '{ esto no es json }')
     expect(() => cargarReferencia()).not.toThrow()
-    // Al no parsear, cae al estático (placeholder vacío) ⇒ undefined.
-    expect(cargarReferencia()).toBeUndefined()
+    // Al no parsear localStorage, cae al estático (red versionada de Bogotá).
+    const lineas = cargarReferencia()
+    expect(lineas).not.toBeUndefined()
+    expect(lineas?.length).toBe(referenciaBogota.lines.length)
   })
 
-  it('con localStorage válido pero SIN líneas (lines: []) ⇒ undefined (sin referencia útil)', () => {
+  it('con localStorage válido pero SIN líneas (lines: []) cae al import estático', () => {
+    // localStorage con una referencia vacía no es útil (no tiene ≥ 1 Línea);
+    // se cae al estático versionado, que SÍ trae la red real de Bogotá.
     window.localStorage.setItem(
       REFERENCE_STORAGE_KEY,
       JSON.stringify({ version: 1, lines: [] }),
     )
-    expect(cargarReferencia()).toBeUndefined()
+    const lineas = cargarReferencia()
+    expect(lineas).not.toBeUndefined()
+    expect(lineas?.length).toBe(referenciaBogota.lines.length)
   })
 })
