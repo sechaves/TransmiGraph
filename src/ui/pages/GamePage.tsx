@@ -119,7 +119,7 @@ function GamePage() {
             <BlurFade delay={0.15}>
               <p className="tg-tagline">
                 Un juego de redes de transporte sobre un grafo de Bogotá. Traza
-                tus líneas sobre las avenidas y compite contra la ruta óptima.
+                tus líneas sobre las avenidas y compite contra una red de referencia.
               </p>
             </BlurFade>
             <BlurFade delay={0.28} className="tg-actions">

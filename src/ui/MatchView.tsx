@@ -485,13 +485,19 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
       {/* Al pulsar «Ver mapa» se oculta el modal final para inspeccionar el mapa
           ganador/perdedor en pausa; este botón flotante devuelve el resultado. */}
       {state.outcome !== 'playing' && endHidden && (
-        <button
-          type="button"
-          className="tg-btn tg-btn--primary tg-match-end-reopen"
-          onClick={() => setEndHidden(false)}
-        >
-          Ver resultado
-        </button>
+        <div className="tg-match-end-paused">
+          <span className="tg-pause-pill" role="status">
+            <span className="tg-pause-dot" aria-hidden="true" />
+            Partida terminada · en pausa
+          </span>
+          <button
+            type="button"
+            className="tg-btn tg-btn--primary tg-match-end-reopen"
+            onClick={() => setEndHidden(false)}
+          >
+            Ver resultado
+          </button>
+        </div>
       )}
 
       {toast !== null && <div className="tg-toast">{toast}</div>}
