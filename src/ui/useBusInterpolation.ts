@@ -63,6 +63,9 @@ export function useBusInterpolation(
 ): BusView[] {
   // Última posición DIBUJADA por id de Bus (persistente entre frames/renders).
   const drawnRef = useRef<Map<number, Point>>(new Map())
+  // Último rumbo (grados) por id de Bus, para orientar la textura. Se conserva
+  // cuando el Bus no se mueve (evita que la imagen gire bruscamente en reposo).
+  const angleRef = useRef<Map<number, number>>(new Map())
   // Entradas vigentes leídas dentro del bucle de rAF sin re-suscribirlo.
   const busesRef = useRef<readonly SimBus[]>(buses)
   const mapRef = useRef<GameMap>(map)
@@ -94,6 +97,7 @@ export function useBusInterpolation(
       const next: BusView[] = []
       // Ids vistos este frame, para limpiar luego los Buses que ya no existen.
       const seen = new Set<number>()
+      const angles = angleRef.current
 
       for (const bus of currentBuses) {
         const target = busScreenPosition(bus, currentMap)
@@ -104,16 +108,30 @@ export function useBusInterpolation(
         // Bus nuevo → arranca en la objetivo; si ya existía, suaviza hacia ella.
         const pos = prev === undefined ? target : lerpPoint(prev, target, SMOOTH)
 
+        // Rumbo (grados) hacia la objetivo: la textura del Bus se orienta según
+        // la dirección de avance. Si el desplazamiento es ~0 (en reposo) se
+        // conserva el último rumbo para no girar bruscamente.
+        const dx = target.x - pos.x
+        const dy = target.y - pos.y
+        let angle = angles.get(bus.id) ?? 0
+        if (Math.hypot(dx, dy) > 0.01) {
+          angle = (Math.atan2(dy, dx) * 180) / Math.PI
+          angles.set(bus.id, angle)
+        }
+
         drawn.set(bus.id, pos)
         seen.add(bus.id)
 
         const color = currentLines.find((l) => l.id === bus.line)?.color
-        next.push({ id: bus.id, x: pos.x, y: pos.y, lineId: bus.line, color })
+        next.push({ id: bus.id, x: pos.x, y: pos.y, lineId: bus.line, color, angle })
       }
 
-      // Limpieza: descartar las posiciones de Buses que ya no están en el estado.
+      // Limpieza: descartar las posiciones/rumbos de Buses que ya no existen.
       for (const id of drawn.keys()) {
-        if (!seen.has(id)) drawn.delete(id)
+        if (!seen.has(id)) {
+          drawn.delete(id)
+          angles.delete(id)
+        }
       }
 
       setViews(next)

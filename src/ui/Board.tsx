@@ -42,6 +42,8 @@ export interface BusView {
   y: number
   lineId: number
   color?: string
+  /** Rumbo del Bus en grados (0 = hacia la derecha), para orientar la textura. */
+  angle?: number
 }
 
 /**
@@ -269,10 +271,16 @@ const STATION_RADIUS = 10
 const STATION_FILL = 'var(--tg-text)' // relleno blanco para contraste con el fondo negro (Req 2.6)
 const STATION_STROKE = 'var(--tg-border)' // borde sutil del tema oscuro (Req 2.6)
 const STATION_STROKE_WIDTH = 2
-// Tamaño del rectangulito del Bus (Cuadritos). Ligeramente más ancho que alto
-// para sugerir el sentido de marcha sobre la Avenida.
-const BUS_WIDTH = 11
-const BUS_HEIGHT = 7
+// Tamaño del Bus (Cuadritos). La textura del TransMilenio visto desde arriba es
+// apaisada (~1.78:1), así que el Bus es bastante más largo que ancho.
+const BUS_WIDTH = 20
+const BUS_HEIGHT = 11
+// Ruta de la textura del Bus (TransMilenio desde arriba, apunta a la izquierda
+// en la imagen original). Está en `public/`, Vite la sirve en la raíz.
+const BUS_IMAGE_HREF = '/transmilenio.png'
+// La imagen original mira a la IZQUIERDA; para que "adelante" sea el sentido de
+// avance (ángulo 0 = derecha) hay que voltearla 180° al orientarla.
+const BUS_IMAGE_BASE_ROTATION = 180
 // Símbolos_de_Pasajero (Req 5.1): forma pequeña junto a la Estación origen.
 const PASSENGER_RADIUS = 6 // radio pequeño para no tapar la Estación
 const PASSENGER_OFFSET_X = STATION_RADIUS + PASSENGER_RADIUS + 2 // separación del centro
@@ -988,19 +996,22 @@ export function Board({
           // si hay más, un <text> con el total. Es SOLO visual.
           const onboard = onboardByBus?.get(bus.id) ?? []
           const shown = onboard.slice(0, ONBOARD_MAX_SYMBOLS)
+          // Rumbo de la textura: ángulo del Bus + rotación base (la imagen mira
+          // a la izquierda). Si no hay ángulo aún, 0 (más la base).
+          const rotation = (bus.angle ?? 0) + BUS_IMAGE_BASE_ROTATION
           return (
             <g key={`bus-${bus.id}`} data-bus-group={bus.id}>
-              <rect
+              <image
+                href={BUS_IMAGE_HREF}
                 x={bus.x - BUS_WIDTH / 2}
                 y={bus.y - BUS_HEIGHT / 2}
                 width={BUS_WIDTH}
                 height={BUS_HEIGHT}
-                rx={1.5}
-                fill={color}
-                stroke="#000000"
-                strokeWidth={1}
+                preserveAspectRatio="xMidYMid meet"
+                transform={`rotate(${rotation} ${bus.x} ${bus.y})`}
                 data-bus-id={bus.id}
                 data-line-id={bus.lineId}
+                data-bus-color={color}
                 onMouseEnter={() => onBusMouseEnter?.(bus.id)}
                 onMouseLeave={() => onBusMouseLeave?.()}
               />
