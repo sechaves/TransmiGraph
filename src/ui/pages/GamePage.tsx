@@ -7,6 +7,10 @@ import MatchView from '../MatchView'
 import { LineEditor } from '../LineEditor'
 import { guardarReferencia } from '../referenceStore'
 import { InstructionsModal } from '../screens/InstructionsModal'
+import { AuroraBackground } from '../anim/AuroraBackground'
+import { GradientText } from '../anim/GradientText'
+import { BlurFade } from '../anim/BlurFade'
+import { ShimmerButton } from '../anim/ShimmerButton'
 import bogotaMap from '../../data/bogota.json'
 import '../app.css'
 
@@ -104,44 +108,46 @@ function GamePage() {
     <div className="tg-app">
       {screen === 'inicio' && (
         <main className="tg-start">
-          <h1>TransmiGraph</h1>
-          <p className="tg-tagline">
-            Un juego de redes de transporte sobre un grafo de Bogotá. Traza tus
-            líneas sobre las avenidas y compite contra la ruta óptima.
-          </p>
-          <div className="tg-actions">
-            {/* Modo_Partida (Req 1.3): «Iniciar partida» monta MatchView. */}
-            <button
-              type="button"
-              className="tg-btn tg-btn--primary tg-btn--big"
-              onClick={() => setScreen('partida')}
-            >
-              Iniciar partida
-            </button>
-            <button
-              type="button"
-              className="tg-btn tg-btn--big"
-              onClick={() => setShowInstructions(true)}
-            >
-              Cómo se juega
-            </button>
-            {/* TEMPORAL (herramienta de diseño/balance): abre el Modo_Evaluación
-                con el mapa COMPLETO, sin reloj ni derrota, para trazar una ruta
-                y evaluar sus estrellas contra el óptimo. */}
-            <button
-              type="button"
-              className="tg-btn tg-btn--big"
-              onClick={() => setScreen('diseno')}
-            >
-              Modo diseño
-            </button>
+          {/* Resplandor de fondo sutil y en movimiento (decorativo). */}
+          <AuroraBackground />
+          <div className="tg-start-content">
+            <BlurFade delay={0.05}>
+              <h1>
+                <GradientText>TransmiGraph</GradientText>
+              </h1>
+            </BlurFade>
+            <BlurFade delay={0.15}>
+              <p className="tg-tagline">
+                Un juego de redes de transporte sobre un grafo de Bogotá. Traza
+                tus líneas sobre las avenidas y compite contra una red de referencia.
+              </p>
+            </BlurFade>
+            <BlurFade delay={0.28} className="tg-actions">
+              <ShimmerButton onClick={() => setScreen('partida')}>
+                Iniciar partida
+              </ShimmerButton>
+              <button
+                type="button"
+                className="tg-btn tg-btn--big"
+                onClick={() => setShowInstructions(true)}
+              >
+                Cómo se juega
+              </button>
+              <button
+                type="button"
+                className="tg-btn tg-btn--big"
+                onClick={() => setScreen('diseno')}
+              >
+                Modo diseño
+              </button>
+            </BlurFade>
+            <BlurFade delay={0.4}>
+              <p className="tg-editor-link">
+                ¿Quieres diseñar tu propio mapa?{' '}
+                <Link to="/editor">Abrir el Editor de mapas</Link>
+              </p>
+            </BlurFade>
           </div>
-          <p className="tg-editor-link">
-            ¿Quieres diseñar tu propio mapa?{' '}
-            <Link to="/editor">Abrir el Editor de mapas</Link>
-          </p>
-          {/* Enlace discreto al repositorio (Req 6.1, 6.3): abre en pestaña
-              nueva con rel seguro; icono SVG inline + texto. */}
           <a
             href="https://github.com/sechaves/TransmiGraph"
             target="_blank"
@@ -151,8 +157,6 @@ function GamePage() {
             <GitHubIcon />
             Código abierto
           </a>
-          {/* Créditos del equipo (Req 6.2): texto muted pequeño, centrado
-              abajo de la pantalla de inicio. */}
           <footer className="tg-start-footer">
             © Sergio Chaves · Lizeth Rubiano · Kevin Burgos · Cristian Hernández
             {' · '}Matemáticas Discretas I

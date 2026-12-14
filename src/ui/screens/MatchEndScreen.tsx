@@ -1,15 +1,17 @@
 // ui/screens/MatchEndScreen.tsx — Pantalla de fin de partida del Modo_Partida
-// (feature mejoras-core, K6; rediseño visual).
+// (feature mejoras-core, K6; rediseño visual modal + animaciones).
 //
-// Componente PURO de presentación: no contiene lógica de juego. Se superpone
-// cuando `state.outcome` deja de ser `'playing'` y muestra el resultado de la
-// partida (victoria o derrota) como un MODAL centrado sobre un fondo difuminado.
-// La lógica de reinicio (Semilla nueva), salida y "ver mapa" la aporta
-// `MatchView` vía las props `onRestart`, `onMenu` y `onViewMap`.
+// Componente de presentación. Se superpone cuando `state.outcome` deja de ser
+// `'playing'` y muestra el resultado (victoria o derrota) como un MODAL centrado
+// sobre un fondo difuminado. Las estrellas aparecen UNA POR UNA con un "pop" y
+// el tiempo final sube con un contador. Respeta `prefers-reduced-motion` (los
+// componentes de animación caen a estado final sin transición).
 
+import { motion, useReducedMotion } from 'motion/react'
 import type { JSX } from 'react'
 import type { EvalResult } from '../../core/evaluate'
 import { formatClock } from '../matchFormat'
+import { AnimatedNumber } from '../anim/AnimatedNumber'
 
 export interface MatchEndScreenProps {
   /** Desenlace de la partida: victoria o derrota. */
@@ -35,10 +37,7 @@ const WIN_BLURB: Record<number, string> = {
 }
 
 /**
- * Pantalla final superpuesta, estilo modal centrado con fondo difuminado. En
- * victoria muestra «¡Partida completada!», las estrellas, el tiempo y los
- * botones Reiniciar / Menú / Ver mapa. En derrota, el motivo y los mismos
- * botones. «Ver mapa» oculta el modal para inspeccionar el mapa final en pausa.
+ * Pantalla final superpuesta, estilo modal centrado con fondo difuminado.
  */
 export function MatchEndScreen({
   outcome,
@@ -48,12 +47,16 @@ export function MatchEndScreen({
   onMenu,
   onViewMap,
 }: MatchEndScreenProps): JSX.Element {
+  const reduce = useReducedMotion()
   const win = outcome === 'win'
   const stars = win ? (result?.stars ?? 0) : 0
   const title = win ? '¡Partida completada!' : 'Fin de la partida'
   const subtitle = win
     ? WIN_BLURB[stars]
     : 'Un pasajero esperó más de 60 segundos. La red se saturó.'
+
+  // Las 3 estrellas aparecen escalonadas; cada una "encendida" o "apagada".
+  const starSlots = [0, 1, 2]
 
   return (
     <div className="tg-match-end" data-match-end data-outcome={outcome} role="dialog" aria-modal="true">
@@ -70,16 +73,34 @@ export function MatchEndScreen({
           data-stars={stars}
           aria-label={`${stars} de 3 estrellas`}
         >
-          <span className="tg-star tg-star--on" data-on={stars >= 1}>★</span>
-          <span className="tg-star tg-star--on" data-on={stars >= 2}>★</span>
-          <span className="tg-star tg-star--on" data-on={stars >= 3}>★</span>
+          {starSlots.map((i) => {
+            const on = stars >= i + 1
+            return (
+              <motion.span
+                key={i}
+                className="tg-star tg-star--on"
+                data-on={on}
+                initial={reduce ? false : { opacity: 0, scale: 0.2, rotate: -30 }}
+                animate={reduce ? undefined : { opacity: 1, scale: 1, rotate: 0 }}
+                transition={
+                  reduce
+                    ? undefined
+                    : { delay: 0.35 + i * 0.22, type: 'spring', stiffness: 420, damping: 14 }
+                }
+              >
+                ★
+              </motion.span>
+            )
+          })}
         </div>
 
         <p className="tg-match-end-subtitle">{subtitle}</p>
 
         <div className="tg-match-end-stat" data-match-end-time>
           <span className="tg-match-end-stat-label">Tiempo</span>
-          <span className="tg-match-end-stat-value">{formatClock(time)}</span>
+          <span className="tg-match-end-stat-value">
+            <AnimatedNumber value={time} durationSeconds={1} format={(n) => formatClock(n)} />
+          </span>
         </div>
 
         <div className="tg-match-end-actions">
