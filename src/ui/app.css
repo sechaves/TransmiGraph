@@ -1020,6 +1020,65 @@ body {
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.6);
 }
 
+/* Troncal pulsable para seleccionarla (edicion-partida, Fase 2). El botón es
+   transparente: solo envuelve el puntico para capturar el clic; el resalte de
+   selección es el `box-shadow` con el color propio de la Línea (inline). */
+.tg-line-panel-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.tg-line-panel-select:hover { transform: scale(1.08); }
+.tg-line-panel-select:focus-visible { outline: var(--tg-focus); }
+/* Troncal en retirada: puntico tenue y punteado como en el Board. */
+.tg-line-panel-item[data-retiring='true'] .tg-line-panel-dot {
+  opacity: 0.5;
+  outline: 2px dashed var(--tg-border);
+  outline-offset: 2px;
+}
+
+/* Acciones sobre la Línea seleccionada (edicion-partida, Fase 2). Panel compacto
+   bajo la lista; borde con el color propio de la Línea (inline), resto del tema.
+   Reutiliza `.tg-chip` para los botones (misma estética que el Modo_Evaluación). */
+.tg-line-panel-actions {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  border-top: 2px solid var(--tg-border);
+}
+.tg-line-panel-actions-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.tg-line-panel-actions-count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tg-text);
+  font-variant-numeric: tabular-nums;
+}
+.tg-line-panel-actions .tg-chip {
+  width: 100%;
+  font-size: 0.7rem;
+  padding: 0.3rem 0.2rem;
+  text-align: center;
+}
+.tg-line-panel-actions .tg-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ============================================================================
    Tooltip de hover sobre un Bus (mejoras-visual, S5) — BusTooltip.tsx
    Panel flotante `position: fixed` que muestra los Pasajeros a bordo. Usa el

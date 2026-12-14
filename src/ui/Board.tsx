@@ -193,6 +193,15 @@ export interface BoardProps {
    */
   confirmingLineId?: number | null
   /**
+   * Id de la Línea SELECCIONADA en el Modo_Partida (feature edicion-partida,
+   * Fase 2). ADITIVA y SOLO VISUAL: si se pasa, el grupo `data-line-id`
+   * correspondiente se marca con `data-selected="true"` y se dibuja un trazo de
+   * REALCE por DEBAJO de la Línea (más ancho, semitransparente) en SU PROPIO
+   * color (`line.color`, derivado de `LINE_COLORS`), para que la selección se
+   * vea sin introducir ningún color nuevo. Si es `null`/ausente, nada se marca.
+   */
+  selectedLineId?: number | null
+  /**
    * Encuadre ya interpolado por la UI (Modo_Partida, Task 3.5). ADITIVA y SOLO
    * VISUAL: si se pasa, Board usa esta cadena como atributo `viewBox` del SVG en
    * lugar de `computeViewBox(stageStations)`; si no, calcula el encuadre de V_k
@@ -215,6 +224,10 @@ type LineWithRetiring = Line & { retiring?: boolean }
 
 const LINE_WIDTH = 6 // grosor mínimo de las Líneas del jugador (Req 3.1)
 const RETIRING_DASH = '6 6' // patrón punteado para Líneas_en_Retirada
+// Realce de la Línea SELECCIONADA (edicion-partida, Fase 2): trazo por DEBAJO de
+// la Línea, más ancho y semitransparente, en el PROPIO color de la Línea.
+const SELECTED_HALO_WIDTH = LINE_WIDTH + 8
+const SELECTED_HALO_OPACITY = 0.35
 const GHOST_COLOR = '#9aa0a6' // gris tenue para el trazo fantasma del Arrastre
 const GHOST_WIDTH = 4
 const GHOST_DASH = '8 6' // discontinuo para distinguirlo de las Líneas
@@ -353,6 +366,7 @@ export function Board({
   candidateStationId,
   onLineSegmentPointerDown,
   confirmingLineId,
+  selectedLineId,
   viewBoxOverride,
   onBusMouseEnter,
   onBusMouseLeave,
@@ -571,14 +585,33 @@ export function Board({
           // que acaba de cambiar recibe la clase/atributo que dispara la
           // transición CSS (≤400ms). ADITIVO: sin `confirmingLineId`, nada cambia.
           const confirming = confirmingLineId != null && confirmingLineId === line.id
+          const selected = selectedLineId != null && selectedLineId === line.id
+          // Realce de selección (Fase 2): un <polyline> por los centros, por
+          // DEBAJO del trazo real, más ancho y semitransparente en el color de
+          // la Línea. SOLO visual; usa la paleta existente (line.color).
+          const selectedHalo =
+            selected && centers.length > 1 ? (
+              <polyline
+                data-selected-halo="true"
+                points={centers.map(({ s }) => `${s.x},${s.y}`).join(' ')}
+                fill="none"
+                stroke={line.color}
+                strokeWidth={SELECTED_HALO_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={SELECTED_HALO_OPACITY}
+              />
+            ) : null
           return (
             <g
               key={`line-${line.id}`}
               data-line-id={line.id}
               data-retiring={retiring ? 'true' : 'false'}
               data-confirming={confirming ? 'true' : undefined}
+              data-selected={selected ? 'true' : undefined}
               className={confirming ? 'tg-line-confirming' : undefined}
             >
+              {selectedHalo}
               {!hasOffset && !hasDesvio
                 ? centers.length > 0 && (
                     // Camino rápido SIN offset NI desvío: un único <polyline> por

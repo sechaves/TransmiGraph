@@ -105,6 +105,15 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // no es `null`, MatchView dibuja un `BusTooltip` con los Pasajeros a bordo.
   const [hoveredBusId, setHoveredBusId] = useState<number | null>(null)
 
+  // Línea SELECCIONADA en partida (feature edicion-partida, Fase 2). `null` sin
+  // selección (comportamiento por defecto: el gesto desempata por menor id). Al
+  // seleccionar, el Board la resalta con su propio color, el gesto de
+  // crear/extender opera sobre ella en Estaciones de cruce, y el panel muestra
+  // las acciones de borrar/acortar. El color es solo ayuda visual: como se
+  // deriva del id (LINE_COLORS[id % 12]) no hay dos Líneas del mismo color, así
+  // que seleccionar "por color" equivale a seleccionar por id.
+  const [selectedLineId, setSelectedLineId] = useState<number | null>(null)
+
   // Arranca corriendo: el hook agenda frames de rAF y avanza con `step`
   // (Req 1.4, 9.1). `running`/`setRunning` alternan Pausa (Req 8.4, 8.5) y
   // `reset` reemplaza el estado para reiniciar (Req 8.6).
@@ -187,6 +196,41 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     [edit, state.lines],
   )
 
+  // Acciones de edición sobre la Línea seleccionada (feature edicion-partida,
+  // Fase 2). Encolan `delete`/`shorten` por el MISMO mecanismo `queueEdit` que
+  // el gesto de trazado; el Core los aplica en el próximo `step` (borrado
+  // diferido/retirada, BUS_ON_SEGMENT, etc.), y sus Avisos ya los muestra el
+  // toast. No detienen el Reloj.
+  const handleDeleteLine = useCallback(
+    (id: number): void => {
+      queueEdit({ type: 'delete', line: id })
+      // El borrado pasa a retirada; se deselecciona para no dejar acciones sobre
+      // una Línea que ya no está en `state.lines`.
+      setSelectedLineId(null)
+    },
+    [queueEdit],
+  )
+
+  const handleShortenLine = useCallback(
+    (id: number, end: 'head' | 'tail'): void => {
+      queueEdit({ type: 'shorten', line: id, end })
+    },
+    [queueEdit],
+  )
+
+  // Selección EFECTIVA: `selectedLineId` solo si la Línea sigue existiendo en
+  // `state.lines`. Si desapareció (se borró/retiró), la selección efectiva es
+  // `null` sin necesidad de un efecto que mute el estado (así el panel no
+  // muestra acciones huérfanas y el Board no resalta una Línea inexistente).
+  // Se deriva en vez de guardarse para evitar renders en cascada.
+  const effectiveSelectedId = useMemo(
+    () =>
+      selectedLineId !== null && state.lines.some((l) => l.id === selectedLineId)
+        ? selectedLineId
+        : null,
+    [selectedLineId, state.lines],
+  )
+
   // Buses interpolados (Req 5.1–5.4, 9.4). El hook corre su propio bucle de rAF,
   // lee `state.buses`/`map`/`state.lines` y devuelve `BusView[]` con la posición
   // de pantalla ya SUAVIZADA frame a frame; no muta el `GameState`. El Board
@@ -258,6 +302,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     state.lines,
     visibleStations,
     queueEdit,
+    effectiveSelectedId,
   )
 
   // Observa cambios en `state.lines` tras un edit propio para disparar la
@@ -336,7 +381,15 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
       />
 
       <div className="tg-match-layout">
-        <LinePanel lines={state.lines} buses={busesView} />
+        <LinePanel
+          lines={state.lines}
+          buses={busesView}
+          selectedLineId={effectiveSelectedId}
+          onSelectLine={setSelectedLineId}
+          onDeleteLine={handleDeleteLine}
+          onShortenLine={handleShortenLine}
+          retiringLineIds={state.retiring}
+        />
 
         <div className="tg-play-map">
           <Board
@@ -354,6 +407,8 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
             ghostPolyline={ghostPolyline}
             candidateStationId={candidateStationId}
             confirmingLineId={confirmingLineId}
+            selectedLineId={effectiveSelectedId}
+            retiringLineIds={state.retiring}
             viewBoxOverride={viewBox}
             onBusMouseEnter={setHoveredBusId}
             onBusMouseLeave={() => setHoveredBusId(null)}

@@ -123,13 +123,29 @@ export function nearestVisibleStation(
 
 /**
  * Clasifica el Punto_de_Agarre a partir del id de una Estación y las Líneas
- * vigentes (Req 3). Si la Estación es Punta o interior de VARIAS Líneas, se
- * elige de forma determinista la de menor `line.id`. Si no pertenece a ninguna
- * Línea → `loose`.
+ * vigentes (Req 3). Si la Estación es Punta o interior de VARIAS Líneas se
+ * desempata así (feature edicion-partida, Fase 2):
+ *   - si `preferLineId` está entre las Líneas que pasan por la Estación, GANA
+ *     esa (la Línea SELECCIONADA): crear/extender operan sobre ella incluso en
+ *     Estaciones de cruce;
+ *   - si no hay selección activa (o la seleccionada no pasa por la Estación), se
+ *     conserva el comportamiento por defecto: la de menor `line.id`.
+ * Si no pertenece a ninguna Línea → `loose`.
  */
-export function classifyGrab(stationId: number, lines: readonly Line[]): GrabPoint {
-  // Orden determinista por id para desempatar ante varias Líneas.
-  const ordered = [...lines].sort((a, b) => a.id - b.id)
+export function classifyGrab(
+  stationId: number,
+  lines: readonly Line[],
+  preferLineId?: number | null,
+): GrabPoint {
+  // Orden determinista por id para desempatar ante varias Líneas; la Línea
+  // SELECCIONADA (si pasa por la Estación) se coloca PRIMERA para que gane.
+  const ordered = [...lines].sort((a, b) => {
+    if (preferLineId != null) {
+      if (a.id === preferLineId && b.id !== preferLineId) return -1
+      if (b.id === preferLineId && a.id !== preferLineId) return 1
+    }
+    return a.id - b.id
+  })
   for (const line of ordered) {
     const seq = line.stations
     const idx = seq.indexOf(stationId)
@@ -256,12 +272,18 @@ function grabAnchor(
  * @param visibleStations  Estaciones enganchables (V_k reveladas), para el
  *                         enganche tolerante (Req 6.5).
  * @param onEdit           Callback al que se emite cada `LineEdit` resuelto.
+ * @param selectedLineId   Línea SELECCIONADA (Fase 2): desempata el agarre en
+ *                         Estaciones de cruce a favor de esta Línea.
  */
 export function useLineDraw(
   map: GameMap,
   lines: readonly Line[],
   visibleStations: readonly VisibleStation[],
   onEdit: (edit: LineEdit) => void,
+  // feature edicion-partida (Fase 2): id de la Línea SELECCIONADA. Cuando la
+  // Estación agarrada pertenece a varias Líneas, el agarre se resuelve sobre
+  // ESTA. ADITIVO: si es `null`/ausente, el desempate sigue siendo por menor id.
+  selectedLineId?: number | null,
 ): UseLineDraw {
   const [drag, setDrag] = useState<DragState | null>(null)
 
@@ -277,7 +299,7 @@ export function useLineDraw(
     if (e.pointerType !== 'mouse') return
     const station = map.stations.get(id)
     if (station === undefined) return
-    const grab = classifyGrab(id, lines)
+    const grab = classifyGrab(id, lines, selectedLineId)
     setDrag({ grab, cursor: { x: station.x, y: station.y }, chain: [] })
   }
 

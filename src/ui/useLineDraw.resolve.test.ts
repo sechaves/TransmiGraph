@@ -58,6 +58,39 @@ describe('classifyGrab (Req 3)', () => {
       end: 'tail',
     })
   })
+
+  // Fase 2 (edicion-partida): en una Estación de cruce, la Línea SELECCIONADA
+  // (`preferLineId`) gana el desempate, no la de menor id.
+  it('en estación de cruce, la Línea seleccionada (preferLineId) gana el desempate', () => {
+    const l1: Line = { id: 1, color: '#111', stations: [8, 2], closed: false }
+    const l5: Line = { id: 5, color: '#222', stations: [2, 9], closed: false }
+    // Sin selección → gana el menor id (1).
+    expect(classifyGrab(2, [l1, l5])).toEqual({
+      kind: 'endpoint',
+      line: 1,
+      station: 2,
+      end: 'tail',
+    })
+    // Con la 5 seleccionada → opera sobre la 5 (la Estación 2 es su cabeza).
+    expect(classifyGrab(2, [l1, l5], 5)).toEqual({
+      kind: 'endpoint',
+      line: 5,
+      station: 2,
+      end: 'head',
+    })
+  })
+
+  it('si la Línea seleccionada NO pasa por la Estación, cae al menor id por defecto', () => {
+    const l1: Line = { id: 1, color: '#111', stations: [8, 2], closed: false }
+    const l5: Line = { id: 5, color: '#222', stations: [2, 9], closed: false }
+    // La Línea 7 no existe/ no pasa por 2 → desempate por menor id (1).
+    expect(classifyGrab(2, [l1, l5], 7)).toEqual({
+      kind: 'endpoint',
+      line: 1,
+      station: 2,
+      end: 'tail',
+    })
+  })
 })
 
 describe('resolveEdits — loose → create (Req 3.3, 4.1, 4.2)', () => {
