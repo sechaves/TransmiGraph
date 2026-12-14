@@ -292,7 +292,7 @@ describe('Feature: optimo-referencia, Property 5: r ≤ 1 implica 3★ — Valid
           if (Number.isFinite(res.r) && res.r <= thr.three) {
             expect(res.stars).toBe(3);
           }
-          // Y el refuerzo del enunciado: todo r ≤ 1 (≤ three = 1.5) da 3★.
+          // Y el refuerzo del enunciado: todo r ≤ 1 (≤ three = 1.2) da 3★.
           if (Number.isFinite(res.r) && res.r <= 1) {
             expect(res.stars).toBe(3);
           }

@@ -62,12 +62,13 @@ export interface Thresholds {
 export const DEFAULT_THRESHOLDS: Thresholds = { three: 1.1, two: 1.25, one: 1.5 };
 
 // Umbrales del MODO REFERENCIA (optimo-referencia, Req 3.1, 3.3). Cuando el
-// óptimo es una red FACTIBLE (S* = S_ref) el cociente r suele quedar más alto
-// que contra el óptimo absoluto del grafo, así que los Umbrales se relajan.
-// Valores CONFIRMADOS por el usuario: 3★ para r ≤ 1,5; 2★ para r ≤ 2,5; 1★ para
-// r ≤ 4,0; 0★ para un r mayor. Se usan por defecto en la rama CON referencia
+// óptimo es una red FACTIBLE (S* = S_ref) el cociente r se compara contra una
+// red diseñada a mano. Umbrales EXIGENTES (ajuste de balance): 3★ solo si tu red
+// queda a lo sumo 1,2× por encima de la referencia (r ≤ 1,2), lo que obliga a
+// trazar casi tan bien como la red de referencia; 2★ para r ≤ 1,6; 1★ para
+// r ≤ 2,2; 0★ para un r mayor. Se usan por defecto en la rama CON referencia
 // cuando el llamador no pasa `thresholds` explícito.
-export const REFERENCE_THRESHOLDS: Thresholds = { three: 1.5, two: 2.5, one: 4.0 };
+export const REFERENCE_THRESHOLDS: Thresholds = { three: 1.2, two: 1.6, one: 2.2 };
 
 // Opciones de `evaluate` (optimo-referencia, Req 1.2-1.4). Agrupadas en un
 // objeto opcional AL FINAL de la firma para no desplazar los parámetros

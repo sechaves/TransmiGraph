@@ -4,7 +4,7 @@
 // **Feature: optimo-referencia** — cobertura de ejemplos y casos borde:
 //   - S_ref, S_H, r y Estrellas con valores calculados a mano.
 //   - Caso r < 1: el jugador conecta MEJOR que la referencia ⇒ 3★.
-//   - Fronteras de los Umbrales de referencia { three: 1.5, two: 2.5, one: 4.0 }
+//   - Fronteras de los Umbrales de referencia { three: 1.2, two: 1.6, one: 2.2 }
 //     con igualdad (la igualdad cuenta a favor del Umbral cumplido).
 //   - P vacío en modo referencia ⇒ sStar = 0, sH = 0, r = 1, 3★, usedReference.
 //   - usedReference true/false según se pase o no `reference`.
@@ -91,47 +91,46 @@ describe('Modo referencia: valores exactos de S_ref, S_H, r y Estrellas', () => 
     expect(res.stars).toBe(3);
   });
 
-  it('r = 1.5 EXACTO (jugador rodeo vs referencia directa) ⇒ 3★ (igualdad con three)', () => {
-    // a=20, g=5: ref (directo) = 20; jugador (rodeo) = 30; r = 30/20 = 1.5.
-    const map = load(uMap(20, 5));
+  it('r = 1.2 EXACTO (jugador rodeo vs referencia directa) ⇒ 3★ (igualdad con three)', () => {
+    // (a+2g)/a = 1.2 ⇒ 2g/a = 0.2. a=20, g=2: ref (directo) = 20; jugador (rodeo) = 24; r = 1.2.
+    const map = load(uMap(20, 2));
     const res = evaluate(P, map, EVAL_K, detourLine(), undefined, 0, { reference: directLine() });
     expect(res.sStar).toBe(20); // S_ref (directo)
-    expect(res.sH).toBe(30); // S_H (rodeo)
-    expect(res.r).toBe(1.5);
+    expect(res.sH).toBe(24); // S_H (rodeo)
+    expect(res.r).toBe(1.2);
     expect(res.r).toBe(REFERENCE_THRESHOLDS.three);
     expect(res.stars).toBe(3); // la igualdad cuenta a favor del Umbral de 3★
   });
 
-  it('r = 2.5 EXACTO ⇒ 2★ (igualdad con two)', () => {
-    // ref (directo) = a; jugador (rodeo) = a+2g; r = (a+2g)/a = 2.5 ⇒ 2g/a = 1.5
-    // a=4, g=3: ref = 4; jugador = 4+6 = 10; r = 10/4 = 2.5.
-    const map = load(uMap(4, 3));
+  it('r = 1.6 EXACTO ⇒ 2★ (igualdad con two)', () => {
+    // (a+2g)/a = 1.6 ⇒ 2g/a = 0.6. a=20, g=6: ref = 20; jugador = 32; r = 1.6.
+    const map = load(uMap(20, 6));
     const res = evaluate(P, map, EVAL_K, detourLine(), undefined, 0, { reference: directLine() });
-    expect(res.sStar).toBe(4);
-    expect(res.sH).toBe(10);
-    expect(res.r).toBe(2.5);
+    expect(res.sStar).toBe(20);
+    expect(res.sH).toBe(32);
+    expect(res.r).toBe(1.6);
     expect(res.r).toBe(REFERENCE_THRESHOLDS.two);
     expect(res.stars).toBe(2);
   });
 
-  it('r = 4.0 EXACTO ⇒ 1★ (igualdad con one)', () => {
-    // r = (a+2g)/a = 4 ⇒ 2g/a = 3 ⇒ a=2, g=3: ref = 2; jugador = 2+6 = 8; r = 4.
-    const map = load(uMap(2, 3));
+  it('r = 2.2 EXACTO ⇒ 1★ (igualdad con one)', () => {
+    // (a+2g)/a = 2.2 ⇒ 2g/a = 1.2. a=10, g=6: ref = 10; jugador = 22; r = 2.2.
+    const map = load(uMap(10, 6));
     const res = evaluate(P, map, EVAL_K, detourLine(), undefined, 0, { reference: directLine() });
-    expect(res.sStar).toBe(2);
-    expect(res.sH).toBe(8);
-    expect(res.r).toBe(4);
+    expect(res.sStar).toBe(10);
+    expect(res.sH).toBe(22);
+    expect(res.r).toBe(2.2);
     expect(res.r).toBe(REFERENCE_THRESHOLDS.one);
     expect(res.stars).toBe(1);
   });
 
-  it('r > 4.0 ⇒ 0★ (por encima de one)', () => {
-    // a=2, g=4: ref = 2; jugador = 2+8 = 10; r = 5 > 4.0 ⇒ 0★.
-    const map = load(uMap(2, 4));
+  it('r > 2.2 ⇒ 0★ (por encima de one)', () => {
+    // a=10, g=7: ref = 10; jugador = 24; r = 2.4 > 2.2 ⇒ 0★.
+    const map = load(uMap(10, 7));
     const res = evaluate(P, map, EVAL_K, detourLine(), undefined, 0, { reference: directLine() });
-    expect(res.sStar).toBe(2);
-    expect(res.sH).toBe(10);
-    expect(res.r).toBe(5);
+    expect(res.sStar).toBe(10);
+    expect(res.sH).toBe(24);
+    expect(res.r).toBe(2.4);
     expect(res.stars).toBe(0);
   });
 });
@@ -139,12 +138,13 @@ describe('Modo referencia: valores exactos de S_ref, S_H, r y Estrellas', () => 
 describe('Modo referencia: Umbrales por defecto y usedReference', () => {
   it('sin thresholds explícito usa REFERENCE_THRESHOLDS (no los clásicos)', () => {
     // r = 1.3: con los clásicos {1.1,1.25,1.5} sería 1★; con los de referencia
-    // {1.5,2.5,4.0} es 3★. Confirma que el default de referencia se aplica.
+    // {1.2,1.6,2.2} es 2★ (1.2 < 1.3 ≤ 1.6). Confirma que el default de
+    // referencia se aplica (y que NO son los clásicos).
     // a=20, g=3: ref (directo) = 20; jugador (rodeo) = 26; r = 26/20 = 1.3.
     const map = load(uMap(20, 3));
     const res = evaluate(P, map, EVAL_K, detourLine(), undefined, 0, { reference: directLine() });
     expect(res.r).toBe(1.3);
-    expect(res.stars).toBe(3); // 1.3 ≤ 1.5 (three de referencia)
+    expect(res.stars).toBe(2); // 1.2 < 1.3 ≤ 1.6 (two de referencia)
   });
 
   it('thresholds explícito se respeta aun en modo referencia', () => {

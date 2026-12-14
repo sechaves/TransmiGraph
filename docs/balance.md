@@ -65,10 +65,17 @@ el juego usa **hoy** tras las specs `mejoras-core` y `optimo-referencia`:
 |---|---|---|
 | Tasa_de_Aparición | `SPAWN_MEAN_S` (`passengers.ts`) | 1 cada 40 s |
 | Velocidad_Bus | `BUS_SPEED` (`sim/step.ts`) | 100 cuadritos/s |
-| Duración de partida | `GAME_DURATION` | 390 s (6,5 min) |
+| Duración de partida | `GAME_DURATION` | 420 s (7:00) |
 | Límite de espera (derrota) | `WAIT_LIMIT` | 60 s |
 | Máximo de troncales | `MAX_LINES` (`lines.ts`) | 10 |
-| Intervalo de etapas | `STAGE_INTERVAL` | 7 s |
+| Intervalo de etapas (modelo V_k) | `STAGE_INTERVAL` | 7 s |
+| Intervalo de revelado visual | `INTERVALO_REVELADO` (`revealOrder.ts`) | 6,4 s |
+
+> **Duración y revelado (ajuste reciente).** La partida dura **420 s (7:00)**. Las 62
+> Estaciones terminan de aparecer a ~384 s (62 estaciones × 6,4 s de revelado visual), es
+> decir dentro de los primeros ~390 s (6:30); los **últimos ~30 s** no revelan Estaciones
+> nuevas, para ver si la red aguanta. Antes la partida duraba 390 s pero el revelado llegaba
+> a 413 s, así que las últimas Estaciones no alcanzaban a verse funcionar.
 
 ### Puntuación: modo red de referencia
 
@@ -80,9 +87,11 @@ de referencia factible** `S_ref` (10 troncales, en `src/data/referencia-bogota.j
 - Umbrales vigentes (`REFERENCE_THRESHOLDS` en `evaluate.ts`):
 
 ```ts
-{ three: 1.5, two: 2.5, one: 4.0 }   // r > 4.0 (o algun d_H = Inf) => 0 estrellas
+{ three: 1.2, two: 1.6, one: 2.2 }   // r > 2.2 (o algun d_H = Inf) => 0 estrellas
 ```
 
-Es decir: `r ≤ 1,5 -> 3★`; `≤ 2,5 -> 2★`; `≤ 4,0 -> 1★`; peor -> 0★.
+Es decir: `r ≤ 1,2 -> 3★`; `≤ 1,6 -> 2★`; `≤ 2,2 -> 1★`; peor -> 0★. Umbrales **exigentes**
+(ajuste de balance): sacar 3★ obliga a trazar casi tan bien como la red de referencia
+(a lo sumo 1,2× su costo), de modo que 1★ sea alcanzable y 3★ quede difícil a propósito.
 Los umbrales `DEFAULT_THRESHOLDS` (1,10 / 1,25 / 1,50) siguen existiendo para el modo clásico
 contra `S*`, pero el juego por defecto usa el modo referencia.
