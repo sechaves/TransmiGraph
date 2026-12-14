@@ -16,7 +16,7 @@
 // del Core en el bundle de la UI ni al revés.
 
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
-import type { GameMap, StationData } from '../core/map'
+import type { GameMap, StationData, ShapeType } from '../core/map'
 import type { Line } from '../core/expanded'
 import type { Passenger } from '../core/passengers'
 import type { LineSegmentGrab } from './useLineDraw'
@@ -96,6 +96,15 @@ export interface BoardProps {
   retiringLineIds?: readonly number[]
   /** Buses a dibujar en Modo_Partida con el color de su Línea (Req 16.9). Opcional. */
   buses?: readonly BusView[]
+  /**
+   * Pasajeros A BORDO por Bus (feature edicion-partida, Fase 3 — arreglo visual
+   * del transbordo). ADITIVA y SOLO VISUAL: mapa `busId → tipos destino de los
+   * Pasajeros que viajan en ese Bus`. Si se pasa, Board dibuja, junto al
+   * rectángulo de cada Bus con Pasajeros, pequeños Símbolos (uno por Pasajero,
+   * con un tope visual) para que se VEA viajando a bordo. Si no se pasa, los
+   * Buses se dibujan como antes (sin cambio de API). No toca la simulación.
+   */
+  onboardByBus?: ReadonlyMap<number, readonly ShapeType[]>
   /**
    * Pasajeros en espera a representar como Símbolos_de_Pasajero junto a su
    * Estación origen (Req 5.1, 5.2). ADITIVA: si no se pasa, no se dibuja nada y
@@ -272,6 +281,13 @@ const PASSENGER_FILL = '#fff3e0' // relleno claro propio del símbolo
 const PASSENGER_STROKE = '#c75b00' // borde cálido para distinguirlo de la Estación
 const PASSENGER_STROKE_WIDTH = 1.5
 const PASSENGER_COUNT_FONT = 9
+// Pasajeros a bordo dibujados sobre el Bus (edicion-partida, Fase 3): Símbolos
+// aún más pequeños, apilados a la derecha del rectángulo del Bus, con un tope
+// visual para no saturar; si hay más, un contador lo indica.
+const ONBOARD_RADIUS = 3.5
+const ONBOARD_MAX_SYMBOLS = 3
+const ONBOARD_STEP = ONBOARD_RADIUS * 2 + 1.5
+const ONBOARD_OFFSET_X = BUS_WIDTH / 2 + ONBOARD_RADIUS + 1
 // Indicador_de_Espera_Por_Pasajero (Task 6.1, Req 7.1, 7.2): color por nivel de
 // espera ω (verde→ámbar→rojo), con el radio de `waitRadius(ω)`. El adorno va
 // DETRÁS del símbolo (menor opacidad) para que este siga legible.
@@ -352,6 +368,7 @@ export function Board({
   playerPath,
   retiringLineIds,
   buses,
+  onboardByBus,
   passengers,
   omegaByOrigin,
   ariaLabel = 'Mapa de la red de transporte',
@@ -966,22 +983,55 @@ export function Board({
       <g data-layer="buses">
         {(buses ?? []).map((bus) => {
           const color = bus.color ?? lineColor(bus.lineId) ?? '#000000'
+          // Pasajeros a bordo de este Bus (Fase 3): se dibujan como pequeños
+          // Símbolos a la derecha del rectángulo, hasta ONBOARD_MAX_SYMBOLS;
+          // si hay más, un <text> con el total. Es SOLO visual.
+          const onboard = onboardByBus?.get(bus.id) ?? []
+          const shown = onboard.slice(0, ONBOARD_MAX_SYMBOLS)
           return (
-            <rect
-              key={`bus-${bus.id}`}
-              x={bus.x - BUS_WIDTH / 2}
-              y={bus.y - BUS_HEIGHT / 2}
-              width={BUS_WIDTH}
-              height={BUS_HEIGHT}
-              rx={1.5}
-              fill={color}
-              stroke="#000000"
-              strokeWidth={1}
-              data-bus-id={bus.id}
-              data-line-id={bus.lineId}
-              onMouseEnter={() => onBusMouseEnter?.(bus.id)}
-              onMouseLeave={() => onBusMouseLeave?.()}
-            />
+            <g key={`bus-${bus.id}`} data-bus-group={bus.id}>
+              <rect
+                x={bus.x - BUS_WIDTH / 2}
+                y={bus.y - BUS_HEIGHT / 2}
+                width={BUS_WIDTH}
+                height={BUS_HEIGHT}
+                rx={1.5}
+                fill={color}
+                stroke="#000000"
+                strokeWidth={1}
+                data-bus-id={bus.id}
+                data-line-id={bus.lineId}
+                onMouseEnter={() => onBusMouseEnter?.(bus.id)}
+                onMouseLeave={() => onBusMouseLeave?.()}
+              />
+              {onboard.length > 0 && (
+                <g data-onboard-bus={bus.id} data-onboard-count={onboard.length}>
+                  {shown.map((type, i) => (
+                    <StationShape
+                      key={`onb-${bus.id}-${i}`}
+                      type={type}
+                      cx={bus.x + ONBOARD_OFFSET_X}
+                      cy={bus.y - BUS_HEIGHT / 2 + i * ONBOARD_STEP}
+                      r={ONBOARD_RADIUS}
+                      fill={PASSENGER_FILL}
+                      stroke={PASSENGER_STROKE}
+                      strokeWidth={1}
+                    />
+                  ))}
+                  {onboard.length > ONBOARD_MAX_SYMBOLS && (
+                    <text
+                      data-onboard-extra={onboard.length - ONBOARD_MAX_SYMBOLS}
+                      x={bus.x + ONBOARD_OFFSET_X + ONBOARD_RADIUS + 1}
+                      y={bus.y + BUS_HEIGHT / 2 + PASSENGER_COUNT_FONT / 3}
+                      fontSize={PASSENGER_COUNT_FONT - 1}
+                      fill={PASSENGER_STROKE}
+                    >
+                      {onboard.length}
+                    </text>
+                  )}
+                </g>
+              )}
+            </g>
           )
         })}
       </g>

@@ -34,7 +34,7 @@
 // Fuera de alcance aquí (Fase 2): pantallas finales de derrota/victoria.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import type { GameMap } from '../core/map'
+import type { GameMap, ShapeType } from '../core/map'
 import type { Passenger } from '../core/passengers'
 import type { LineEdit } from '../core/lines'
 import { NOTICE_MESSAGES } from '../core/lines'
@@ -237,15 +237,44 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // dibuja un Bus por cada entrada, resolviendo el color por su Línea.
   const busesView = useBusInterpolation(state.buses, map, state.lines)
 
-  // Símbolos de Pasajero: solo los que están en espera (Req 4.2). Se proyectan
-  // al tipo `Passenger` que el Board consume (id/origin/type/appearsAt); el
-  // Board solo usa `origin`/`type` vía `waitingSymbols`. `SimPassenger.appearsAt`
-  // es opcional de forma aditiva en el Core, así que se satura a 0 si falta.
+  // Fase 3 (arreglo visual del transbordo): Pasajeros A BORDO por Bus, para que
+  // se vean VIAJANDO sobre el Bus que los lleva (antes solo aparecían en el
+  // tooltip al pasar el ratón). Mapa `busId → tipos destino de los Pasajeros a
+  // bordo`, que el Board dibuja como pequeños Símbolos junto al rectángulo del
+  // Bus. Es SOLO visual: se deriva de `state.passengers` (status 'onboard', con
+  // `p.bus` = id del Bus) sin tocar la simulación. Se recalcula al cambiar los
+  // Pasajeros del estado.
+  const onboardByBus = useMemo(() => {
+    const m = new Map<number, ShapeType[]>()
+    for (const p of state.passengers) {
+      if (p.status === 'onboard' && p.bus !== null) {
+        const list = m.get(p.bus)
+        if (list === undefined) m.set(p.bus, [p.type])
+        else list.push(p.type)
+      }
+    }
+    return m
+  }, [state.passengers])
+
+  // Símbolos de Pasajero en espera (Req 4.2). Se proyectan al tipo `Passenger`
+  // que el Board consume (id/origin/type/appearsAt); el Board solo usa
+  // `origin`/`type` vía `waitingSymbols` para POSICIONAR el símbolo.
+  //
+  // Fase 3 (feature edicion-partida — arreglo visual del transbordo): el Board
+  // dibuja cada Símbolo en la Estación del campo `origin`. Para que el Pasajero
+  // se vea DONDE REALMENTE ESPERA (su origen al aparecer, o la Estación de
+  // TRANSBORDO intermedia tras bajarse), se proyecta `p.at` (la Estación de
+  // espera real del simulador) en ese campo, NO `p.origin` (inmutable). Así, al
+  // subir al primer bus (`status='onboard'`, excluido por el filtro) el símbolo
+  // deja de verse en el origen, y al bajar a esperar el transbordo
+  // (`status='waiting'`, `at=intermedia`) reaparece en la intermedia, no en el
+  // origen. Es SOLO visual: no toca `evaluate`/outcome ni la acumulación de ω.
+  // `p.at` es `null` solo para onboard/delivered (ya excluidos por el filtro).
   const waiting: Passenger[] = state.passengers
-    .filter((p) => p.status === 'waiting')
+    .filter((p) => p.status === 'waiting' && p.at !== null)
     .map((p) => ({
       id: p.id,
-      origin: p.origin,
+      origin: p.at as number, // posición de espera real (origen o transbordo)
       type: p.type,
       appearsAt: p.appearsAt ?? 0,
     }))
@@ -258,13 +287,18 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
   // Estación origen entre los Pasajeros en espera. El Board lo usa para dibujar
   // un adorno (color verde→ámbar→rojo y tamaño crecientes con ω) junto a cada
   // Símbolo. Es SOLO visual: superar 60 s NO declara derrota en Fase 1 (Req 10.1).
-  // Un Pasajero 'waiting' espera en su `origin`, así que acumulamos el MÁXIMO ω
-  // por origin. Se recalcula solo cuando cambian los Pasajeros del estado.
+  // Fase 3 (arreglo visual del transbordo): el adorno de espera ω se indexa por
+  // la Estación donde el Pasajero REALMENTE espera (`p.at`), no por su `origin`
+  // inmutable, para que el indicador siga al Pasajero a la Estación de
+  // transbordo en lugar de quedarse en el origen. El Board sigue recibiendo el
+  // mapa en la prop `omegaByOrigin`, cuyas claves ahora son estaciones de espera
+  // (`at`), coherentes con la posición de los Símbolos de `waiting` de arriba.
+  // Se recalcula solo cuando cambian los Pasajeros del estado.
   const omegaByOrigin = useMemo(() => {
     const m = new Map<number, number>()
     for (const p of state.passengers) {
-      if (p.status === 'waiting') {
-        m.set(p.origin, Math.max(m.get(p.origin) ?? 0, p.omega))
+      if (p.status === 'waiting' && p.at !== null) {
+        m.set(p.at, Math.max(m.get(p.at) ?? 0, p.omega))
       }
     }
     return m
@@ -400,6 +434,7 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
             passengers={waiting}
             omegaByOrigin={omegaByOrigin}
             buses={busesView}
+            onboardByBus={onboardByBus}
             onStationPointerDown={handlers.onStationPointerDown}
             onLineSegmentPointerDown={handlers.onLineSegmentPointerDown}
             onBoardPointerMove={handlers.onBoardPointerMove}

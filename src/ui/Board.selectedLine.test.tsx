@@ -10,7 +10,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Line } from '../core/expanded'
-import { loadMap, type GameMap } from '../core/map'
+import { loadMap, type GameMap, type ShapeType } from '../core/map'
 import testMap from '../data/test-map.json'
 import { Board } from './Board'
 
@@ -36,6 +36,39 @@ describe('Board — resalte de la Línea seleccionada (Fase 2)', () => {
     const { container } = render(<Board map={map} stage={map.stageCount} lines={[line]} />)
     expect(container.querySelector('[data-selected-halo]')).toBeNull()
     expect(container.querySelector('[data-line-id="0"]')?.getAttribute('data-selected')).toBeNull()
+  })
+
+  it('dibuja los Pasajeros a bordo sobre su Bus cuando llega onboardByBus (Fase 3)', () => {
+    const map = loadTestMap()
+    const [a, b, c] = pickThree(map)
+    const line: Line = { id: 0, color: '#e6194b', stations: [a, b, c], closed: false }
+    const bus = { id: 7, x: 10, y: 10, lineId: 0 }
+    const onboard = new Map<number, ShapeType[]>([[7, ['star', 'circle']]])
+    const { container } = render(
+      <Board
+        map={map}
+        stage={map.stageCount}
+        lines={[line]}
+        buses={[bus]}
+        onboardByBus={onboard}
+      />,
+    )
+    // El Bus se dibuja (rect) y, junto a él, el grupo de Pasajeros a bordo.
+    expect(container.querySelector('[data-bus-id="7"]')).not.toBeNull()
+    const grp = container.querySelector('[data-onboard-bus="7"]') as Element
+    expect(grp).not.toBeNull()
+    expect(grp.getAttribute('data-onboard-count')).toBe('2')
+  })
+
+  it('sin onboardByBus no dibuja Pasajeros a bordo (no-regresión)', () => {
+    const map = loadTestMap()
+    const [a, b, c] = pickThree(map)
+    const line: Line = { id: 0, color: '#e6194b', stations: [a, b, c], closed: false }
+    const bus = { id: 7, x: 10, y: 10, lineId: 0 }
+    const { container } = render(
+      <Board map={map} stage={map.stageCount} lines={[line]} buses={[bus]} />,
+    )
+    expect(container.querySelector('[data-onboard-bus]')).toBeNull()
   })
 
   it('con selectedLineId marca el grupo y dibuja el halo en el color de la Línea', () => {
