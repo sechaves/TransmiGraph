@@ -1276,3 +1276,114 @@ body {
   from { opacity: 0; transform: translateY(14px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ============================================================================
+   Animaciones (feature animaciones). Estilos de los componentes de src/ui/anim.
+   Todo respeta `prefers-reduced-motion` al final del bloque.
+   ========================================================================= */
+
+/* Texto con gradiente que se desplaza (GradientText). */
+.tg-gradient-text {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation-name: tg-gradient-move;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes tg-gradient-move {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Botón con brillo que lo recorre (ShimmerButton). */
+.tg-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.8rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--tg-bg);
+  background: var(--tg-accent);
+  border: 1px solid var(--tg-accent);
+  border-radius: 12px;
+  cursor: pointer;
+  isolation: isolate;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+}
+.tg-shimmer-btn-label { position: relative; z-index: 1; }
+.tg-shimmer-btn-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 48%,
+    rgba(255, 255, 255, 0.0) 60%
+  );
+  background-size: 220% 100%;
+  animation: tg-shimmer 3.2s linear infinite;
+}
+@keyframes tg-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -150% 0; }
+}
+/* Variante "fantasma" (borde blanco, fondo transparente) para acciones
+   secundarias que igual quieren el brillo. */
+.tg-shimmer-btn--ghost {
+  color: var(--tg-text);
+  background: transparent;
+  border: 1px solid var(--tg-text);
+}
+
+/* Fondo con resplandor que se mueve lento (AuroraBackground). */
+.tg-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.tg-aurora-blob {
+  position: absolute;
+  width: 48vmax;
+  height: 48vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.1;
+}
+.tg-aurora-blob--a {
+  background: radial-gradient(circle, #ffffff 0%, transparent 70%);
+  top: -18vmax;
+  left: -10vmax;
+  animation: tg-aurora-a 18s ease-in-out infinite alternate;
+}
+.tg-aurora-blob--b {
+  background: radial-gradient(circle, #9aa0a6 0%, transparent 70%);
+  bottom: -20vmax;
+  right: -12vmax;
+  animation: tg-aurora-b 22s ease-in-out infinite alternate;
+}
+@keyframes tg-aurora-a {
+  from { transform: translate(0, 0); }
+  to { transform: translate(14vmax, 10vmax); }
+}
+@keyframes tg-aurora-b {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-12vmax, -8vmax); }
+}
+
+/* Respeto a quien reduce el movimiento: se apagan las animaciones decorativas. */
+@media (prefers-reduced-motion: reduce) {
+  .tg-gradient-text,
+  .tg-shimmer-btn-shine,
+  .tg-aurora-blob {
+    animation: none !important;
+  }
+}
