@@ -38,9 +38,10 @@ describe('revealSchedule', () => {
     const times = buildRevealTimes(testMap())
     // Orden global: g=0,1,2 (Etapa 1) y g=3 (id 3), g=4 (id 4) en Etapa 2.
     // revealTime = max((k-1)*STAGE_INTERVAL, (g-2)*INTERVALO_REVELADO).
-    // g=3 → max(7, 1*7) = 7 ; g=4 → max(7, 2*7) = 14.
+    // Con INTERVALO_REVELADO = 6.4: g=3 → max(7, 1*6.4=6.4) = 7 (manda el piso
+    // de Etapa); g=4 → max(7, 2*6.4=12.8) = 12.8.
     expect(times.get(3)).toBe(7)
-    expect(times.get(4)).toBe(14)
+    expect(times.get(4)).toBeCloseTo(12.8, 10)
 
     // Ninguna Estación de la Etapa k aparece antes de (k-1)*STAGE_INTERVAL.
     const stageFloor = (2 - 1) * STAGE_INTERVAL // 7
@@ -52,8 +53,8 @@ describe('revealSchedule', () => {
     expect(afterFirst.has(3)).toBe(true)
     expect(afterFirst.has(4)).toBe(false)
 
-    // En t = 14 ambas están reveladas.
-    const afterSecond = revealedStationIds(times, 14)
+    // En t = 12.8 ambas están reveladas.
+    const afterSecond = revealedStationIds(times, 12.8)
     expect(afterSecond.has(3)).toBe(true)
     expect(afterSecond.has(4)).toBe(true)
   })

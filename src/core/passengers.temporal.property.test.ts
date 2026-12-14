@@ -9,7 +9,7 @@
 //
 // Property 11 usa `buildSchedule` sobre mapas válidos generados por
 // `arbitraryValidMap`. Property 12 NO puede usar `buildSchedule`: ese helper
-// fija el horizonte a lo sumo a 390 s y revela las Etapas en múltiplos de 7 s,
+// fija el horizonte a lo sumo a 420 s y revela las Etapas en múltiplos de 7 s,
 // lo que impide un intervalo D lo bastante largo para esperar >= 2 000
 // Pasajeros con pocas Estaciones. Por eso Property 12 construye a mano un
 // `Schedule` SINTÉTICO (el tipo es público) con todas las Estaciones visibles
@@ -49,10 +49,10 @@ const arbSeed = fc.integer({ min: 0, max: 0xffffffff });
 // Para toda Semilla y mapa válido, y cada Etapa de evaluación k:
 //   - si k < m (= map.stageCount): todo Pasajero cumple appearsAt ∈ [0, k·7)
 //     (intervalo SEMIABIERTO, Req 8.9);
-//   - si k = m: todo Pasajero cumple appearsAt ∈ [0, 390] (CERRADO, Req 8.10).
+//   - si k = m: todo Pasajero cumple appearsAt ∈ [0, 420] (CERRADO, Req 8.10).
 //
-// Se verifica contra `schedule.horizon` (= k·7 si k<m, = 390 si k=m) y
-// `schedule.duration` (= 390). La prueba puede fallar: si la implementación
+// Se verifica contra `schedule.horizon` (= k·7 si k<m, = 420 si k=m) y
+// `schedule.duration` (= 420). La prueba puede fallar: si la implementación
 // usara el borde equivocado (p. ej. <= en vez de < para k<m), un Pasajero con
 // appearsAt == k·7 rompería el invariante.
 describe('Property 11: Rango temporal de P según la Etapa (Req 8.9, 8.10)', () => {
@@ -60,7 +60,7 @@ describe('Property 11: Rango temporal de P según la Etapa (Req 8.9, 8.10)', () 
   // final (k=m).
   const arbMap = arbitraryValidMap({ minStations: 3, maxStations: 14, minStages: 2, maxStages: 5 });
 
-  it('todo appearsAt cae en [0, k·7) si k<m y en [0, 390] si k=m (>= 100 casos)', () => {
+  it('todo appearsAt cae en [0, k·7) si k<m y en [0, 420] si k=m (>= 100 casos)', () => {
     fc.assert(
       fc.property(arbSeed, arbMap, (seed, data) => {
         const map = toGameMap(data);
@@ -79,10 +79,10 @@ describe('Property 11: Rango temporal de P según la Etapa (Req 8.9, 8.10)', () 
               expect(schedule.horizon).toBe(k * 7);
               expect(p.appearsAt).toBeLessThan(schedule.horizon);
             } else {
-              // Cerrado [0, 390]: horizon == duration == 390, borde INCLUIDO
+              // Cerrado [0, 420]: horizon == duration == 420, borde INCLUIDO
               // (Req 8.10).
               expect(schedule.horizon).toBe(schedule.duration);
-              expect(schedule.duration).toBe(390);
+              expect(schedule.duration).toBe(420);
               expect(p.appearsAt).toBeLessThanOrEqual(schedule.duration);
             }
           }

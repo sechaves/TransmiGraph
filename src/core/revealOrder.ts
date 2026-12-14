@@ -25,8 +25,11 @@ import type { GameMap, StationData } from './map.ts';
 // s entre revelados de Etapa en el motor (coincide con STAGE_INTERVAL de step).
 export const STAGE_INTERVAL = 7;
 
-// Intervalo objetivo entre la aparición de una Estación y la siguiente (~7 s).
-export const INTERVALO_REVELADO = 7;
+// Intervalo objetivo entre la aparición de una Estación y la siguiente.
+// 6.4 s: con 62 Estaciones la última aparece a ~(62-2)*6.4 = 384 s, dentro de
+// los primeros 390 s de la partida (que dura 420 s). Así TODAS las Estaciones
+// alcanzan a verse funcionar y quedan ~30 s finales sin nuevas apariciones.
+export const INTERVALO_REVELADO = 6.4;
 
 /**
  * Instante (s de Tiempo_de_Juego) en que aparece cada Estación, indexado por id.

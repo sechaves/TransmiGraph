@@ -8,7 +8,7 @@
 //   - La Etapa j se revela en el instante revealTimes[j-1] = (j-1)*7 s.
 //   - En el Modo_Evaluación la Etapa k fija el horizonte T_k:
 //       k < m -> intervalo semiabierto [0, k*7)   (Req 8.9)
-//       k = m -> intervalo cerrado    [0, 390]     (Req 8.10)
+//       k = m -> intervalo cerrado    [0, 420]     (Req 8.10)
 //     Elegimos < para k<m y <= para k=m, coherente con el Glossary.
 //
 // Proceso por Estación (Req 8.4):
@@ -41,10 +41,10 @@ import type { GameMap, ShapeType } from './map.ts';
 export const SPAWN_MEAN_S = 40;
 
 // Duración_de_Partida (T_m) en segundos de Tiempo_de_Juego.
-const GAME_DURATION_S = 390;
+const GAME_DURATION_S = 420; // debe coincidir con GAME_DURATION de sim/step.ts
 
 // Separación por Estación en la codificación de ids. Admite hasta ID_STRIDE
-// llegadas por Estación sin colisión; muy por encima de lo esperable en 390 s.
+// llegadas por Estación sin colisión; muy por encima de lo esperable en 420 s.
 const ID_STRIDE = 1_000_000;
 
 // PRNG determinista mulberry32: dada una semilla entera de 32 bits devuelve una
@@ -76,8 +76,8 @@ function hash(seed: number, stationId: number): number {
 export interface Schedule {
   revealTimes: number[]; // revealTimes[j-1] = (j-1)*7, para j = 1..m
   evalStage: number; // k
-  duration: number; // T_m = 390
-  horizon: number; // T_k: k<m -> k*7 (semiabierto); k=m -> 390 (cerrado)
+  duration: number; // T_m = 420
+  horizon: number; // T_k: k<m -> k*7 (semiabierto); k=m -> 420 (cerrado)
   // Calendario de revelado ESTACIÓN POR ESTACIÓN, indexado por id de Estación
   // (ADITIVO). Si viene, la generación usa este instante como momento en que la
   // Estación "aparece" (en vez de revealTimes[stage-1]): un Pasajero no nace
@@ -96,7 +96,7 @@ export interface Passenger {
 }
 
 // Construye el Schedule de evaluación para la Etapa k (1 <= k <= m).
-// revealTimes[j-1] = (j-1)*7; horizon = k<m ? k*7 : 390.
+// revealTimes[j-1] = (j-1)*7; horizon = k<m ? k*7 : 420.
 //
 // `stationRevealTimes` (opcional, ADITIVO): calendario de revelado estación por
 // estación (ver Schedule). Si se pasa, la generación sincroniza la aparición de

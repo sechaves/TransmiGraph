@@ -7,7 +7,7 @@
 //
 // QUÉ MUESTRA (Req 18.1):
 //   - Reloj de Tiempo_de_Juego (`state.time`) formateado mm:ss, con el tiempo
-//     restante hasta la Duración_de_Partida (GAME_DURATION = 390 s).
+//     restante hasta la Duración_de_Partida (GAME_DURATION = 420 s).
 //   - Líneas restantes de 12: `MAX_LINES - (lines.length + retiring.length)`.
 //     Las Líneas_en_Retirada CUENTAN como usadas (ocupan cupo hasta que sus
 //     Buses lleguen a la siguiente Estación, Req 16.28, 18.1).

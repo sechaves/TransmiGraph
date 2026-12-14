@@ -58,7 +58,7 @@ import { evaluate } from '../evaluate';
 export const BUS_SPEED = 100; // 100 Cuadritos/s (K2 mejoras-core: Buses mucho más rápidos)
 export const MAX_SUBSTEP = 0.1; // s de Tiempo_de_Juego por subpaso
 export const WAIT_LIMIT = 60; // s de espera antes de la derrota (Req 17.4, Task 12)
-export const GAME_DURATION = 390; // Duración_de_Partida en s de Tiempo_de_Juego (Req 17.6)
+export const GAME_DURATION = 420; // Duración_de_Partida en s (7:00): estaciones aparecen hasta ~390 s (Req 17.6) y +30 s finales sin nuevas estaciones para ver si la red sobrevive.
 const STAGE_INTERVAL = 7; // s entre revelados de Etapa (Req 16.3)
 
 // Cantidad de Buses activos de una Línea de n Estaciones: 1 + ⌊n/5⌋ (Req 16.7).
@@ -143,7 +143,7 @@ export interface GameState {
 //
 // `pending` contiene TODOS los Pasajeros futuros de la partida completa. Se
 // generan con `evalStage = map.stageCount` (la última Etapa m), cuyo horizonte
-// es el cerrado [0, 390] (Duración_de_Partida). Así `pending` cubre los 390 s
+// es el cerrado [0, 420] (Duración_de_Partida). Así `pending` cubre los 420 s
 // de juego y `step` solo tiene que mover a `passengers` los que su `appearsAt`
 // ya alcanzó el Tiempo_de_Juego. La generación es independiente de las Líneas
 // del jugador (Req 8.3), de modo que fijar el horizonte a m aquí es correcto.
