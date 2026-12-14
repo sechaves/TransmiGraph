@@ -272,9 +272,10 @@ const STATION_FILL = 'var(--tg-text)' // relleno blanco para contraste con el fo
 const STATION_STROKE = 'var(--tg-border)' // borde sutil del tema oscuro (Req 2.6)
 const STATION_STROKE_WIDTH = 2
 // Tamaño del Bus (Cuadritos). La textura del TransMilenio visto desde arriba es
-// apaisada (~1.78:1), así que el Bus es bastante más largo que ancho.
-const BUS_WIDTH = 20
-const BUS_HEIGHT = 11
+// apaisada; se ensancha para que el Bus sobresalga un poco de la troncal
+// (grosor ~6) y quede más visible. Un poco más corto que antes.
+const BUS_WIDTH = 18
+const BUS_HEIGHT = 14
 // Ruta de la textura del Bus (TransMilenio desde arriba, apunta a la izquierda
 // en la imagen original). Está en `public/`, Vite la sirve en la raíz.
 const BUS_IMAGE_HREF = '/transmilenio.png'
