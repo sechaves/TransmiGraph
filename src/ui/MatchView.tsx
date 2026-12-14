@@ -46,6 +46,7 @@ import { MatchHUD } from './MatchHUD'
 import { MatchEndScreen } from './screens/MatchEndScreen'
 import { cargarReferencia } from './referenceStore'
 import { Board } from './Board'
+import { BUS_IMAGE_HREFS } from './busTextures'
 import { LinePanel } from './LinePanel'
 import { BusTooltip } from './BusTooltip'
 import { useBusInterpolation } from './useBusInterpolation'
@@ -95,6 +96,22 @@ export function MatchView({ map, onExit }: MatchViewProps): JSX.Element {
     () => createGame(seed, map, [], { reference }),
     [seed, map, reference],
   )
+
+  // Precarga de las texturas de Bus al montar: crea una `Image()` por cada
+  // color para que el navegador descargue/decodifique los PNG ANTES de que
+  // aparezca el primer Bus. Sin esto, el primer Bus de un color recién creado
+  // tardaba ~1-2 s en mostrar su textura mientras el PNG se descargaba.
+  useEffect(() => {
+    const imgs = BUS_IMAGE_HREFS.map((href) => {
+      const img = new Image()
+      img.src = href
+      return img
+    })
+    // Mantener referencia hasta el desmontaje (evita GC prematuro de la carga).
+    return () => {
+      imgs.length = 0
+    }
+  }, [])
 
   // Velocidad_de_Partida local (x1/x2, Req 8.1). Se pasa al hook, que escala el
   // `dt` de cada frame; cambiarla no reinicia la partida (Req 8.2, 8.3).

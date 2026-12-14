@@ -24,6 +24,7 @@ import { StationShape } from './shapes'
 import { waitingSymbols } from './passengerSymbols'
 import { computeLineOffsets } from './lineOffsets'
 import { waitLevel, waitRadius } from './matchFormat'
+import { busImageForColor } from './busTextures'
 import { computeViewBox } from './viewBox'
 import {
   bezierControlPoint,
@@ -271,36 +272,18 @@ const STATION_RADIUS = 10
 const STATION_FILL = 'var(--tg-text)' // relleno blanco para contraste con el fondo negro (Req 2.6)
 const STATION_STROKE = 'var(--tg-border)' // borde sutil del tema oscuro (Req 2.6)
 const STATION_STROKE_WIDTH = 2
-// Tamaño del Bus (Cuadritos). La textura del TransMilenio visto desde arriba es
-// apaisada; el ancho hace que sobresalga un poco de la troncal (grosor ~6) y
-// quede visible. El largo se aumentó un 60% (28 → 45) para un bus más estilizado.
-const BUS_WIDTH = 18
-const BUS_HEIGHT = 45
-// Texturas del Bus por COLOR de troncal (TransMilenio desde arriba). Cada color
-// de `LINE_COLORS` (ids 0-9) tiene su propia imagen en `public/buses/`, que Vite
-// sirve en `/buses/<color>.png`. El Bus elige la textura según el color de su
-// Línea; si el color no está en el mapa, cae a la textura roja por defecto.
-// Las imágenes originales apuntan a la IZQUIERDA (ver BUS_IMAGE_BASE_ROTATION).
-const BUS_IMAGE_BY_COLOR: Readonly<Record<string, string>> = {
-  '#e6194b': '/buses/rojo.png',
-  '#3cb44b': '/buses/verde.png',
-  '#4363d8': '/buses/azul.png',
-  '#f58231': '/buses/naranja.png',
-  '#911eb4': '/buses/morado.png',
-  '#42d4f4': '/buses/cian.png',
-  '#f032e6': '/buses/magenta.png',
-  '#bfef45': '/buses/lima.png',
-  '#fabed4': '/buses/rosa.png',
-  '#469990': '/buses/teal.png',
-}
-// Textura de reserva cuando el color del Bus no tiene imagen propia (p. ej.
-// colores de la paleta fuera de los ids 0-9, o un color personalizado).
-const BUS_IMAGE_FALLBACK = '/buses/rojo.png'
-// Resuelve la textura de un Bus a partir del color de su Línea (normalizado a
-// minúsculas para tolerar mayúsculas en el hex).
-function busImageForColor(color: string): string {
-  return BUS_IMAGE_BY_COLOR[color.toLowerCase()] ?? BUS_IMAGE_FALLBACK
-}
+// Tamaño del Bus (Cuadritos). OJO con los ejes: la textura del TransMilenio
+// visto desde arriba es APAISADA y su eje LARGO corre en X (apunta a la
+// izquierda, ver BUS_IMAGE_BASE_ROTATION). Por eso, con `preserveAspectRatio
+// ='none'` sobre el <image>, el LARGO del Bus (nariz-cola, a lo largo de la
+// troncal) lo fija `width` y el GROSOR (perpendicular) lo fija `height`.
+//   - BUS_WIDTH  = LARGO  (a lo largo de la vía).
+//   - BUS_HEIGHT = GROSOR (perpendicular; algo mayor que la troncal ~6 para que sobresalga).
+// Las texturas en public/buses ya vienen RECORTADAS al bus (sin padding
+// transparente, relación ~3.6:1), así que el rectángulo 40x12 se estira sin
+// deformar y el Bus llena todo el recuadro.
+const BUS_WIDTH = 40
+const BUS_HEIGHT = 12
 // La imagen original mira a la IZQUIERDA; para que "adelante" sea el sentido de
 // avance (ángulo 0 = derecha) hay que voltearla 180° al orientarla.
 const BUS_IMAGE_BASE_ROTATION = 180
