@@ -1387,3 +1387,25 @@ body {
     animation: none !important;
   }
 }
+
+/* Capa de contenido del menú por encima del resplandor Aurora (feature
+   animaciones). El h1 deja de pintar su propio gradiente estático: ahora el
+   componente GradientText controla el relleno del título. */
+.tg-start-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+.tg-start h1 {
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
+  color: var(--tg-text);
+}
+.tg-start h1 .tg-gradient-text {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
