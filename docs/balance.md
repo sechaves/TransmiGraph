@@ -53,3 +53,36 @@ Umbrales iniciales en detalle (`DEFAULT_THRESHOLDS`):
   pruebas** para que sigan reflejando la constante, no un número mágico.
 - `npm run lint` y `npm run build` en verde.
 - Guardar evidencia (capturas de partidas, tabla final) en `docs/evidencias/HU-14/`.
+
+---
+
+## Actualización: valores vigentes en el juego
+
+La plantilla de arriba es el registro histórico de la Task 14.2. Estos son los valores que
+el juego usa **hoy** tras las specs `mejoras-core` y `optimo-referencia`:
+
+| Parámetro | Constante | Valor vigente |
+|---|---|---|
+| Tasa_de_Aparición | `SPAWN_MEAN_S` (`passengers.ts`) | 1 cada 40 s |
+| Velocidad_Bus | `BUS_SPEED` (`sim/step.ts`) | 100 cuadritos/s |
+| Duración de partida | `GAME_DURATION` | 390 s (6,5 min) |
+| Límite de espera (derrota) | `WAIT_LIMIT` | 60 s |
+| Máximo de troncales | `MAX_LINES` (`lines.ts`) | 10 |
+| Intervalo de etapas | `STAGE_INTERVAL` | 7 s |
+
+### Puntuación: modo red de referencia
+
+La spec `optimo-referencia` cambió el denominador de la nota. En vez de comparar contra el
+óptimo absoluto `S*` (inalcanzable con solo 10 troncales), ahora se compara contra una **red
+de referencia factible** `S_ref` (10 troncales, en `src/data/referencia-bogota.json`):
+
+- `r = S_H / S_ref`. Trazar igual que la referencia da `r = 1`; mejor, `r < 1`.
+- Umbrales vigentes (`REFERENCE_THRESHOLDS` en `evaluate.ts`):
+
+```ts
+{ three: 1.5, two: 2.5, one: 4.0 }   // r > 4.0 (o algun d_H = Inf) => 0 estrellas
+```
+
+Es decir: `r ≤ 1,5 -> 3★`; `≤ 2,5 -> 2★`; `≤ 4,0 -> 1★`; peor -> 0★.
+Los umbrales `DEFAULT_THRESHOLDS` (1,10 / 1,25 / 1,50) siguen existiendo para el modo clásico
+contra `S*`, pero el juego por defecto usa el modo referencia.
