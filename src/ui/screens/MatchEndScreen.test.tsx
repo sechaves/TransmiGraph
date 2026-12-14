@@ -107,4 +107,28 @@ describe('MatchEndScreen (mejoras-core, K6 — rediseño modal)', () => {
     expect(onMenu).toHaveBeenCalledTimes(1)
     expect(onViewMap).toHaveBeenCalledTimes(1)
   })
+
+  // Regresión del bug "00:00": el modal re-renderiza (por sus propias
+  // animaciones) y antes eso reiniciaba el contador del tiempo a 0 porque el
+  // `format` inline cambiaba de identidad en cada render. Tras varios
+  // re-render el tiempo DEBE seguir mostrando su valor, no "00:00".
+  it('el tiempo se mantiene tras re-render (regresión bug 00:00)', () => {
+    const props = {
+      outcome: 'win' as const,
+      result: evalWith(3),
+      time: 300,
+      onRestart: () => {},
+      onMenu: () => {},
+      onViewMap: () => {},
+    }
+    const { getByText, rerender, queryByText } = render(<MatchEndScreen {...props} />)
+    expect(getByText('05:00')).toBeInTheDocument()
+    // Re-render varias veces con las MISMAS props (identidad nueva de callbacks
+    // y del `format` inline interno): el tiempo no debe caer a 00:00.
+    for (let i = 0; i < 3; i++) {
+      rerender(<MatchEndScreen {...props} onMenu={() => {}} />)
+    }
+    expect(getByText('05:00')).toBeInTheDocument()
+    expect(queryByText('00:00')).toBeNull()
+  })
 })
