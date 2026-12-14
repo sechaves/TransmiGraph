@@ -275,7 +275,7 @@ const STATION_STROKE_WIDTH = 2
 // apaisada; se ensancha para que el Bus sobresalga un poco de la troncal
 // (grosor ~6) y quede más visible. Un poco más corto que antes.
 const BUS_WIDTH = 18
-const BUS_HEIGHT = 14
+const BUS_HEIGHT = 28
 // Ruta de la textura del Bus (TransMilenio desde arriba, apunta a la izquierda
 // en la imagen original). Está en `public/`, Vite la sirve en la raíz.
 const BUS_IMAGE_HREF = '/transmilenio.png'
@@ -1008,7 +1008,7 @@ export function Board({
                 y={bus.y - BUS_HEIGHT / 2}
                 width={BUS_WIDTH}
                 height={BUS_HEIGHT}
-                preserveAspectRatio="xMidYMid meet"
+                preserveAspectRatio="none"
                 transform={`rotate(${rotation} ${bus.x} ${bus.y})`}
                 data-bus-id={bus.id}
                 data-line-id={bus.lineId}
