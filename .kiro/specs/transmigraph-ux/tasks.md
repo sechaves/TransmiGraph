@@ -140,8 +140,8 @@ Plan de implementación en TypeScript para mejorar la experiencia de usuario de 
   - [x] 7.5 Checkpoint
     - Correr `npm test`, lint y build; confirmar que las 178 pruebas existentes siguen verdes; detenerse y esperar el visto bueno de Sergio.
 
-- [ ] 8. Añadir deshacer / rehacer
-  - [ ] 8.1 Crear el hook de historial de líneas
+- [x] 8. Añadir deshacer / rehacer
+  - [x] 8.1 Crear el hook de historial de líneas
     - Crear `src/ui/editor/useLineHistory.ts` con `useReducer` sobre `{ past, present, future }`: `push` descarta la pila de redo, `undo`/`redo` son no-op en los límites, exponer `canUndo`/`canRedo`
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
   - [x]* 8.2 Prueba de propiedad: round-trip y descarte de redo
